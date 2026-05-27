@@ -1,4 +1,4 @@
-const FALLBACK_SITE_URL = "http://localhost:8093";
+const FALLBACK_SITE_URL = "http://localhost:8094";
 
 function resolveSiteUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL ?? FALLBACK_SITE_URL;
