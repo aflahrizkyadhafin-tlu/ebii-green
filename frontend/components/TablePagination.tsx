@@ -1,0 +1,67 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+interface TablePaginationProps {
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  onPageChange: (page: number) => void;
+}
+
+export default function TablePagination({
+  page,
+  pageSize,
+  totalItems,
+  onPageChange,
+}: TablePaginationProps) {
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const activePage = Math.min(Math.max(1, page), totalPages);
+  const startItem = totalItems === 0 ? 0 : (activePage - 1) * pageSize + 1;
+  const endItem = Math.min(activePage * pageSize, totalItems);
+  let firstVisiblePage = Math.max(1, activePage - 2);
+  const lastVisiblePage = Math.min(totalPages, firstVisiblePage + 4);
+  firstVisiblePage = Math.max(1, lastVisiblePage - 4);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-3">
+      <p className="text-[11px] text-gray-400">
+        {startItem}-{endItem} dari {totalItems} data | Halaman {activePage} dari {totalPages}
+      </p>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label="Halaman sebelumnya"
+          onClick={() => onPageChange(activePage - 1)}
+          disabled={activePage === 1}
+          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+        {Array.from({ length: lastVisiblePage - firstVisiblePage + 1 }, (_, index) => firstVisiblePage + index).map((itemPage) => (
+          <button
+            key={itemPage}
+            type="button"
+            onClick={() => onPageChange(itemPage)}
+            className={`h-7 w-7 rounded-lg text-[11px] font-semibold transition-colors ${
+              itemPage === activePage
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-gray-500 hover:bg-gray-100"
+            }`}
+          >
+            {itemPage}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-label="Halaman berikutnya"
+          onClick={() => onPageChange(activePage + 1)}
+          disabled={activePage === totalPages}
+          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,58 @@
+"use client";
+
+import { ReactNode } from "react";
+import StatusBadge from "./StatusBadge";
+import { StatusLevel } from "@/lib/thresholds";
+
+interface SensorCardProps {
+  label: string;
+  value: string | number;
+  unit: string;
+  status: StatusLevel;
+  icon: ReactNode;
+  trend?: "up" | "down" | "stable";
+  subtitle?: string;
+}
+
+export default function SensorCard({ label, value, unit, status, icon, trend, subtitle }: SensorCardProps) {
+  const borderColor =
+    status === "Normal" || status === "Good"
+      ? "border-emerald-200 bg-gradient-to-br from-white to-emerald-50"
+      : status === "Warning" || status === "Medium"
+      ? "border-amber-200 bg-gradient-to-br from-white to-amber-50"
+      : "border-red-200 bg-gradient-to-br from-white to-red-50";
+
+  const iconBg =
+    status === "Normal" || status === "Good"
+      ? "bg-emerald-100 text-emerald-600"
+      : status === "Warning" || status === "Medium"
+      ? "bg-amber-100 text-amber-600"
+      : "bg-red-100 text-red-600";
+
+  const trendIcon =
+    trend === "up" ? "↑" : trend === "down" ? "↓" : "→";
+  const trendColor =
+    trend === "up" ? "text-red-400" : trend === "down" ? "text-blue-400" : "text-gray-400";
+
+  return (
+    <div className={`rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-shadow ${borderColor}`}>
+      <div className="flex items-start justify-between mb-3">
+        <div className={`p-2 rounded-lg ${iconBg}`}>
+          {icon}
+        </div>
+        <StatusBadge status={status} size="sm" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">{label}</p>
+        <div className="flex items-baseline gap-1">
+          <span className="text-2xl font-bold text-gray-800">{value}</span>
+          <span className="text-sm text-gray-500">{unit}</span>
+          {trend && (
+            <span className={`text-sm font-semibold ml-1 ${trendColor}`}>{trendIcon}</span>
+          )}
+        </div>
+        {subtitle && <p className="text-xs text-gray-400">{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
