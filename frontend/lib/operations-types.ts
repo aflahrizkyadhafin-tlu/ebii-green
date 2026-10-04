@@ -9,6 +9,7 @@ export type Metric =
   | "acid"
   | "temperature"
   | "signalStrength"
+  | "signalDbm"
   | "do"
   | "voltage"
   | "current"
@@ -19,14 +20,16 @@ export const METRICS: Record<
   Metric,
   { label: string; unit: string; min: number; max: number }
 > = {
-  ammonia: { label: "Amonia", unit: "mg/L", min: 0, max: 1000 },
-  nitrite: { label: "Nitrit", unit: "mg/L", min: 0, max: 1000 },
-  nitrate: { label: "Nitrat", unit: "mg/L", min: 0, max: 10000 },
+  ammonia: { label: "Ammonia", unit: "mg/L", min: 0, max: 1000 },
+  nitrite: { label: "Nitrite", unit: "mg/L", min: 0, max: 1000 },
+  nitrate: { label: "Nitrate", unit: "mg/L", min: 0, max: 10000 },
   ph: { label: "pH", unit: "", min: 0, max: 14 },
   alkali: { label: "Alkalinitas", unit: "mg/L CaCO₃", min: 0, max: 10000 },
   acid: { label: "Keasaman", unit: "mg/L CaCO₃", min: 0, max: 10000 },
-  temperature: { label: "Suhu air", unit: "°C", min: -10, max: 60 },
-  signalStrength: { label: "Sinyal", unit: "%", min: 0, max: 100 },
+  temperature: { label: "Temp", unit: "°C", min: -10, max: 60 },
+  // Preserve the original percentage field; it is not interchangeable with RSSI.
+  signalStrength: { label: "Sinyal lama (persen)", unit: "%", min: 0, max: 100 },
+  signalDbm: { label: "Signal", unit: "dBm", min: -200, max: 0 },
   do: { label: "Oksigen terlarut (DO)", unit: "mg/L", min: 0, max: 30 },
   voltage: { label: "Tegangan", unit: "V", min: 0, max: 1000 },
   current: { label: "Arus", unit: "A", min: 0, max: 1000 },
@@ -227,6 +230,9 @@ export interface Snapshot extends Omit<OperationsState, "violations"> {
 export const DASHBOARD_QUALITY_METRICS = [
   "temperature", "ph", "ammonia", "nitrate", "nitrite",
 ] as const;
+export const DASHBOARD_SENSOR_METRICS = [
+  "signalDbm", ...DASHBOARD_QUALITY_METRICS,
+] as const;
 
 export function latestMetricReading(
   readings: Reading[], pondId: string, sourceId: string, metric: Metric,
@@ -257,6 +263,18 @@ export function dashboardMetricStatus(
   if (!range) return "Belum ada batas";
   const value = reading.values[metric]!;
   return value < range.min || value > range.max ? "Danger" : "Normal";
+}
+
+export function dashboardSourceStatus(
+  data: Snapshot, pondId: string, sourceId: string, now = Date.parse(data.now),
+): "Belum ada data" | "Data lama" | "Data belum lengkap" | "Perlu perhatian" | "Normal" {
+  const statuses = DASHBOARD_QUALITY_METRICS.map((metric) =>
+    dashboardMetricStatus(data, pondId, sourceId, metric, now));
+  if (statuses.every((status) => status === "Belum ada data")) return "Belum ada data";
+  if (statuses.includes("Danger")) return "Perlu perhatian";
+  if (statuses.includes("Data lama")) return "Data lama";
+  if (statuses.some((status) => status !== "Normal")) return "Data belum lengkap";
+  return "Normal";
 }
 
 export function deviceHealth(

@@ -8,6 +8,7 @@ import {
   ChevronDown, Cpu, BarChart3, Globe,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/siteConfig";
+import BrandLogo from "@/components/BrandLogo";
 
 /* ─── Scroll-reveal hook ─── */
 function useReveal() {
@@ -62,20 +63,7 @@ function Navbar() {
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? "bg-gray-950/90 backdrop-blur-xl border-b border-white/5 shadow-2xl" : "bg-transparent"}`}>
       <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="w-9 h-9 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/30">
-              <Droplets className="w-5 h-5 text-white" />
-            </div>
-            <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full">
-              <div className="ping-slow absolute inset-0 rounded-full bg-emerald-400" />
-            </div>
-          </div>
-          <div>
-            <span className="font-bold text-white text-sm tracking-wide">EBII</span>
-            <span className="text-emerald-400 text-sm font-medium"> Green System</span>
-          </div>
-        </div>
+        <Link href="/" aria-label="EBII Green System · Beranda" className="shrink-0"><BrandLogo tone="dark" className="w-32 sm:w-48" /></Link>
         <div className="flex items-center gap-4">
           <Link href="/guest" className="text-sm text-gray-400 hover:text-white font-medium transition-colors duration-200 hidden sm:block">
             Demo
@@ -126,7 +114,7 @@ const BENEFITS = [
 ];
 
 const WORKFLOW = [
-  { icon: <Droplets className="w-5 h-5" />, label: "Sensor IoT", desc: "8 parameter air", color: "from-blue-500 to-cyan-500" },
+  { icon: <Droplets className="w-5 h-5" />, label: "Sensor IoT", desc: "5 parameter air + Signal", color: "from-blue-500 to-cyan-500" },
   { icon: <Wifi className="w-5 h-5" />, label: "IoT Gateway", desc: "Transmisi real-time", color: "from-indigo-500 to-violet-500" },
   { icon: <BarChart3 className="w-5 h-5" />, label: "Dashboard", desc: "Visualisasi data", color: "from-teal-500 to-emerald-500" },
   { icon: <Brain className="w-5 h-5" />, label: "AI Models", desc: "Prediction & forecast", color: "from-violet-500 to-purple-500" },
@@ -137,10 +125,8 @@ const PARAMS = [
   { label: "Ammonia (NH₃)", icon: <Droplets className="w-4 h-4" />, value: "0.42", unit: "mg/L", color: "text-blue-400", ring: "ring-blue-500/30" },
   { label: "Nitrite (NO₂)", icon: <Activity className="w-4 h-4" />, value: "0.18", unit: "mg/L", color: "text-violet-400", ring: "ring-violet-500/30" },
   { label: "Nitrate (NO₃)", icon: <Cpu className="w-4 h-4" />, value: "12.5", unit: "mg/L", color: "text-indigo-400", ring: "ring-indigo-500/30" },
-  { label: "Alkali", icon: <Gauge className="w-4 h-4" />, value: "7.8", unit: "", color: "text-teal-400", ring: "ring-teal-500/30" },
-  { label: "Acid",   icon: <Gauge className="w-4 h-4" />, value: "7.1", unit: "", color: "text-cyan-400", ring: "ring-cyan-500/30" },
-  { label: "Sinyal IoT", icon: <Wifi className="w-4 h-4" />, value: "87", unit: "%", color: "text-emerald-400", ring: "ring-emerald-500/30" },
-  { label: "Suhu Air", icon: <Thermometer className="w-4 h-4" />, value: "29.4", unit: "°C", color: "text-orange-400", ring: "ring-orange-500/30" },
+  { label: "Signal", icon: <Wifi className="w-4 h-4" />, value: "-65", unit: "dBm", color: "text-emerald-400", ring: "ring-emerald-500/30" },
+  { label: "Temp", icon: <Thermometer className="w-4 h-4" />, value: "29.4", unit: "°C", color: "text-orange-400", ring: "ring-orange-500/30" },
   { label: "pH Air", icon: <Droplets className="w-4 h-4" />, value: "7.6", unit: "", color: "text-green-400", ring: "ring-green-500/30" },
 ];
 
@@ -275,7 +261,7 @@ export default function LandingPage() {
         <div className="relative max-w-6xl mx-auto px-6">
           <div ref={statsRef} className="reveal stagger-children grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: 8, suffix: "", label: "Parameter Sensor", icon: <Droplets className="w-5 h-5" />, color: "from-blue-500 to-cyan-500" },
+              { num: 6, suffix: "", label: "Parameter Terukur", icon: <Droplets className="w-5 h-5" />, color: "from-blue-500 to-cyan-500" },
               { num: 3, suffix: "+", label: "Tambak Terintegrasi", icon: <Fish className="w-5 h-5" />, color: "from-teal-500 to-emerald-500" },
               { num: 40, suffix: "%", label: "Hemat Energi", icon: <Zap className="w-5 h-5" />, color: "from-amber-500 to-orange-500" },
               { num: 38, suffix: "%", label: "Reduksi Emisi CO₂", icon: <Leaf className="w-5 h-5" />, color: "from-emerald-500 to-green-500" },
@@ -510,15 +496,7 @@ export default function LandingPage() {
       {/* ══ FOOTER ══ */}
       <footer className="border-t border-white/5 py-10">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-5">
-          <div className="flex items-center gap-3">
-            <div className="w-7 h-7 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-lg flex items-center justify-center">
-              <Droplets className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <span className="text-sm font-bold text-white">EBII</span>
-              <span className="text-sm text-gray-500"> Green System</span>
-            </div>
-          </div>
+          <BrandLogo tone="dark" className="w-48" />
           <p className="text-xs text-gray-600 text-center">
             © 2026 EBII — Intelligent Technology for Sustainable Aquaculture
           </p>

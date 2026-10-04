@@ -12,7 +12,7 @@ const { outputText } = ts.transpileModule(source, {
     target: ts.ScriptTarget.ES2022,
   },
 });
-const { energySummary, cycleSummary, deviceHealth, latestMetricReading, dashboardMetricStatus, DASHBOARD_QUALITY_METRICS } = await import(
+const { energySummary, cycleSummary, deviceHealth, latestMetricReading, dashboardMetricStatus, dashboardSourceStatus, DASHBOARD_QUALITY_METRICS, DASHBOARD_SENSOR_METRICS, METRICS } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 );
 let checks = 0;
@@ -201,4 +201,16 @@ equal(dashboardMetricStatus(view, "pond-a", "manual", "ph", epoch + 9 * 60000), 
 equal(dashboardMetricStatus({ ...view, readings: [sample(5, { ammonia: 0 })] }, "pond-a", "water-a", "ammonia"), "Belum ada batas", "A measured zero without configured chemical bounds is not a fabricated normal status");
 equal(dashboardMetricStatus({ ...view, devices: [{ ...view.devices[0], enabled: false }] }, "pond-a", "water-a", "temperature"), "Data lama", "Disabled source cannot supply current healthy readings");
 equal(dashboardMetricStatus(view, "missing-pond", "water-a", "ph"), "Belum ada data", "Missing assigned pond stays unavailable");
-console.log(`PASS ${checks} calculation assertions: energy, biomass, costs, and source-isolated dashboard readings.`);
+equal(DASHBOARD_SENSOR_METRICS.join(","), "signalDbm,temperature,ph,ammonia,nitrate,nitrite", "Six agreed measured fields in exact display order");
+equal(METRICS.signalDbm.unit, "dBm", "RSSI is explicitly dBm");
+equal(METRICS.signalStrength.unit, "%", "Legacy percentage readings retain their unit");
+equal(latestMetricReading([sample(5, { signalStrength: 87 })], "pond-a", "water-a", "signalDbm"), undefined, "Percentage is never relabelled or guessed as dBm");
+equal(latestMetricReading([sample(5, { signalDbm: -65 })], "pond-a", "water-a", "signalDbm")?.values.signalDbm, -65, "Negative dBm is retained exactly");
+equal(dashboardSourceStatus({ ...view, readings: [] }, "pond-a", "water-a"), "Belum ada data", "Unmeasured pond is not safe");
+equal(dashboardSourceStatus(view, "pond-a", "water-a"), "Data belum lengkap", "Partial quality data is not all-normal");
+const complete = { ...view, ponds: [{ ...view.ponds[0], qualityLimits: { ammonia: { min: 0, max: 0.5 }, nitrate: { min: 0, max: 50 }, nitrite: { min: 0, max: 0.5 } } }],
+  readings: [sample(5, { temperature: 28, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08, signalDbm: -65 })] };
+equal(dashboardSourceStatus(complete, "pond-a", "water-a"), "Normal", "Complete fresh in-range quality data is normal");
+equal(dashboardSourceStatus(complete, "pond-a", "water-a", epoch + 9 * 60000), "Data lama", "Stale data cannot produce a normal overall status");
+equal(dashboardSourceStatus({ ...complete, readings: [sample(5, { ...complete.readings[0].values, ph: 9 })] }, "pond-a", "water-a"), "Perlu perhatian", "Out-of-range measured water is flagged");
+console.log(`PASS ${checks} calculation assertions: energy, biomass, costs, dBm compatibility, and source-isolated dashboard status.`);

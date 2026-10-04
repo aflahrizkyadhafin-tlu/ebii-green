@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  Droplets,
   Eye,
   EyeOff,
   Leaf,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { authenticateAccount, startAuthenticatedSession } from "@/lib/authSession";
 import { ROLE_ROUTES } from "@/lib/roleAccess";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -51,14 +51,9 @@ export default function LoginPage() {
         <section className="relative hidden overflow-hidden bg-linear-to-br from-teal-800 via-teal-900 to-slate-950 p-10 text-white lg:flex lg:flex-col">
           <div className="absolute right-8 top-16 h-40 w-40 rounded-full border border-teal-400/20" />
           <div className="absolute right-20 top-28 h-40 w-40 rounded-full border border-emerald-400/20" />
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/12 ring-1 ring-white/15">
-              <Droplets className="h-7 w-7 text-teal-200" />
-            </div>
-            <div>
-              <p className="text-lg font-bold tracking-wide">EBII Green System</p>
-              <p className="text-xs text-teal-200">Smart Aquaculture Monitoring</p>
-            </div>
+          <div>
+            <BrandLogo tone="dark" className="w-64" />
+            <p className="text-xs text-teal-200">Smart Aquaculture Monitoring</p>
           </div>
 
           <div className="mt-16 max-w-md">
@@ -82,14 +77,9 @@ export default function LoginPage() {
         </section>
 
         <section className="flex flex-col justify-center bg-white px-6 py-8 sm:px-12 lg:px-14">
-          <div className="mb-9 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600">
-              <Droplets className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <p className="font-bold text-gray-900">EBII Green System</p>
-              <p className="text-xs text-gray-400">Smart Aquaculture Monitoring</p>
-            </div>
+          <div className="mb-6 lg:hidden">
+            <BrandLogo tone="light" className="w-52" />
+            <p className="text-xs text-gray-400">Smart Aquaculture Monitoring</p>
           </div>
 
           <div className="max-w-md">

@@ -40,7 +40,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
     trend === "up" ? "text-red-400" : trend === "down" ? "text-blue-400" : "text-gray-400";
 
   return (
-    <div className={`rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-shadow ${borderColor}`}>
+    <div data-testid="sensor-card" className={`rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-shadow ${borderColor}`}>
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div className={`p-2 rounded-lg ${iconBg}`}>
           {icon}

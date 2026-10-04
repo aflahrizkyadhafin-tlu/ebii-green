@@ -47,7 +47,7 @@ Migrasi awal mempertahankan akun yang telah tersedia di proyek. EBII_ADMIN_PASSW
       }
     }
 
-Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib berupa **meter kumulatif kWh**, bukan kWh per paket. running hanya dikirim jika firmware memang memiliki bukti status operasional. Meter aerator harus mengirim minimal power atau energy; parameter lain opsional. Sensor air dapat mengirim do, ph, temperature, ammonia, nitrite, nitrate, alkali, acid, signalStrength. DO/nitrogen dalam mg/L, suhu °C, alkali/acid dalam mg/L CaCO₃, sinyal persen. Identitas kimia/amonia dan metode alat harus konsisten dengan SOP mitra; aplikasi tidak mengonversi otomatis TAN/NH₃ atau satuan nitrogen.
+Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib berupa **meter kumulatif kWh**, bukan kWh per paket. running hanya dikirim jika firmware memang memiliki bukti status operasional. Meter aerator harus mengirim minimal power atau energy; parameter lain opsional. Sensor air dapat mengirim signalDbm, temperature, ph, ammonia, nitrate, nitrite, do, alkali, acid, dan signalStrength lama. DO/nitrogen dalam mg/L, suhu °C, alkali/acid dalam mg/L CaCO₃. signalDbm dalam dBm (-200 sampai 0); signalStrength lama tetap persen (0 sampai 100), tanpa konversi otomatis. Identitas kimia/amonia dan metode alat harus konsisten dengan SOP mitra; aplikasi tidak mengonversi otomatis TAN/NH₃ atau satuan nitrogen.
 
 Untuk batch gunakan { "deviceId": "...", "readings": [{ "timestamp": "...", "values": {...}, "running": true }] }, maksimal 100 pembacaan/100 KB. Batch invalid ditolak seluruhnya (transaksi), identitas key harus cocok perangkat, paket duplikat perangkat+waktu diabaikan. Respons sukses berisi accepted, inserted, duplicates. Pengukuran manual duplikat menampilkan konflik agar pengguna tidak mengira data baru tersimpan. Pembacaan lebih tua dari 366 hari atau lebih dari 2 menit ke depan ditolak. Paket buffer historis tetap tercatat tetapi tidak menggantikan bukti alarm terkini. Rotasi key langsung mencabut key sebelumnya; perangkat nonaktif ditolak.
 
@@ -168,3 +168,42 @@ Rilis dengan label aksesibilitas tombol keluar pada ponsel menggunakan image
 menggunakan viewport ponsel 390 piksel dan memastikan dashboard tidak terduplikasi.
 Git menyimpan perubahan sebagai commit baru; riwayat lama tidak ditulis ulang dan
 tidak dilakukan push tanpa permintaan.
+
+## Dashboard terbaru dan parameter sensor · 5 Oktober 2026
+
+Tampilan operasional sebelum pemulihan (`d0f9314`) kembali digunakan, dengan
+parameter utama yang diminta: Signal (dBm), Temp (°C), pH, Ammonia (mg/L),
+Nitrate (mg/L), Nitrite (mg/L), dan Status. Mode ringkas/detail tersedia untuk
+Admin maupun Petambak; modul tambahan dapat dibuka melalui Lanjutan atau menu
+ponsel. Semua nilai tetap berasal dari database, bukan simulator.
+
+- Signal baru dikirim sebagai `values.signalDbm` (angka antara -200 dan 0 dBm).
+  `signalStrength` lama tetap persen; nilai dan riwayatnya tidak dikonversi,
+  diganti satuan, atau dihapus. Jika hanya ada persen, kartu Signal dBm belum
+  tersedia. Parameter DO, alkalinitas, keasaman, dan listrik tetap didukung
+  pada modul terkait dan riwayat lama.
+- Status dihitung dari lima parameter kualitas air, kesegaran setiap parameter,
+  dan batas tambak. Data kosong atau batas belum lengkap tidak diberi status
+  Normal. Paket terlambat dan sumber lain tidak mengganti kartu terkini.
+  Pada tabel riwayat, status kesegaran dinilai saat halaman dibuka, bukan
+  klaim bahwa kondisi historis masih berlangsung.
+- Login, hash password, role, penugasan tambak, perangkat, API key, kalibrasi,
+  pengukuran, alarm, biaya, siklus, dan hasil AI tetap dipertahankan. Tidak ada
+  reset database, penggantian volume, atau pemulihan mundur data.
+- Logo asli `public/EBII Green System Logo - Light.png` digunakan pada latar
+  terang dan versi `Dark.png` pada latar gelap. Berkas Dark dengan nama asli
+  `.png.png` disalin tanpa mengubah gambarnya; berkas pengguna tidak dihapus.
+  Rasio gambar asli dipertahankan pada beranda, login, demo, sidebar, dan topbar.
+- Pemeriksaan yang menulis data (`check:operations`, `check:ui`) hanya untuk
+  database lokal terisolasi. `scripts/check-release.mjs` memeriksa situs aktif
+  tanpa menulis data operasional; login/logout hanya mengelola sesi pengujian.
+- Lint, TypeScript, dan build produksi macOS/Linux lulus. Database lokal terpisah
+  digunakan untuk 47 pemeriksaan perhitungan, 90 pemeriksaan API, 84 pemeriksaan
+  interaksi web, serta 157 pemeriksaan rilis baca-saja. Ekspor sensor CSV,
+  Excel, dan PDF diuji dengan data dBm negatif; viewport 320/390/768/1440 piksel
+  diperiksa dan tangkapan layar desktop/ponsel ditelaah secara visual.
+
+Cadangan source dan SQLite sebelum pembaruan:
+`/home/ebii-releases/latest-dashboard-20261005.PeWjZo`.
+Image rollback: `ebii-green-system-frontend:before-latest-20261005-PeWjZo`.
+Image rilis: `ebii-green-system-frontend:latest-20261005-PeWjZo`.

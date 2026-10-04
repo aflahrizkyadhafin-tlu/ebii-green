@@ -3,9 +3,15 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   BatteryCharging,
   CheckCircle2,
   Download,
+  Droplets,
+  Gauge,
+  Thermometer,
+  Brain,
+  Wifi,
   RefreshCw,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
@@ -17,11 +23,19 @@ import {
   cycleSummary,
   deviceHealth,
   energySummary,
+  DASHBOARD_QUALITY_METRICS,
+  DASHBOARD_SENSOR_METRICS,
+  latestMetricReading,
+  dashboardMetricStatus,
+  dashboardSourceStatus,
 } from "@/lib/operations-types";
 import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
 import TablePagination from "./TablePagination";
+import SensorCard from "./SensorCard";
+import { usePetambakMode } from "@/lib/petambakModeContext";
 
 export type OperationMode =
+  | "overview"
   | "devices"
   | "alerts"
   | "aerators"
@@ -36,6 +50,7 @@ export type OperationMode =
   | "users"
   | "account";
 const TITLES: Record<OperationMode, [string, string]> = {
+  overview: ["Dashboard Tambak", "Pantau Signal, Temp, pH, Ammonia, Nitrate, Nitrite, dan status kualitas air berdasarkan data server."],
   devices: [
     "Perangkat & Integrasi IoT",
     "Daftarkan perangkat, atur interval kesehatan, lalu kirim telemetri melalui HTTPS dengan API key khusus perangkat.",
@@ -541,6 +556,151 @@ function DownloadReport({
     </div>
   );
 }
+function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: string; connectionError: boolean }) {
+  const { mode } = usePetambakMode();
+  const [selectedSource, setSelectedSource] = useState("");
+  const [metric, setMetric] = useState<Metric>("ph");
+  const pond = data.ponds.find((p) => p.id === pondId);
+  const now = Date.parse(data.now);
+  const devices = data.devices.filter((d) => d.pondId === pondId);
+  const waterDevices = devices.filter((d) => d.kind === "water");
+  const qualityRows = data.readings.filter((r) => r.pondId === pondId &&
+    DASHBOARD_SENSOR_METRICS.some((key) => Number.isFinite(r.values[key])));
+  const sources = [...new Set([
+    ...waterDevices.map((d) => d.id), ...qualityRows.map((r) => r.deviceId ?? "manual"),
+  ])];
+  if (!sources.length) sources.push("manual");
+  const source = sources.includes(selectedSource) ? selectedSource : sources[0];
+  const sourceDevice = devices.find((d) => d.id === source);
+  const sourceName = source === "manual" ? "Pengukuran manual" : sourceDevice?.name ?? source;
+  const active = data.alarms.filter((a) => a.active && a.pondId === pondId);
+  const online = devices.filter((d) => deviceHealth(d, now) === "online");
+  const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
+  const hasEnergy = energy.coveredHours > 0;
+  const hasFactor = data.settings.carbonFactor !== null &&
+    Number.isFinite(data.settings.carbonFactor) && data.settings.carbonSource.trim() &&
+    /^20\d{2}$/.test(data.settings.carbonYear) && data.settings.carbonRegion.trim();
+  const forecast = data.aiRuns.filter((r) => r.pondId === pondId &&
+    (r.deviceId ?? "manual") === source &&
+    DASHBOARD_QUALITY_METRICS.some((key) => key === r.metric))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!pond) return <Empty>Belum ada tambak yang ditugaskan. Hubungi administrator.</Empty>;
+
+  const overall = connectionError ? "Koneksi terganggu" : dashboardSourceStatus(data, pondId, source, now);
+  const cards = DASHBOARD_SENSOR_METRICS.map((key) => {
+    const reading = latestMetricReading(data.readings, pondId, source, key);
+    const value = reading?.values[key];
+    const range = key === "ph" ? { min: pond.phMin, max: pond.phMax } :
+      key === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
+      pond.qualityLimits?.[key];
+    const status = connectionError && reading ? "Data lama" : dashboardMetricStatus(data, pondId, source, key, now);
+    const label = METRICS[key].label;
+    return { key, reading, value, status, label, range };
+  });
+  return (
+    <div data-testid="latest-dashboard" className="space-y-5">
+      {data.user.role === "admin" && <Stats
+        items={[
+          {
+            label: "Tambak aktif",
+            value: data.ponds.filter((p) => p.monitoringEnabled).length,
+            note: "Dalam cakupan akun Anda",
+          },
+          {
+            label: "Perangkat terhubung",
+            value: `${online.length} / ${devices.length}`,
+            note: "Pada tambak yang dipilih",
+          },
+          {
+            label: "Peringatan aktif",
+            value: active.length,
+            note: "Pada tambak yang dipilih",
+            icon: <AlertTriangle className="h-4 w-4" />,
+          },
+          {
+            label: "Pengukuran tersimpan",
+            value: data.readings.filter((r) => r.pondId === pondId).length,
+            note: "Riwayat tambak yang dipilih",
+          },
+        ]}
+      />}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
+          <div aria-label="Kualitas Air Tambak"><Card title="Kualitas Air Tambak">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">{pond.name}</p>
+              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500">
+                Sumber data
+                <select aria-label="Sumber data kualitas air" value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
+                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? "Pengukuran manual" : devices.find((d) => d.id === id)?.name ?? id}</option>)}
+                </select>
+              </label> : <span className="text-xs text-slate-500">{sourceName}</span>}
+            </div>
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
+              {cards.map(({ key, reading, value, status, label, range }) => (
+                <SensorCard key={key} label={label} value={value === undefined ? "—" : fmt(value, key === "ph" || key === "temperature" ? 1 : 3)}
+                  unit={METRICS[key].unit} status={status}
+                  icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : key === "signalDbm" ? <Wifi className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
+                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · Batas ${range.min}–${range.max}` : " · Batas belum diatur"}` : "Hubungkan sensor atau catat hasil ukur."} />
+              ))}
+            </div>
+            <div data-testid="sensor-status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+              <div><p className="text-xs font-semibold text-slate-500">Status</p><p className="mt-1 text-sm font-bold text-slate-800">{overall}</p></div>
+              <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
+              <p className="w-full text-xs leading-relaxed text-slate-500">Status kualitas air mengikuti lima parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="max-w-lg text-xs leading-relaxed text-slate-500">Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</p>
+              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700">Lihat riwayat pengukuran →</Link>
+            </div>
+          </Card></div>
+          <Card title="Energi & Karbon · 24 Jam Terakhir">
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ["Konsumsi listrik", hasEnergy ? `${fmt(energy.kwh, 3)} kWh` : "Belum tersedia"],
+                ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
+                ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
+                ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
+              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</p>
+            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets} interval reset meter tidak dihitung.</p>}
+            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat laporan energi →</Link>
+          </Card>
+          {mode === "detail" && <Card title="Tren Kualitas Air">
+            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">Parameter grafik
+              <select aria-label="Parameter grafik" className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
+                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}>{METRICS[key].label}</option>)}
+              </select>
+            </label>
+            <Trend key={`${pondId}:${source}:${metric}`} data={data} pondId={pondId} metric={metric} sourceId={source} />
+          </Card>}
+        </div>
+        <div className="min-w-0 space-y-5">
+          <Card title="Peringatan Tambak">
+            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold">{a.title}</p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500">Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</p>}
+            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat semua peringatan →</Link>
+          </Card>
+          <Card title="Status Aerator">
+            {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
+              const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+              const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
+              const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
+              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</p></div>;
+            })}</div> : <p className="text-sm leading-relaxed text-slate-500">Belum ada aerator terdaftar pada tambak ini.</p>}
+            <p className="mt-3 text-xs text-slate-400">Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</p>
+            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat detail aerator →</Link>
+          </Card>
+          <Card title="Peramalan Kualitas Air">
+            <Brain className="mb-3 h-5 w-5 text-violet-500" />
+            {forecast ? <><p className="text-xs text-slate-500">{METRICS[forecast.metric].label} · {sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500">Target {time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500">{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</p></> : <p className="text-sm leading-relaxed text-slate-500">Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</p>}
+            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700">Buka peramalan →</Link>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
 function Devices({
   data,
   execute,
@@ -765,12 +925,14 @@ function Devices({
         title="Panduan pengiriman HTTPS"
         description="Firmware dapat mengirim satu pembacaan atau batch maksimal 100 pembacaan. Gunakan key perangkat sebagai Bearer token."
       >
-        <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`POST ${typeof window !== "undefined" ? window.location.origin : "https://ebii.sivia.id"}/api/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json\n\n{\n  "deviceId": "${secret?.id ?? editing?.id ?? "DEVICE_ID"}",\n  "timestamp": "ISO_8601_DARI_JAM_PERANGKAT",\n  "values": {"voltage": 220, "current": 0.12, "power": 22, "energy": 1.25},\n  "running": true\n}\n\nSensor air: "values": {"do": 5.2, "ph": 7.4, "temperature": 28.5}\nBatch: {"deviceId": "DEVICE_ID", "readings": [{"timestamp": "...", "values": {...}}]}`}</pre>
+        <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`POST ${typeof window !== "undefined" ? window.location.origin : "https://ebii.sivia.id"}/api/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json\n\n{\n  "deviceId": "${secret?.id ?? editing?.id ?? "DEVICE_ID"}",\n  "timestamp": "ISO_8601_DARI_JAM_PERANGKAT",\n  "values": {"voltage": 220, "current": 0.12, "power": 22, "energy": 1.25},\n  "running": true\n}\n\nSensor air: "values": {"signalDbm": -65, "temperature": 28.5, "ph": 7.4, "ammonia": 0.12, "nitrate": 15, "nitrite": 0.08}\nBatch: {"deviceId": "DEVICE_ID", "readings": [{"timestamp": "...", "values": {...}}]}`}</pre>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
           energy adalah meter kWh kumulatif, bukan konsumsi per kiriman. running
           adalah status terukur dari perangkat. Paket ganda diabaikan; paket
           historis tetap disimpan dan tidak dianggap sebagai kondisi terkini.
           Alkalinitas/keasaman menggunakan mg/L CaCO₃, bukan skala pH.
+          Signal memakai signalDbm dalam dBm; signalStrength lama tetap persen.
+          Status pada dashboard dihitung dari data, bukan perintah kendali.
         </p>
         <div className="mt-3 flex gap-2">
           <Badge good={data.channels.telegram}>
@@ -1031,15 +1193,19 @@ function Sensors({
   const numericFields = doOnly
     ? (["do", "ph", "temperature"] as Metric[])
     : ([
+        ...DASHBOARD_SENSOR_METRICS,
         "do",
-        "ph",
-        "temperature",
-        "ammonia",
-        "nitrite",
-        "nitrate",
         "alkali",
         "acid",
       ] as Metric[]);
+  const sensorHead = ["Waktu ukur", "Sumber", "Signal (dBm)", "Temp (°C)", "pH", "Ammonia (mg/L)", "Nitrate (mg/L)", "Nitrite (mg/L)", "Status"];
+  const sensorRows = subset.readings
+    .filter((r) => r.pondId === pondId && DASHBOARD_SENSOR_METRICS.some((key) => r.values[key] !== undefined))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp)).map((r) => [
+      time(r.timestamp), r.deviceId ? data.devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId : "Manual",
+      ...DASHBOARD_SENSOR_METRICS.map((key) => r.values[key] ?? ""),
+      dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
+    ]);
   return (
     <>
       <Stats
@@ -1082,6 +1248,10 @@ function Sensors({
           },
         ]}
       />
+      {!doOnly && <Card title="Data Sensor Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
+        <div className="mb-4"><DownloadReport title="Data-Sensor-Tambak" head={sensorHead} rows={sensorRows} /></div>
+        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell) => typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
+      </Card>}
       <Card title={doOnly ? "Tren DO terukur" : "Grafik riwayat sensor"}>
         <div className="mb-4 flex flex-wrap gap-3">
           {!doOnly && (
@@ -2610,6 +2780,7 @@ export default function OperationalWorkspace({
         </Empty>
       ) : (
         <div key={scoped ? pondId : mode} className="space-y-5">
+          {mode === "overview" && <Overview data={data} pondId={pondId} connectionError={Boolean(error)} />}
           {mode === "devices" && (
             <Devices data={data} execute={execute} pondId={pondId} />
           )}{" "}

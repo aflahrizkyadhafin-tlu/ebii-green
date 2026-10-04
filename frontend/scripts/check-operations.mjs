@@ -299,7 +299,7 @@ await act(
 await send(waterKey, {
   deviceId: waterId,
   timestamp: iso(0),
-  values: { do: 4, ph: 7.3, temperature: 28 },
+  values: { do: 4, ph: 7.3, temperature: 28, signalDbm: -65, signalStrength: 87 },
 });
 snapshot = (await request("/api/operations", { cookie: admin })).result;
 check(
@@ -309,6 +309,13 @@ check(
   ),
   "Calibration preserves raw data and corrects new readings",
 );
+check(snapshot.readings.some((r) => r.deviceId === waterId && r.values.signalDbm === -65 && r.values.signalStrength === 87 && r.rawValues.signalDbm === -65),
+  "New dBm and original percentage values coexist without rewriting history");
+await send(waterKey, { deviceId: waterId, timestamp: iso(10), values: { signalDbm: 87 } }, 400);
+await send(waterKey, { deviceId: waterId, timestamp: iso(20), values: { signalDbm: -201 } }, 400);
+await act({ action: "reading.manual", pondId, timestamp: iso(30), values: { signalDbm: -72, temperature: 28, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08 }, note: "Enam parameter pada basis data pengujian terisolasi." }, farmer);
+snapshot = (await request("/api/operations", { cookie: farmer })).result;
+check(snapshot.readings.some((r) => r.values.signalDbm === -72 && r.recordedBy === "user-002"), "Farmer manual dBm keeps operator audit and access scope");
 const {
   result: { id: cycleId },
 } = await act(

@@ -11,16 +11,16 @@ interface ModeContextValue {
 }
 
 const ModeContext = createContext<ModeContextValue>({
-  mode: "detail",
+  mode: "simple",
   setMode: () => {},
   toggle: () => {},
 });
 
 export function PetambakModeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<PetambakMode>("detail");
+  const [mode, setModeState] = useState<PetambakMode>("simple");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ebii_petambak_mode");
+    const saved = localStorage.getItem("ebii_dashboard_view_v2");
     if (saved === "simple" || saved === "detail") {
       const timer=setTimeout(()=>setModeState(saved),0);
       return ()=>clearTimeout(timer);
@@ -29,13 +29,13 @@ export function PetambakModeProvider({ children }: { children: React.ReactNode }
 
   const setMode = useCallback((m: PetambakMode) => {
     setModeState(m);
-    localStorage.setItem("ebii_petambak_mode", m);
+    localStorage.setItem("ebii_dashboard_view_v2", m);
   }, []);
 
   const toggle = useCallback(() => {
     setModeState((prev) => {
       const next = prev === "simple" ? "detail" : "simple";
-      localStorage.setItem("ebii_petambak_mode", next);
+      localStorage.setItem("ebii_dashboard_view_v2", next);
       return next;
     });
   }, []);

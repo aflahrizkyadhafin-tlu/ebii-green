@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import {
   Activity,
   ArrowRight,
@@ -22,7 +23,7 @@ import {
 type PreviewKey = "monitoring" | "ai" | "energy";
 
 const QUICK_STATS = [
-  { value: "8", label: "Parameter air", icon: <Droplets className="h-4 w-4" /> },
+  { value: "6", label: "Parameter terukur", icon: <Droplets className="h-4 w-4" /> },
   { value: "24/7", label: "Pemantauan", icon: <Activity className="h-4 w-4" /> },
   { value: "40%", label: "Potensi hemat energi", icon: <Zap className="h-4 w-4" /> },
 ];
@@ -30,8 +31,10 @@ const QUICK_STATS = [
 const DEMO_SENSORS = [
   { label: "Ammonia", value: "0.42", unit: "mg/L", icon: <Droplets className="h-3.5 w-3.5" />, status: "Normal" },
   { label: "pH Air", value: "7.6", unit: "", icon: <Gauge className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "Suhu", value: "29.4", unit: "C", icon: <Thermometer className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "Sinyal IoT", value: "87", unit: "%", icon: <Wifi className="h-3.5 w-3.5" />, status: "Baik" },
+  { label: "Temp", value: "29.4", unit: "°C", icon: <Thermometer className="h-3.5 w-3.5" />, status: "Normal" },
+  { label: "Signal", value: "-65", unit: "dBm", icon: <Wifi className="h-3.5 w-3.5" />, status: "Contoh RSSI" },
+  { label: "Nitrate", value: "12.5", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
+  { label: "Nitrite", value: "0.18", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
 ];
 
 const TOUR_ITEMS: {
@@ -69,7 +72,7 @@ const TOUR_ITEMS: {
 ];
 
 const WORKFLOW = [
-  { title: "Sensor membaca air", desc: "Delapan parameter dicatat secara teratur.", icon: <Droplets className="h-5 w-5" /> },
+  { title: "Sensor membaca air", desc: "Lima parameter air dan Signal dicatat, lalu status dihitung.", icon: <Droplets className="h-5 w-5" /> },
   { title: "Data terkirim aman", desc: "Gateway IoT menghubungkan tambak ke platform.", icon: <Wifi className="h-5 w-5" /> },
   { title: "AI memberi insight", desc: "Prediction dan forecast mendukung keputusan.", icon: <Brain className="h-5 w-5" /> },
   { title: "Tindakan lebih tepat", desc: "Aerasi dan energi dapat dioptimalkan.", icon: <Zap className="h-5 w-5" /> },
@@ -80,10 +83,9 @@ const PARAMETERS = [
   { name: "Nitrite (NO2)", desc: "Risiko toksisitas", icon: <Activity className="h-4 w-4" /> },
   { name: "Nitrate (NO3)", desc: "Hasil nitrifikasi", icon: <Activity className="h-4 w-4" /> },
   { name: "pH Air", desc: "Keseimbangan air", icon: <Gauge className="h-4 w-4" /> },
-  { name: "Alkali", desc: "Stabilitas buffer", icon: <Gauge className="h-4 w-4" /> },
-  { name: "Acid", desc: "Keasaman terukur", icon: <Droplets className="h-4 w-4" /> },
-  { name: "Suhu Air", desc: "Kondisi termal", icon: <Thermometer className="h-4 w-4" /> },
-  { name: "Sinyal IoT", desc: "Koneksi perangkat", icon: <Wifi className="h-4 w-4" /> },
+  { name: "Temp (°C)", desc: "Kondisi termal", icon: <Thermometer className="h-4 w-4" /> },
+  { name: "Signal (dBm)", desc: "RSSI perangkat", icon: <Wifi className="h-4 w-4" /> },
+  { name: "Status", desc: "Kondisi berdasarkan data dan batas", icon: <ShieldCheck className="h-4 w-4" /> },
 ];
 
 const ACCESS_INFO = [
@@ -228,14 +230,8 @@ export default function GuestPage() {
     <main className="min-h-screen overflow-x-hidden bg-[#f7fbfa] text-gray-900">
       <nav className="fixed inset-x-0 top-0 z-50 border-b border-teal-100/80 bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-br from-teal-500 to-emerald-500 text-white shadow-md shadow-teal-500/20">
-              <Droplets className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-bold leading-none text-teal-800">EBII Green System</p>
-              <p className="mt-1 text-[10px] font-medium text-gray-400">Smart aquaculture monitoring</p>
-            </div>
+          <Link href="/" aria-label="EBII Green System · Beranda" className="shrink-0">
+            <BrandLogo tone="light" className="w-32 sm:w-48" />
           </Link>
           <div className="hidden items-center gap-7 text-sm font-medium text-gray-500 md:flex">
             <a href="#fitur" className="transition-colors hover:text-teal-700">Fitur</a>
