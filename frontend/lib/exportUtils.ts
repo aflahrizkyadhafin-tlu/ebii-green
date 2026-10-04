@@ -110,7 +110,6 @@ export async function exportPDF(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function lastY(): number { return (doc as any).lastAutoTable.finalY; }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function statusColor(v: string): [number, number, number] {
     return v === "Danger" ? red : v === "Warning" ? amber : green;
   }

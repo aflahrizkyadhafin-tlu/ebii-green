@@ -1,0 +1,2914 @@
+"use client";
+import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  Activity,
+  AlertTriangle,
+  BatteryCharging,
+  CheckCircle2,
+  Download,
+  Droplets,
+  Gauge,
+  RefreshCw,
+  Thermometer,
+  Brain,
+} from "lucide-react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
+import { useOperations } from "@/lib/operations-context";
+import {
+  METRICS,
+  OPTIONAL_QUALITY_METRICS,
+  JOURNAL_LABELS,
+  cycleSummary,
+  deviceHealth,
+  energySummary,
+  DASHBOARD_QUALITY_METRICS,
+  latestMetricReading,
+} from "@/lib/operations-types";
+import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
+import TablePagination from "./TablePagination";
+import SensorCard from "./SensorCard";
+import { usePetambakMode } from "@/lib/petambakModeContext";
+
+export type OperationMode =
+  | "overview"
+  | "devices"
+  | "alerts"
+  | "aerators"
+  | "do"
+  | "logbook"
+  | "costs"
+  | "maintenance"
+  | "ai"
+  | "sensors"
+  | "ponds"
+  | "settings"
+  | "users"
+  | "account";
+const TITLES: Record<OperationMode, [string, string]> = {
+  overview: [
+    "Dashboard Tambak",
+    "Pantau kualitas air, kondisi aerator, dan penggunaan listrik.",
+  ],
+  devices: [
+    "Perangkat & Integrasi IoT",
+    "Daftarkan perangkat, atur interval kesehatan, lalu kirim telemetri melalui HTTPS dengan API key khusus perangkat.",
+  ],
+  alerts: [
+    "Pusat Alarm & Tindak Lanjut",
+    "Bedakan kondisi yang masih aktif, alarm yang sudah diterima petugas, dan kondisi yang telah pulih.",
+  ],
+  aerators: [
+    "Aerator Intelligence",
+    "Pantau beban listrik dan penyimpangan operasional dengan bukti pembacaan. Status jadwal bukan perintah untuk menyalakan perangkat.",
+  ],
+  do: [
+    "Oksigen Terlarut & Hasil Aerasi",
+    "Bandingkan DO terukur dengan daya aerator pada periode yang sama. Batas DO harus disesuaikan dengan spesies dan SOP mitra.",
+  ],
+  logbook: [
+    "Logbook & Siklus Budidaya",
+    "Catat kegiatan lapangan, pakan, kematian, sampling, dan panen. Indikator kinerja dihitung dari catatan siklus.",
+  ],
+  costs: [
+    "Biaya Operasional, Energi & Karbon",
+    "Energi aktual dihitung dari selisih meter kumulatif. Baseline daya merupakan estimasi yang dikonfigurasi, bukan bukti penghematan terverifikasi.",
+  ],
+  maintenance: [
+    "Kalibrasi & Perawatan",
+    "Jadwalkan pekerjaan, simpan hasil dan biaya, serta gunakan koreksi sensor untuk pembacaan baru. Riwayat lama tetap utuh.",
+  ],
+  ai: [
+    "Peramalan, Rekomendasi & Evaluasi Model",
+    "Model regresi linier lokal memakai pengukuran nyata, validasi kronologis, dan pembanding nilai terakhir. Hasil adalah bantuan keputusan yang perlu diperiksa.",
+  ],
+  sensors: [
+    "Monitoring Sensor & Riwayat",
+    "Nilai terukur, sumber pengukuran, waktu pengambilan, dan waktu diterima server ditampilkan bersama.",
+  ],
+  ponds: [
+    "Manajemen Tambak",
+    "Tambak dan penugasan pemilik disimpan di server serta digunakan bersama oleh seluruh modul.",
+  ],
+  settings: [
+    "Threshold Kualitas Air",
+    "Atur batas DO, pH, dan suhu per tambak. Nilai awal adalah template yang perlu disesuaikan dengan SOP budidaya.",
+  ],
+  users: [
+    "Pengguna & Cakupan Akses",
+    "Otorisasi API diperiksa di server. Petambak hanya dapat membaca dan mengubah data tambak yang ditugaskan kepadanya.",
+  ],
+  account: [
+    "Keamanan Akun",
+    "Password disimpan sebagai hash dan sesi memakai cookie HttpOnly. Mengganti password mengakhiri sesi lain pada akun ini.",
+  ],
+};
+const HEALTH: Record<string, string> = {
+  online: "Online",
+  stale: "Data terlambat",
+  offline: "Offline",
+  waiting: "Menunggu telemetri",
+  disabled: "Nonaktif",
+};
+const fmt = (value: number | null | undefined, digits = 2) =>
+  value === null || value === undefined
+    ? "Belum tersedia"
+    : value.toLocaleString("id-ID", { maximumFractionDigits: digits });
+const money = (value: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+const time = (value?: string) =>
+  value
+    ? new Date(value).toLocaleString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }) + " WIB"
+    : "Belum ada";
+const localNow = () =>
+  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+const inputStyle =
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100";
+const buttonStyle =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60";
+type Option = { value: string; label: string };
+type Field = {
+  name: string;
+  label: string;
+  type?:
+    | "text"
+    | "number"
+    | "datetime-local"
+    | "date"
+    | "select"
+    | "checkbox"
+    | "textarea"
+    | "password";
+  value?: string | number | boolean;
+  options?: Option[];
+  required?: boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  help?: string;
+};
+type Execute = (
+  input: Record<string, unknown>,
+) => Promise<Record<string, unknown>>;
+function Card({
+  title,
+  children,
+  description,
+}: {
+  title: string;
+  children: ReactNode;
+  description?: string;
+}) {
+  return (
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <h2 className="text-base font-bold text-slate-900">{title}</h2>
+      {description && (
+        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          {description}
+        </p>
+      )}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm leading-relaxed text-slate-500">
+      {children}
+    </div>
+  );
+}
+function Badge({
+  children,
+  danger = false,
+  good = false,
+}: {
+  children: ReactNode;
+  danger?: boolean;
+  good?: boolean;
+}) {
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${danger ? "bg-red-100 text-red-700" : good ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}
+    >
+      {children}
+    </span>
+  );
+}
+function Stats({
+  items,
+}: {
+  items: { label: string; value: ReactNode; note?: string; icon?: ReactNode }[];
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((item) => (
+        <section
+          key={item.label}
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+            {item.label}
+            <span className="text-teal-600">
+              {item.icon ?? <Activity className="h-4 w-4" />}
+            </span>
+          </div>
+          <p className="mt-3 break-words text-2xl font-bold text-slate-900">
+            {item.value}
+          </p>
+          {item.note && (
+            <p className="mt-1 text-xs text-slate-500">{item.note}</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+function Form({
+  fields,
+  onSave,
+  submit = "Simpan",
+  reset = true,
+}: {
+  fields: Field[];
+  onSave: (values: Record<string, unknown>) => Promise<unknown>;
+  submit?: string;
+  reset?: boolean;
+}) {
+  const [pending, setPending] = useState(false),
+    [error, setError] = useState(""),
+    [success, setSuccess] = useState("");
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const entries = new FormData(form);
+    const values: Record<string, unknown> = {};
+    for (const field of fields) {
+      const raw = entries.get(field.name);
+      values[field.name] =
+        field.type === "checkbox"
+          ? entries.has(field.name)
+          : field.type === "number"
+            ? raw === ""
+              ? undefined
+              : Number(raw)
+            : field.type === "datetime-local" || field.type === "date"
+              ? raw
+                ? new Date(String(raw)).toISOString()
+                : undefined
+              : String(raw ?? "");
+    }
+    setPending(true);
+    setError("");
+    setSuccess("");
+    try {
+      await onSave(values);
+      setSuccess("Data berhasil disimpan di server.");
+      if (reset) form.reset();
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Gagal menyimpan data.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {fields.map((field) => (
+          <label
+            className={`block min-w-0 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
+            key={field.name}
+          >
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              {field.label}
+              {field.required !== false && field.type !== "checkbox"
+                ? " *"
+                : ""}
+            </span>
+            {field.type === "select" ? (
+              <select
+                name={field.name}
+                aria-label={`${field.label}${field.required !== false ? " *" : ""}`}
+                className={inputStyle}
+                required={field.required !== false}
+                defaultValue={String(
+                  field.value ?? field.options?.[0]?.value ?? "",
+                )}
+              >
+                {field.options?.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : field.type === "textarea" ? (
+              <textarea
+                name={field.name}
+                className={inputStyle}
+                rows={3}
+                required={field.required !== false}
+                maxLength={2000}
+                defaultValue={String(field.value ?? "")}
+              />
+            ) : field.type === "checkbox" ? (
+              <span className="flex items-center gap-2 py-2">
+                <input
+                  type="checkbox"
+                  name={field.name}
+                  defaultChecked={Boolean(field.value)}
+                  className="h-4 w-4 accent-teal-700"
+                />
+                <span className="text-sm text-slate-500">Aktif</span>
+              </span>
+            ) : (
+              <input
+                className={inputStyle}
+                name={field.name}
+                type={field.type ?? "text"}
+                defaultValue={
+                  typeof field.value === "boolean" ? undefined : field.value
+                }
+                required={field.required !== false}
+                min={field.min}
+                max={field.max}
+                step={
+                  field.type === "number" ? (field.step ?? "any") : undefined
+                }
+                maxLength={field.type === "password" ? 128 : 1000}
+                autoComplete={
+                  field.type === "password" ? "new-password" : undefined
+                }
+              />
+            )}{" "}
+            {field.help && (
+              <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+                {field.help}
+              </span>
+            )}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      )}
+      {success && (
+        <p
+          role="status"
+          className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700"
+        >
+          {success}
+        </p>
+      )}
+      <button className={buttonStyle} disabled={pending}>
+        {pending ? "Menyimpan…" : submit}
+      </button>
+    </form>
+  );
+}
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  const [page, setPage] = useState(1);
+  const size = 8,
+    active = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
+  return rows.length ? (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50">
+              {head.map((h) => (
+                <th
+                  key={h}
+                  className="whitespace-nowrap px-3 py-3 text-xs font-semibold text-slate-500"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice((active - 1) * size, active * size).map((row, i) => (
+              <tr
+                key={(active - 1) * size + i}
+                className="border-b border-slate-100 align-top"
+              >
+                {row.map((cell, j) => (
+                  <td className="min-w-24 px-3 py-3 text-slate-700" key={j}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <TablePagination
+        page={active}
+        pageSize={size}
+        totalItems={rows.length}
+        onPageChange={setPage}
+      />
+    </>
+  ) : (
+    <Empty>Belum ada data untuk tampilan ini.</Empty>
+  );
+}
+function PondSelect({
+  data,
+  value,
+  onChange,
+}: {
+  data: Snapshot;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block min-w-48">
+      <span className="mb-1 block text-xs font-semibold text-slate-500">
+        Tambak
+      </span>
+      <select
+        className={inputStyle}
+        aria-label="Tambak"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {data.ponds.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+            {p.monitoringEnabled ? "" : " (monitoring nonaktif)"}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function Trend({
+  data,
+  pondId,
+  metric,
+  sourceId,
+}: {
+  data: Snapshot;
+  pondId: string;
+  metric: Metric;
+  sourceId?: string;
+}) {
+  const [selectedSource, setSelectedSource] = useState("");
+  const available = data.readings.filter(
+    (r) => r.pondId === pondId && r.values[metric] !== undefined &&
+      (sourceId === undefined || (r.deviceId ?? "manual") === sourceId),
+  );
+  const sources = [...new Set(available.map((r) => r.deviceId ?? "manual"))];
+  const source = sourceId ?? (sources.includes(selectedSource) ? selectedSource : sources[0]);
+  const rows = data.readings
+    .filter(
+      (r) =>
+        r.pondId === pondId &&
+        r.values[metric] !== undefined &&
+        (r.deviceId ?? "manual") === source,
+    )
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
+    .slice(-200)
+    .map((r) => ({ time: time(r.timestamp), value: r.values[metric] }));
+  return rows.length ? (
+    <div>
+      {sourceId === undefined && <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+        Sumber grafik · {METRICS[metric].label}
+        <select
+          className={`${inputStyle} mt-1`}
+          aria-label={`Sumber grafik · ${METRICS[metric].label}`}
+          value={source}
+          onChange={(event) => setSelectedSource(event.target.value)}
+        >
+          {sources.map((id) => (
+            <option key={id} value={id}>
+              {id === "manual"
+                ? "Pengukuran manual"
+                : (data.devices.find((d) => d.id === id)?.name ?? id)}
+            </option>
+          ))}
+        </select>
+      </label>}
+      <div className="h-64 w-full min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <LineChart data={rows}>
+            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+            <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={60} />
+            <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
+            <Tooltip
+              formatter={(value) => [
+                `${fmt(Number(value))} ${METRICS[metric].unit}`,
+                METRICS[metric].label,
+              ]}
+            />
+            <Line
+              type="linear"
+              dataKey="value"
+              stroke="#0f766e"
+              strokeWidth={2}
+              dot={rows.length < 25}
+              connectNulls={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Maksimal 200 pembacaan dari satu sumber. Pembacaan manual tidak digabung
+        dengan telemetri perangkat.
+      </p>
+    </div>
+  ) : (
+    <Empty>
+      Belum ada pengukuran {METRICS[metric].label}. Hubungkan perangkat atau
+      masukkan hasil ukur manual.
+    </Empty>
+  );
+}
+function DownloadReport({
+  title,
+  head,
+  rows,
+}: {
+  title: string;
+  head: string[];
+  rows: (string | number)[][];
+}) {
+  const [error, setError] = useState(""),
+    [pending, setPending] = useState("");
+  async function download(format: string) {
+    setPending(format);
+    setError("");
+    try {
+      const safe = (value: string | number) =>
+        typeof value === "string" && /^[=+\-@\t\r]/.test(value)
+          ? `'${value}`
+          : value;
+      const filename = `EBII-${title.replace(/[^a-zA-Z0-9-]/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
+      if (format === "CSV") {
+        const csv = [head, ...rows]
+          .map((row) =>
+            row
+              .map((value) => `"${String(safe(value)).replace(/"/g, '""')}"`)
+              .join(","),
+          )
+          .join("\r\n");
+        const url = URL.createObjectURL(
+          new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename + ".csv";
+        link.click();
+        URL.revokeObjectURL(url);
+      } else if (format === "Excel") {
+        const XLSX = await import("xlsx");
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.aoa_to_sheet([head, ...rows.map((row) => row.map(safe))]),
+          "EBII",
+        );
+        XLSX.writeFile(workbook, filename + ".xlsx");
+      } else {
+        const { jsPDF } = await import("jspdf"),
+          { autoTable } = await import("jspdf-autotable");
+        const pdf = new jsPDF({ orientation: "landscape" });
+        pdf.setFontSize(14);
+        pdf.text(`EBII Green System | ${title}`, 14, 16);
+        pdf.setFontSize(9);
+        pdf.text(
+          `Dibuat ${time(new Date().toISOString())}. Laporan berdasarkan data server; estimasi ditandai.`,
+          14,
+          24,
+        );
+        autoTable(pdf, {
+          startY: 30,
+          head: [head],
+          body: rows,
+          styles: { fontSize: 8, overflow: "linebreak" },
+          headStyles: { fillColor: [15, 118, 110] },
+        });
+        pdf.save(filename + ".pdf");
+      }
+    } catch {
+      setError("Laporan gagal dibuat. Coba format lain atau ulangi.");
+    } finally {
+      setPending("");
+    }
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {["CSV", "Excel", "PDF"].map((format) => (
+          <button
+            key={format}
+            type="button"
+            disabled={!rows.length || Boolean(pending)}
+            onClick={() => void download(format)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {pending === format ? "Membuat…" : format}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+function Overview({ data, pondId }: { data: Snapshot; pondId: string }) {
+  const { mode } = usePetambakMode();
+  const [selectedSource, setSelectedSource] = useState("");
+  const [metric, setMetric] = useState<Metric>("ph");
+  const pond = data.ponds.find((p) => p.id === pondId);
+  const now = Date.parse(data.now);
+  const devices = data.devices.filter((d) => d.pondId === pondId);
+  const waterDevices = devices.filter((d) => d.kind === "water");
+  const qualityRows = data.readings.filter((r) => r.pondId === pondId &&
+    DASHBOARD_QUALITY_METRICS.some((key) => Number.isFinite(r.values[key])));
+  const sources = [...new Set([
+    ...waterDevices.map((d) => d.id), ...qualityRows.map((r) => r.deviceId ?? "manual"),
+  ])];
+  if (!sources.length) sources.push("manual");
+  const source = sources.includes(selectedSource) ? selectedSource : sources[0];
+  const sourceDevice = devices.find((d) => d.id === source);
+  const sourceName = source === "manual" ? "Pengukuran manual" : sourceDevice?.name ?? source;
+  const active = data.alarms.filter((a) => a.active && a.pondId === pondId);
+  const online = devices.filter((d) => deviceHealth(d, now) === "online");
+  const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
+  const hasEnergy = energy.coveredHours > 0;
+  const hasFactor = data.settings.carbonFactor !== null &&
+    Number.isFinite(data.settings.carbonFactor) && data.settings.carbonSource.trim() &&
+    /^20\d{2}$/.test(data.settings.carbonYear) && data.settings.carbonRegion.trim();
+  const forecast = data.aiRuns.filter((r) => r.pondId === pondId &&
+    (r.deviceId ?? "manual") === source &&
+    DASHBOARD_QUALITY_METRICS.some((key) => key === r.metric))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!pond) return <Empty>Belum ada tambak yang ditugaskan. Hubungi administrator.</Empty>;
+
+  const cards = DASHBOARD_QUALITY_METRICS.map((key) => {
+    const reading = latestMetricReading(data.readings, pondId, source, key);
+    const value = reading?.values[key];
+    const fresh = reading && now - Date.parse(reading.timestamp) <=
+      (sourceDevice?.staleAfterSeconds ?? 900) * 1000 &&
+      (source === "manual" || (sourceDevice && deviceHealth(sourceDevice, now) === "online"));
+    const range = key === "ph" ? { min: pond.phMin, max: pond.phMax } :
+      key === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
+      pond.qualityLimits?.[key];
+    const status: ComponentProps<typeof SensorCard>["status"] = value === undefined ? "Belum ada data" : !fresh ? "Data lama" :
+      !range ? "Belum ada batas" : value < range.min || value > range.max ? "Danger" : "Normal";
+    const label = { temperature: "Temp (Suhu)", ph: "pH Air", ammonia: "Ammonia", nitrate: "Nitrate", nitrite: "Nitrite" }[key];
+    return { key, reading, value, status, label, range };
+  });
+  return (
+    <>
+      {data.user.role === "admin" && <Stats
+        items={[
+          {
+            label: "Tambak aktif",
+            value: data.ponds.filter((p) => p.monitoringEnabled).length,
+            note: "Dalam cakupan akun Anda",
+          },
+          {
+            label: "Perangkat terhubung",
+            value: `${online.length} / ${devices.length}`,
+            note: "Pada tambak yang dipilih",
+          },
+          {
+            label: "Peringatan aktif",
+            value: active.length,
+            note: "Pada tambak yang dipilih",
+            icon: <AlertTriangle className="h-4 w-4" />,
+          },
+          {
+            label: "Pengukuran tersimpan",
+            value: data.readings.filter((r) => r.pondId === pondId).length,
+            note: "Riwayat tambak yang dipilih",
+          },
+        ]}
+      />}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
+          <Card title="Kualitas Air Tambak">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">{pond.name}</p>
+              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500">
+                Sumber data
+                <select aria-label="Sumber data kualitas air" value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
+                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? "Pengukuran manual" : devices.find((d) => d.id === id)?.name ?? id}</option>)}
+                </select>
+              </label> : <span className="text-xs text-slate-500">{sourceName}</span>}
+            </div>
+            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
+              {cards.map(({ key, reading, value, status, label, range }) => (
+                <SensorCard key={key} label={label} value={value === undefined ? "—" : fmt(value, key === "ph" || key === "temperature" ? 1 : 3)}
+                  unit={METRICS[key].unit} status={status}
+                  icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
+                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · Batas ${range.min}–${range.max}` : " · Batas belum diatur"}` : "Hubungkan sensor atau catat hasil ukur."} />
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="max-w-lg text-xs leading-relaxed text-slate-500">Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</p>
+              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700">Lihat riwayat pengukuran →</Link>
+            </div>
+          </Card>
+          <Card title="Energi & Karbon · 24 Jam Terakhir">
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ["Konsumsi listrik", hasEnergy ? `${fmt(energy.kwh, 3)} kWh` : "Belum tersedia"],
+                ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
+                ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
+                ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
+              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</p>
+            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets} interval reset meter tidak dihitung.</p>}
+            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat laporan energi →</Link>
+          </Card>
+          {mode === "detail" && <Card title="Tren Kualitas Air">
+            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">Parameter grafik
+              <select aria-label="Parameter grafik" className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
+                {DASHBOARD_QUALITY_METRICS.map((key) => <option key={key} value={key}>{METRICS[key].label}</option>)}
+              </select>
+            </label>
+            <Trend key={`${pondId}:${source}:${metric}`} data={data} pondId={pondId} metric={metric} sourceId={source} />
+          </Card>}
+        </div>
+        <div className="min-w-0 space-y-5">
+          <Card title="Peringatan Tambak">
+            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold">{a.title}</p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500">Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</p>}
+            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat semua peringatan →</Link>
+          </Card>
+          <Card title="Status Aerator">
+            {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
+              const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+              const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
+              const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
+              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</p></div>;
+            })}</div> : <p className="text-sm leading-relaxed text-slate-500">Belum ada aerator terdaftar pada tambak ini.</p>}
+            <p className="mt-3 text-xs text-slate-400">Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</p>
+            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat detail aerator →</Link>
+          </Card>
+          <Card title="Peramalan Kualitas Air">
+            <Brain className="mb-3 h-5 w-5 text-violet-500" />
+            {forecast ? <><p className="text-xs text-slate-500">{METRICS[forecast.metric].label} · {sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500">Target {time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500">{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</p></> : <p className="text-sm leading-relaxed text-slate-500">Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</p>}
+            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700">Buka peramalan →</Link>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
+function Devices({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const [editing, setEditing] = useState<Device | undefined>(),
+    [secret, setSecret] = useState<{ id: string; key: string } | null>(null),
+    [actionError, setActionError] = useState("");
+  const admin = data.user.role === "admin";
+  const fields: Field[] = [
+    { name: "name", label: "Nama perangkat", value: editing?.name },
+    {
+      name: "pondId",
+      label: "Tambak",
+      type: "select",
+      value: editing?.pondId ?? pondId,
+      options: data.ponds.map((p) => ({ value: p.id, label: p.name })),
+    },
+    {
+      name: "kind",
+      label: "Jenis",
+      type: "select",
+      value: editing?.kind,
+      options: [
+        { value: "water", label: "Sensor kualitas air / gateway" },
+        { value: "aerator", label: "Meter mini aerator" },
+      ],
+    },
+    {
+      name: "staleAfterSeconds",
+      label: "Data terlambat setelah (detik)",
+      type: "number",
+      min: 10,
+      value: editing?.staleAfterSeconds ?? 120,
+    },
+    {
+      name: "offlineAfterSeconds",
+      label: "Offline setelah (detik)",
+      type: "number",
+      min: 20,
+      value: editing?.offlineAfterSeconds ?? 600,
+    },
+    {
+      name: "anomalySeconds",
+      label: "Durasi penyimpangan minimum (detik)",
+      type: "number",
+      min: 10,
+      value: editing?.anomalySeconds ?? 120,
+      help: "Lonjakan singkat tidak langsung menjadi alarm beban.",
+    },
+    {
+      name: "minPowerW",
+      label: "Daya minimum beroperasi (W)",
+      type: "number",
+      min: 0,
+      value: editing?.minPowerW ?? 1,
+    },
+    {
+      name: "maxPowerW",
+      label: "Daya maksimum normal (W)",
+      type: "number",
+      min: 0.01,
+      value: editing?.maxPowerW ?? 1000,
+    },
+    {
+      name: "baselineW",
+      label: "Baseline daya pembanding (W)",
+      type: "number",
+      min: 0,
+      value: editing?.baselineW ?? 0,
+      help: "Isi sesuai pengukuran pembanding. Nilai 0 berarti belum ditetapkan.",
+    },
+    {
+      name: "expectedOn",
+      label: "Dijadwalkan beroperasi",
+      type: "checkbox",
+      value: editing?.expectedOn ?? true,
+      help: "Metadata jadwal; tidak mengirim perintah sakelar.",
+    },
+    {
+      name: "enabled",
+      label: "Monitoring perangkat",
+      type: "checkbox",
+      value: editing?.enabled ?? true,
+    },
+  ];
+  async function rotate(device: Device) {
+    setActionError("");
+    try {
+      const result = await execute({
+        action: "device.rotate",
+        deviceId: device.id,
+      });
+      setSecret({ id: device.id, key: String(result.apiKey) });
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : "Gagal mengganti key.",
+      );
+    }
+  }
+  const rows = data.devices
+    .filter((d) => d.pondId === pondId)
+    .map((d) => [
+      d.name,
+      d.kind === "aerator" ? "Aerator" : "Kualitas air",
+      <Badge
+        key={d.id}
+        danger={deviceHealth(d, Date.parse(data.now)) === "offline"}
+        good={deviceHealth(d, Date.parse(data.now)) === "online"}
+      >
+        {HEALTH[deviceHealth(d, Date.parse(data.now))]}
+      </Badge>,
+      time(d.lastReceivedAt),
+      time(d.lastMeasuredAt),
+      admin ? (
+        <div key={d.id} className="flex gap-3">
+          <button
+            className="font-semibold text-teal-700"
+            onClick={() => {
+              setEditing(d);
+              setSecret(null);
+            }}
+          >
+            Edit
+          </button>
+          <button
+            className="font-semibold text-amber-700"
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Ganti API key? Key lama langsung tidak berlaku dan firmware perlu diperbarui.",
+                )
+              )
+                void rotate(d);
+            }}
+          >
+            Ganti key
+          </button>
+        </div>
+      ) : (
+        "Akses baca"
+      ),
+    ]);
+  return (
+    <>
+      <Card title="Kesehatan perangkat">
+        <Table
+          head={[
+            "Perangkat",
+            "Jenis",
+            "Status",
+            "Diterima server",
+            "Waktu pengukuran",
+            "Aksi",
+          ]}
+          rows={rows}
+        />
+        {actionError && (
+          <p role="alert" className="mt-2 text-red-700">
+            {actionError}
+          </p>
+        )}
+      </Card>
+      {admin && data.ponds.length > 0 && (
+        <Card
+          title={editing ? `Edit ${editing.name}` : "Daftarkan perangkat"}
+          description="Sesuaikan rentang daya dan interval dengan spesifikasi serta hasil pengujian alat."
+        >
+          <Form
+            key={editing?.id ?? "new"}
+            fields={fields}
+            reset={!editing}
+            onSave={async (values) => {
+              const result = await execute({
+                action: "device.save",
+                ...values,
+                id: editing?.id,
+              });
+              if (result.apiKey)
+                setSecret({
+                  id: String(result.id),
+                  key: String(result.apiKey),
+                });
+            }}
+          />
+          {editing && (
+            <button
+              onClick={() => setEditing(undefined)}
+              className="mt-3 text-sm font-semibold text-teal-700"
+            >
+              Tambah perangkat baru
+            </button>
+          )}
+        </Card>
+      )}
+      {secret && (
+        <Card
+          title="API key baru"
+          description="Simpan sekarang. Key tidak akan dikirim lagi pada pembacaan dashboard."
+        >
+          <div className="space-y-3">
+            <p className="break-all text-xs text-slate-500">
+              Device ID: {secret.id}
+            </p>
+            <input
+              aria-label="API key baru"
+              className={inputStyle}
+              readOnly
+              value={secret.key}
+            />
+            <button className={buttonStyle} onClick={() => setSecret(null)}>
+              Saya sudah menyimpan key
+            </button>
+          </div>
+        </Card>
+      )}
+      <Card
+        title="Panduan pengiriman HTTPS"
+        description="Firmware dapat mengirim satu pembacaan atau batch maksimal 100 pembacaan. Gunakan key perangkat sebagai Bearer token."
+      >
+        <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`POST ${typeof window !== "undefined" ? window.location.origin : "https://ebii.sivia.id"}/api/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json\n\n{\n  "deviceId": "${secret?.id ?? editing?.id ?? "DEVICE_ID"}",\n  "timestamp": "ISO_8601_DARI_JAM_PERANGKAT",\n  "values": {"voltage": 220, "current": 0.12, "power": 22, "energy": 1.25},\n  "running": true\n}\n\nSensor air: "values": {"do": 5.2, "ph": 7.4, "temperature": 28.5}\nBatch: {"deviceId": "DEVICE_ID", "readings": [{"timestamp": "...", "values": {...}}]}`}</pre>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          energy adalah meter kWh kumulatif, bukan konsumsi per kiriman. running
+          adalah status terukur dari perangkat. Paket ganda diabaikan; paket
+          historis tetap disimpan dan tidak dianggap sebagai kondisi terkini.
+          Alkalinitas/keasaman menggunakan mg/L CaCO₃, bukan skala pH.
+        </p>
+        <div className="mt-3 flex gap-2">
+          <Badge good={data.channels.telegram}>
+            Telegram{" "}
+            {data.channels.telegram ? "terkonfigurasi" : "belum diatur"}
+          </Badge>
+          <Badge good={data.channels.whatsapp}>
+            WhatsApp{" "}
+            {data.channels.whatsapp ? "terkonfigurasi" : "belum diatur"}
+          </Badge>
+        </div>
+      </Card>
+    </>
+  );
+}
+function Alerts({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const [filter, setFilter] = useState("active"),
+    [selected, setSelected] = useState("");
+  const alarms = data.alarms
+    .filter(
+      (a) =>
+        a.pondId === pondId &&
+        (filter === "all" ||
+          (filter === "active" && a.active) ||
+          (filter === "unacknowledged" && !a.acknowledgedAt)),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const entry = data.alarms.find(
+    (a) => a.id === selected && a.pondId === pondId,
+  );
+  return (
+    <>
+      <Stats
+        items={[
+          { label: "Aktif", value: alarms.filter((a) => a.active).length },
+          {
+            label: "Belum diterima",
+            value: data.alarms.filter(
+              (a) => a.pondId === pondId && !a.acknowledgedAt,
+            ).length,
+          },
+          {
+            label: "Pulih",
+            value: data.alarms.filter((a) => a.pondId === pondId && !a.active)
+              .length,
+          },
+          {
+            label: "Diterima penyedia notifikasi",
+            value: data.notifications.filter(
+              (n) => n.pondId === pondId && n.status === "sent",
+            ).length,
+          },
+        ]}
+      />
+      <Card title="Riwayat kejadian">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600">
+          Tampilkan
+          <select
+            className={`${inputStyle} mt-1`}
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          >
+            <option value="active">Kondisi aktif</option>
+            <option value="unacknowledged">Belum diterima petugas</option>
+            <option value="all">Semua kejadian</option>
+          </select>
+        </label>
+        <Table
+          head={[
+            "Kejadian",
+            "Urgensi",
+            "Kondisi",
+            "Petugas",
+            "Waktu",
+            "Detail",
+          ]}
+          rows={alarms.map((a) => [
+            a.title,
+            <Badge key={a.id} danger={a.severity === "critical"}>
+              {a.severity === "critical" ? "Bahaya" : "Perhatian"}
+            </Badge>,
+            `${a.active ? "Aktif" : "Pulih"} · ${a.acknowledgedAt ? "Sudah diterima" : "Belum diterima"}`,
+            data.users.find((u) => u.id === a.assignedTo)?.name ??
+              a.acknowledgedBy ??
+              "Belum ditugaskan",
+            time(a.createdAt),
+            <button
+              key={a.id}
+              className="font-semibold text-teal-700"
+              onClick={() => setSelected(a.id)}
+            >
+              Buka
+            </button>,
+          ])}
+        />
+      </Card>
+      {entry && (
+        <Card
+          title={entry.title}
+          description={`Pulih: ${time(entry.clearedAt)}. Diterima petugas: ${time(entry.acknowledgedAt)}.`}
+        >
+          <Form
+            key={entry.id}
+            reset={false}
+            fields={[
+              {
+                name: "acknowledge",
+                label: "Terima alarm",
+                type: "checkbox",
+                value: !entry.acknowledgedAt,
+              },
+              {
+                name: "assignedTo",
+                label: "Penanggung jawab",
+                type: "select",
+                value: entry.assignedTo,
+                options: data.users
+                  .filter(
+                    (u) =>
+                      u.status === "Aktif" &&
+                      (u.role === "admin" ||
+                        data.ponds.some(
+                          (p) => p.id === pondId && p.userId === u.id,
+                        )),
+                  )
+                  .map((u) => ({ value: u.id, label: u.name })),
+              },
+              {
+                name: "note",
+                label: "Pemeriksaan atau tindakan yang dilakukan",
+                type: "textarea",
+              },
+            ]}
+            onSave={(values) =>
+              execute({ action: "alarm.update", id: entry.id, ...values })
+            }
+          />
+          <div className="mt-5 space-y-2">
+            {entry.actions.map((a, i) => (
+              <div key={i} className="rounded-xl bg-slate-50 p-3 text-sm">
+                <p className="text-xs text-slate-500">
+                  {time(a.at)} · {a.by}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap">{a.note}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+      <Card
+        title="Pengiriman notifikasi"
+        description="Telegram/WhatsApp membutuhkan kredensial server dan penerima. Status diterima penyedia berarti API menerima permintaan, bukan bukti pesan sampai atau dibaca. Alarm tetap tercatat meskipun pengiriman gagal."
+      >
+        <Table
+          head={[
+            "Kejadian",
+            "Kanal",
+            "Status",
+            "Percobaan",
+            "Keterangan",
+            "Aksi",
+          ]}
+          rows={data.notifications
+            .filter((n) => n.pondId === pondId)
+            .slice()
+            .reverse()
+            .map((n) => [
+              data.alarms.find((a) => a.id === n.alarmId)?.title,
+              n.channel,
+              n.status === "sent"
+                ? "Diterima penyedia"
+                : n.status === "unconfigured"
+                  ? "Belum dikonfigurasi"
+                  : n.status === "failed"
+                    ? "Gagal"
+                    : n.status === "sending"
+                      ? "Sedang dikirim"
+                      : "Menunggu",
+              n.attempts,
+              n.error ?? "—",
+              data.user.role === "admin" && n.status !== "sent" ? (
+                <Retry
+                  key={n.id}
+                  onClick={() =>
+                    execute({ action: "notification.retry", id: n.id })
+                  }
+                />
+              ) : (
+                "—"
+              ),
+            ])}
+        />
+      </Card>
+    </>
+  );
+}
+function Retry({ onClick }: { onClick: () => Promise<unknown> }) {
+  const [pending, setPending] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <div>
+      <button
+        className="text-xs font-semibold text-teal-700 disabled:opacity-40"
+        disabled={pending}
+        onClick={async () => {
+          setPending(true);
+          setError("");
+          try {
+            await onClick();
+          } catch (error) {
+            setError(error instanceof Error ? error.message : "Gagal.");
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        {pending ? "Memproses…" : "Coba ulang"}
+      </button>
+      {error && (
+        <p role="alert" className="text-xs text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+function Sensors({
+  data,
+  execute,
+  pondId,
+  doOnly = false,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+  doOnly?: boolean;
+}) {
+  const [metric, setMetric] = useState<Metric>(doOnly ? "do" : "ph"),
+    [period, setPeriod] = useState("24");
+  const pond = data.ponds.find((p) => p.id === pondId);
+  const since = Date.parse(data.now) - Number(period) * 3600000;
+  const subset = {
+    ...data,
+    readings: data.readings.filter((r) => Date.parse(r.timestamp) >= since),
+  };
+  const rows = subset.readings
+    .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  const latest = rows[0];
+  const numericFields = doOnly
+    ? (["do", "ph", "temperature"] as Metric[])
+    : ([
+        "do",
+        "ph",
+        "temperature",
+        "ammonia",
+        "nitrite",
+        "nitrate",
+        "alkali",
+        "acid",
+      ] as Metric[]);
+  return (
+    <>
+      <Stats
+        items={[
+          {
+            label: METRICS[metric].label,
+            value: latest
+              ? `${fmt(latest.values[metric])} ${METRICS[metric].unit}`
+              : "Belum terukur",
+            note: latest
+              ? time(latest.timestamp)
+              : "Tidak diisi dengan data simulasi",
+          },
+          {
+            label: "Sumber terbaru",
+            value:
+              latest?.source === "device"
+                ? "Perangkat"
+                : latest
+                  ? "Manual"
+                  : "Belum tersedia",
+            note: latest?.deviceId
+              ? data.devices.find((d) => d.id === latest.deviceId)?.name
+              : latest?.note,
+          },
+          {
+            label: "Jumlah pembacaan",
+            value: rows.length,
+            note: `Dalam ${period} jam terakhir`,
+          },
+          {
+            label: doOnly ? "Batas DO tambak" : "Kesegaran data",
+            value: doOnly
+              ? `${pond?.doMin}–${pond?.doMax} mg/L`
+              : latest &&
+                  Date.parse(data.now) - Date.parse(latest.timestamp) < 900000
+                ? "Terbaru"
+                : "Perlu diperbarui",
+            note: "Batas disesuaikan dengan SOP dan komoditas",
+          },
+        ]}
+      />
+      <Card title={doOnly ? "Tren DO terukur" : "Grafik riwayat sensor"}>
+        <div className="mb-4 flex flex-wrap gap-3">
+          {!doOnly && (
+            <label className="min-w-48 text-xs font-semibold text-slate-500">
+              Parameter
+              <select
+                className={`${inputStyle} mt-1`}
+                value={metric}
+                onChange={(event) => setMetric(event.target.value as Metric)}
+              >
+                {Object.entries(METRICS).map(([key, conf]) => (
+                  <option key={key} value={key}>
+                    {conf.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="text-xs font-semibold text-slate-500">
+            Periode
+            <select
+              className={`${inputStyle} mt-1`}
+              value={period}
+              onChange={(event) => setPeriod(event.target.value)}
+            >
+              <option value="24">24 jam</option>
+              <option value="168">7 hari</option>
+              <option value="720">30 hari</option>
+              <option value="8760">1 tahun</option>
+            </select>
+          </label>
+        </div>
+        <Trend data={subset} pondId={pondId} metric={metric} />
+      </Card>
+      {doOnly && (
+        <Card
+          title="Daya aerator pada periode yang sama"
+          description="Pembandingan tren membantu pemeriksaan lapangan. Korelasi daya dan DO tidak membuktikan hubungan sebab akibat atau efisiensi transfer oksigen."
+        >
+          <Trend data={subset} pondId={pondId} metric="power" />
+        </Card>
+      )}
+      <Card
+        title="Catat hasil ukur manual"
+        description="Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat."
+      >
+        <Form
+          fields={[
+            {
+              name: "timestamp",
+              label: "Waktu pengukuran (zona perangkat)",
+              type: "datetime-local",
+              value: localNow(),
+            },
+            ...numericFields.map((key) => ({
+              name: key,
+              label: `${METRICS[key].label} (${METRICS[key].unit || "tanpa satuan"})`,
+              type: "number" as const,
+              min: METRICS[key].min,
+              max: METRICS[key].max,
+              required: false,
+            })),
+            {
+              name: "note",
+              label: "Alat ukur, lokasi sampling, dan catatan",
+              type: "textarea",
+            },
+          ]}
+          onSave={(values) => {
+            const metrics: Partial<Record<Metric, number>> = {};
+            for (const key of numericFields)
+              if (values[key] !== undefined)
+                metrics[key] = values[key] as number;
+            return execute({
+              action: "reading.manual",
+              pondId,
+              timestamp: values.timestamp,
+              note: values.note,
+              values: metrics,
+            });
+          }}
+        />
+      </Card>
+      <Card title="Riwayat & ekspor">
+        <div className="mb-4">
+          <DownloadReport
+            title={METRICS[metric].label}
+            head={[
+              "Tambak",
+              "Waktu ukur",
+              "Diterima server",
+              "Sumber",
+              "Perangkat",
+              "Parameter",
+              "Nilai",
+              "Satuan",
+              "Catatan",
+            ]}
+            rows={rows.map((r) => [
+              pond?.name ?? "",
+              time(r.timestamp),
+              time(r.receivedAt),
+              r.source,
+              r.deviceId ?? "Manual",
+              METRICS[metric].label,
+              r.values[metric]!,
+              METRICS[metric].unit,
+              r.note ?? "",
+            ])}
+          />
+        </div>
+        <Table
+          head={["Waktu ukur", "Nilai", "Sumber", "Diterima server", "Catatan"]}
+          rows={rows.map((r) => [
+            time(r.timestamp),
+            `${fmt(r.values[metric])} ${METRICS[metric].unit}`,
+            r.source === "device"
+              ? (data.devices.find((d) => d.id === r.deviceId)?.name ??
+                "Perangkat")
+              : "Manual",
+            time(r.receivedAt),
+            r.note ?? "—",
+          ])}
+        />
+      </Card>
+    </>
+  );
+}
+function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
+  const devices = data.devices.filter(
+      (d) => d.pondId === pondId && d.kind === "aerator",
+    ),
+    [metric, setMetric] = useState<Metric>("power"),
+    summary = energySummary(
+      data.readings,
+      devices,
+      Date.parse(data.now) - 86400000,
+      Date.parse(data.now),
+    );
+  return (
+    <>
+      <Stats
+        items={[
+          {
+            label: "Aerator terdaftar",
+            value: devices.length,
+            icon: <BatteryCharging className="h-4 w-4" />,
+          },
+          {
+            label: "Energi tercatat · 24 jam",
+            value: `${fmt(summary.kwh, 4)} kWh`,
+            note: `${fmt(summary.coveredHours)} jam-perangkat terukur`,
+          },
+          {
+            label: "Jam operasi terkonfirmasi",
+            value: `${fmt(summary.runHours)} jam`,
+            note: "Hanya interval dengan status running dan telemetri berkesinambungan",
+          },
+          {
+            label: "Alarm aerator aktif",
+            value: data.alarms.filter(
+              (a) => a.active && devices.some((d) => d.id === a.deviceId),
+            ).length,
+          },
+        ]}
+      />
+      <Card title="Status dan pembacaan terakhir">
+        <Table
+          head={[
+            "Aerator",
+            "Koneksi",
+            "Daya",
+            "Tegangan / arus",
+            "Faktor daya",
+            "Operasi terukur",
+            "Jadwal",
+            "Rentang daya",
+          ]}
+          rows={devices.map((d) => {
+            const reading = data.readings
+              .filter((r) => r.deviceId === d.id)
+              .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+            return [
+              d.name,
+              HEALTH[deviceHealth(d, Date.parse(data.now))],
+              reading?.values.power === undefined
+                ? "Belum tersedia"
+                : `${fmt(reading.values.power)} W`,
+              `${fmt(reading?.values.voltage)} V / ${fmt(reading?.values.current)} A`,
+              fmt(reading?.values.powerFactor),
+              reading?.running === undefined
+                ? "Belum dikirim"
+                : reading.running
+                  ? "Beroperasi"
+                  : "Tidak beroperasi",
+              d.expectedOn ? "Diharapkan ON" : "Diharapkan OFF",
+              `${d.minPowerW}–${d.maxPowerW} W`,
+            ];
+          })}
+        />
+        {!devices.length && (
+          <Link href="/dashboard/devices" className={`${buttonStyle} mt-4`}>
+            Daftarkan meter aerator
+          </Link>
+        )}
+      </Card>
+      <Card title="Tren listrik">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+          Parameter
+          <select
+            className={`${inputStyle} mt-1`}
+            value={metric}
+            onChange={(event) => setMetric(event.target.value as Metric)}
+          >
+            {["power", "voltage", "current", "energy", "powerFactor"].map(
+              (key) => (
+                <option key={key} value={key}>
+                  {METRICS[key as Metric].label}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+        <Trend data={data} pondId={pondId} metric={metric} />
+      </Card>
+      <Card title="Cara membaca anomali">
+        <p className="text-sm leading-relaxed text-slate-600">
+          Alarm beban rendah, beban tinggi, atau operasi di luar jadwal
+          membutuhkan penyimpangan yang menetap sesuai durasi konfigurasi. Data
+          lama dan paket duplikat tidak memicu alarm beban terkini. Perubahan
+          listrik menunjukkan gejala operasional; pemeriksaan motor, diffuser,
+          dan DO diperlukan untuk menetapkan penyebabnya.
+        </p>
+        <Link
+          href="/dashboard/alerts"
+          className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+        >
+          Periksa riwayat alarm →
+        </Link>
+      </Card>
+    </>
+  );
+}
+function Logbook({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const cycles = data.cycles.filter((c) => c.pondId === pondId),
+    [selected, setSelected] = useState(""),
+    [kind, setKind] = useState("feed"),
+    active =
+      cycles.find((c) => c.id === selected) ??
+      cycles.find((c) => c.status === "active") ??
+      cycles.at(-1),
+    summary = active ? cycleSummary(active, data.journals) : null;
+  const units: Record<string, string> = {
+    feed: "kg pakan",
+    water: "% air",
+    mortality: "ekor",
+    sampling: "gram per ekor",
+    harvest: "kg panen",
+    expense: "jumlah (opsional)",
+    action: "jumlah (opsional)",
+  };
+  const rows = data.journals
+    .filter((j) => j.cycleId === active?.id)
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  return (
+    <>
+      {summary && (
+        <Stats
+          items={[
+            { label: "Pakan tercatat", value: `${fmt(summary.feedKg)} kg` },
+            {
+              label: "Estimasi kelangsungan hidup",
+              value: `${fmt(summary.estimatedSurvivalPct)}%`,
+              note: "Berdasarkan tebar dikurangi kematian tercatat; belum verifikasi jumlah panen",
+            },
+            {
+              label: "FCR berbasis catatan",
+              value: fmt(summary.fcr),
+              note:
+                active?.status === "closed"
+                  ? "Pakan / pertambahan biomassa hasil panen"
+                  : summary.harvestKg > 0
+                    ? "Menunggu penutupan: jumlah ikan setelah panen parsial belum diketahui"
+                    : "Estimasi memakai sampling bobot terakhir",
+            },
+            {
+              label: "Panen kumulatif",
+              value: `${fmt(summary.harvestKg)} kg`,
+              note: `Biaya logbook ${money(summary.recordedCost)}`,
+            },
+          ]}
+        />
+      )}
+      <Card title="Siklus budidaya">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+          Pilih siklus
+          <select
+            className={`${inputStyle} mt-1`}
+            value={active?.id ?? ""}
+            onChange={(event) => setSelected(event.target.value)}
+          >
+            {cycles.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · {c.status === "active" ? "Aktif" : "Ditutup"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Table
+          head={[
+            "Siklus",
+            "Komoditas",
+            "Mulai",
+            "Tebar",
+            "Biomassa awal",
+            "Status",
+          ]}
+          rows={cycles.map((c) => [
+            c.name,
+            c.species,
+            time(c.startAt),
+            `${fmt(c.stockedCount, 0)} ekor`,
+            `${fmt(c.initialBiomassKg)} kg`,
+            c.status === "active" ? "Aktif" : "Ditutup",
+          ])}
+        />
+      </Card>
+      {!cycles.some((c) => c.status === "active") && (
+        <Card title="Mulai siklus baru">
+          <Form
+            fields={[
+              { name: "name", label: "Nama siklus" },
+              { name: "species", label: "Spesies / komoditas" },
+              {
+                name: "startAt",
+                label: "Tanggal dan waktu tebar",
+                type: "datetime-local",
+                value: localNow(),
+              },
+              {
+                name: "stockedCount",
+                label: "Jumlah tebar (ekor)",
+                type: "number",
+                min: 1,
+                step: 1,
+              },
+              {
+                name: "initialBiomassKg",
+                label: "Biomassa awal total (kg)",
+                type: "number",
+                min: 0,
+                value: 0,
+              },
+            ]}
+            onSave={(values) =>
+              execute({ action: "cycle.create", pondId, ...values })
+            }
+          />
+        </Card>
+      )}
+      {active?.status === "active" && (
+        <Card title="Catat kegiatan">
+          <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+            Jenis kegiatan
+            <select
+              className={`${inputStyle} mt-1`}
+              value={kind}
+              onChange={(event) => setKind(event.target.value)}
+            >
+              {Object.entries(JOURNAL_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Form
+            key={kind + active.id}
+            fields={[
+              {
+                name: "timestamp",
+                label: "Waktu kegiatan",
+                type: "datetime-local",
+                value: localNow(),
+              },
+              {
+                name: "quantity",
+                label: `Jumlah (${units[kind]})`,
+                type: "number",
+                min: 0,
+                max: kind === "water" ? 100 : undefined,
+                step: kind === "mortality" ? 1 : undefined,
+                value: kind === "expense" || kind === "action" ? 0 : undefined,
+              },
+              {
+                name: "cost",
+                label: "Biaya kegiatan ini (Rp)",
+                type: "number",
+                min: 0,
+                value: 0,
+                help: "Catat satu kali. Biaya yang sama tidak perlu dimasukkan lagi sebagai biaya lainnya.",
+              },
+              {
+                name: "note",
+                label: "Catatan kegiatan / hasil pemeriksaan",
+                type: "textarea",
+              },
+            ]}
+            onSave={(values) =>
+              execute({
+                action: "journal.create",
+                cycleId: active.id,
+                kind,
+                ...values,
+              })
+            }
+          />
+        </Card>
+      )}
+      <Card title="Catatan kegiatan & laporan">
+        <div className="mb-4">
+          <DownloadReport
+            title="Logbook"
+            head={[
+              "Siklus",
+              "Waktu",
+              "Kegiatan",
+              "Jumlah",
+              "Satuan",
+              "Biaya Rp",
+              "Petugas",
+              "Catatan",
+            ]}
+            rows={rows.map((j) => [
+              active?.name ?? "",
+              time(j.timestamp),
+              JOURNAL_LABELS[j.kind],
+              j.quantity,
+              units[j.kind],
+              j.cost,
+              j.by,
+              j.note,
+            ])}
+          />
+        </div>
+        <Table
+          head={["Waktu", "Kegiatan", "Jumlah", "Biaya", "Petugas", "Catatan"]}
+          rows={rows.map((j) => [
+            time(j.timestamp),
+            JOURNAL_LABELS[j.kind],
+            `${fmt(j.quantity)} ${units[j.kind]}`,
+            money(j.cost),
+            j.by,
+            j.note,
+          ])}
+        />
+      </Card>
+      {active?.status === "active" && (
+        <Card
+          title="Tutup siklus"
+          description="Lengkapi catatan panen dan biaya sebelum menutup siklus. Setelah ditutup, catatan siklus tidak dapat ditambah."
+        >
+          <Form
+            key={active.id}
+            fields={[
+              {
+                name: "endAt",
+                label: "Waktu akhir siklus",
+                type: "datetime-local",
+                value: localNow(),
+              },
+            ]}
+            submit="Tutup siklus budidaya"
+            onSave={(values) => {
+              if (
+                !window.confirm(
+                  "Tutup siklus ini? Pastikan seluruh catatan telah lengkap.",
+                )
+              )
+                throw new Error("Penutupan dibatalkan.");
+              return execute({
+                action: "cycle.close",
+                id: active.id,
+                ...values,
+              });
+            }}
+          />
+        </Card>
+      )}
+    </>
+  );
+}
+function Costs({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const [days, setDays] = useState("30");
+  const to = Date.parse(data.now),
+    from = to - Number(days) * 86400000,
+    devices = data.devices.filter((d) => d.pondId === pondId),
+    summary = energySummary(data.readings, devices, from, to),
+    settings = data.settings,
+    energyCost = summary.kwh * settings.tariffPerKwh;
+  const journals = data.journals.filter(
+      (j) =>
+        j.pondId === pondId &&
+        Date.parse(j.timestamp) >= from &&
+        Date.parse(j.timestamp) <= to,
+    ),
+    otherCost = journals.reduce((sum, j) => sum + j.cost, 0),
+    maintenanceCost = data.maintenance
+      .filter(
+        (m) =>
+          m.pondId === pondId &&
+          m.status === "done" &&
+          Date.parse(m.completedAt!) >= from &&
+          Date.parse(m.completedAt!) <= to,
+      )
+      .reduce((sum, m) => sum + m.cost, 0),
+    harvestKg = journals
+      .filter((j) => j.kind === "harvest")
+      .reduce((sum, j) => sum + j.quantity, 0),
+    totalCost = energyCost + otherCost + maintenanceCost;
+  const rows = summary.perDevice.map((d) => [
+    d.name,
+    fmt(d.kwh, 4),
+    fmt(d.coveredHours),
+    fmt(d.baselineKwh),
+    money(d.kwh * settings.tariffPerKwh),
+  ]);
+  return (
+    <>
+      <label className="block max-w-sm text-xs font-semibold text-slate-500">
+        Periode laporan
+        <select
+          className={`${inputStyle} mt-1`}
+          value={days}
+          onChange={(event) => setDays(event.target.value)}
+        >
+          <option value="1">24 jam</option>
+          <option value="7">7 hari</option>
+          <option value="30">30 hari</option>
+          <option value="90">90 hari</option>
+          <option value="365">1 tahun</option>
+        </select>
+      </label>
+      <Stats
+        items={[
+          {
+            label: "Energi meter aktual",
+            value: `${fmt(summary.kwh, 4)} kWh`,
+            note: `Cakupan ${fmt(summary.coveredHours)} jam-perangkat; ${summary.resets} reset meter dilewati`,
+          },
+          {
+            label: "Biaya listrik",
+            value: settings.tariffPerKwh
+              ? money(energyCost)
+              : "Tarif belum diatur",
+            note: settings.tariffPerKwh
+              ? `${money(settings.tariffPerKwh)} / kWh`
+              : "Isi tarif sesuai tagihan / golongan pelanggan",
+          },
+          {
+            label: "Biaya tercatat periode ini",
+            value: money(totalCost),
+            note: `Logbook ${money(otherCost)} · perawatan ${money(maintenanceCost)}`,
+          },
+          {
+            label: "Biaya per kg panen",
+            value:
+              harvestKg > 0 && settings.tariffPerKwh
+                ? money(totalCost / harvestKg)
+                : "Belum dapat dihitung",
+            note: `Panen tercatat ${fmt(harvestKg)} kg dalam periode yang sama`,
+          },
+        ]}
+      />
+      <Card
+        title="Laporan perangkat"
+        description={`Periode ${time(new Date(from).toISOString())} sampai ${time(data.now)}. Hanya interval meter dengan kedua titik berada dalam periode yang dihitung.`}
+      >
+        <div className="mb-4">
+          <DownloadReport
+            title="Energi-dan-Biaya"
+            head={[
+              "Aerator",
+              "Energi aktual kWh",
+              "Cakupan jam-perangkat",
+              "Baseline estimasi kWh",
+              "Biaya listrik",
+              "Tarif Rp/kWh",
+              "Sumber faktor karbon",
+              "Tahun",
+              "Wilayah",
+            ]}
+            rows={summary.perDevice.map((d) => [
+              d.name,
+              d.kwh,
+              d.coveredHours,
+              d.baselineKwh,
+              d.kwh * settings.tariffPerKwh,
+              settings.tariffPerKwh,
+              settings.carbonSource,
+              settings.carbonYear,
+              settings.carbonRegion,
+            ])}
+          />
+        </div>
+        <Table
+          head={[
+            "Aerator",
+            "kWh aktual",
+            "Cakupan jam",
+            "Baseline estimasi kWh",
+            "Biaya",
+          ]}
+          rows={rows}
+        />
+      </Card>
+      <Card title="Perbandingan baseline dan estimasi karbon">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-xs text-slate-500">
+              Baseline daya konfigurasi × cakupan waktu
+            </p>
+            <p className="mt-2 text-xl font-bold">
+              {fmt(summary.baselineKwh)} kWh
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">
+              Selisih estimasi baseline terhadap meter
+            </p>
+            <p className="mt-2 text-xl font-bold">
+              {summary.baselineKwh > 0
+                ? `${fmt(summary.savingKwh)} kWh`
+                : "Baseline belum diisi"}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-slate-500">
+              Emisi penggunaan listrik terestimasi
+            </p>
+            <p className="mt-2 text-xl font-bold">
+              {settings.carbonFactor !== null
+                ? `${fmt(summary.kwh * settings.carbonFactor)} kg CO₂e`
+                : "Faktor belum diatur"}
+            </p>
+          </div>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          {settings.carbonFactor !== null
+            ? `Faktor ${settings.carbonFactor} kg CO₂e/kWh · ${settings.carbonSource} · ${settings.carbonYear} · ${settings.carbonRegion}. `
+            : ""}
+          Perbandingan ini belum merupakan verifikasi penghematan atau kredit
+          karbon. Total biaya adalah biaya yang tercatat; lengkapi semua
+          pengeluaran untuk menilai biaya produksi.
+        </p>
+      </Card>
+      <Card title="Kinerja per siklus">
+        <Table
+          head={[
+            "Siklus",
+            "Energi kWh",
+            "Panen kg",
+            "kWh/kg panen",
+            "Biaya tercatat",
+            "Status",
+          ]}
+          rows={data.cycles
+            .filter((c) => c.pondId === pondId)
+            .map((c) => {
+              const end = Date.parse(c.endAt ?? data.now),
+                energy = energySummary(
+                  data.readings,
+                  devices,
+                  Date.parse(c.startAt),
+                  end,
+                ),
+                cycle = cycleSummary(c, data.journals),
+                service = data.maintenance
+                  .filter(
+                    (m) =>
+                      m.pondId === pondId &&
+                      m.status === "done" &&
+                      Date.parse(m.completedAt!) >= Date.parse(c.startAt) &&
+                      Date.parse(m.completedAt!) <= end,
+                  )
+                  .reduce((sum, m) => sum + m.cost, 0);
+              return [
+                c.name,
+                fmt(energy.kwh, 4),
+                fmt(cycle.harvestKg),
+                cycle.harvestKg > 0
+                  ? fmt(energy.kwh / cycle.harvestKg, 4)
+                  : "Belum tersedia",
+                money(
+                  cycle.recordedCost +
+                    service +
+                    energy.kwh * settings.tariffPerKwh,
+                ),
+                c.status === "active" ? "Berjalan" : "Ditutup",
+              ];
+            })}
+        />
+      </Card>
+      {data.user.role === "admin" && (
+        <Card
+          title="Pengaturan tarif dan sumber faktor karbon"
+          description="Pengaturan berlaku untuk seluruh tambak. Isi faktor hanya jika tersedia sumber yang sesuai wilayah dan tahun."
+        >
+          <Form
+            reset={false}
+            fields={[
+              {
+                name: "tariffPerKwh",
+                label: "Tarif listrik (Rp/kWh)",
+                type: "number",
+                min: 0,
+                value: settings.tariffPerKwh,
+              },
+              {
+                name: "carbonFactor",
+                label: "Faktor emisi (kg CO₂e/kWh)",
+                type: "number",
+                min: 0,
+                max: 5,
+                required: false,
+                value: settings.carbonFactor ?? "",
+              },
+              {
+                name: "carbonSource",
+                label: "Sumber faktor / URL publikasi",
+                required: false,
+                value: settings.carbonSource,
+              },
+              {
+                name: "carbonYear",
+                label: "Tahun faktor (20xx)",
+                required: false,
+                value: settings.carbonYear,
+              },
+              {
+                name: "carbonRegion",
+                label: "Wilayah / sistem jaringan",
+                required: false,
+                value: settings.carbonRegion,
+              },
+              {
+                name: "notificationCooldownMinutes",
+                label: "Jeda notifikasi kejadian berulang (menit)",
+                type: "number",
+                min: 1,
+                max: 1440,
+                value: settings.notificationCooldownMinutes,
+              },
+            ]}
+            onSave={(values) =>
+              execute({
+                action: "settings.save",
+                ...values,
+                carbonFactor: values.carbonFactor ?? null,
+              })
+            }
+          />
+        </Card>
+      )}
+    </>
+  );
+}
+function MaintenanceView({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const [selected, setSelected] = useState(""),
+    devices = data.devices.filter((d) => d.pondId === pondId),
+    rows = data.maintenance
+      .filter((m) => m.pondId === pondId)
+      .sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
+    entry = rows.find((m) => m.id === selected);
+  return (
+    <>
+      <Stats
+        items={[
+          {
+            label: "Pekerjaan terjadwal",
+            value: rows.filter((m) => m.status === "planned").length,
+          },
+          {
+            label: "Lewat jadwal",
+            value: rows.filter(
+              (m) => m.status === "planned" && m.dueAt < data.now,
+            ).length,
+          },
+          {
+            label: "Selesai",
+            value: rows.filter((m) => m.status === "done").length,
+          },
+          {
+            label: "Biaya perawatan tercatat",
+            value: money(
+              rows
+                .filter((m) => m.status === "done")
+                .reduce((sum, m) => sum + m.cost, 0),
+            ),
+          },
+        ]}
+      />
+      <Card title="Jadwal dan hasil pekerjaan">
+        <Table
+          head={[
+            "Perangkat",
+            "Pekerjaan",
+            "Jadwal",
+            "Status",
+            "Biaya",
+            "Hasil",
+            "Aksi",
+          ]}
+          rows={rows.map((m) => [
+            devices.find((d) => d.id === m.deviceId)?.name,
+            m.kind === "calibration"
+              ? "Kalibrasi"
+              : m.kind === "cleaning"
+                ? "Pembersihan"
+                : "Servis",
+            time(m.dueAt),
+            m.status === "done"
+              ? `Selesai ${time(m.completedAt)}`
+              : m.dueAt < data.now
+                ? "Lewat jadwal"
+                : "Terjadwal",
+            money(m.cost),
+            <span key={m.id} className="whitespace-pre-wrap">
+              {m.note}
+              {m.metric
+                ? `\n${METRICS[m.metric].label}: raw × ${m.scale} + ${m.offset}`
+                : ""}
+            </span>,
+            m.status === "planned" ? (
+              <button
+                key={m.id}
+                onClick={() => setSelected(m.id)}
+                className="font-semibold text-teal-700"
+              >
+                Catat hasil
+              </button>
+            ) : (
+              m.by
+            ),
+          ])}
+        />
+      </Card>
+      {devices.length > 0 && (
+        <Card title="Jadwalkan pekerjaan">
+          <Form
+            fields={[
+              {
+                name: "deviceId",
+                label: "Perangkat",
+                type: "select",
+                options: devices.map((d) => ({ value: d.id, label: d.name })),
+              },
+              {
+                name: "kind",
+                label: "Pekerjaan",
+                type: "select",
+                options: [
+                  { value: "calibration", label: "Kalibrasi sensor air" },
+                  { value: "cleaning", label: "Pembersihan sensor / diffuser" },
+                  { value: "service", label: "Servis aerator / gateway" },
+                ],
+              },
+              {
+                name: "dueAt",
+                label: "Jadwal pekerjaan",
+                type: "datetime-local",
+                value: localNow(),
+              },
+              {
+                name: "cost",
+                label: "Biaya pekerjaan ini (Rp)",
+                type: "number",
+                min: 0,
+                value: 0,
+              },
+              {
+                name: "note",
+                label: "Rencana dan metode pekerjaan",
+                type: "textarea",
+              },
+            ]}
+            onSave={(values) =>
+              execute({ action: "maintenance.create", ...values })
+            }
+          />
+        </Card>
+      )}
+      {entry?.status === "planned" && (
+        <Card
+          title="Selesaikan pekerjaan"
+          description="Koefisien hanya diterapkan pada pembacaan baru dari perangkat. Meter listrik dikalibrasi pada perangkat, bukan dengan koreksi aplikasi."
+        >
+          <Form
+            key={entry.id}
+            fields={[
+              ...(entry.kind === "calibration"
+                ? [
+                    {
+                      name: "metric",
+                      label: "Sensor air yang dikalibrasi",
+                      type: "select" as const,
+                      options: Object.entries(METRICS)
+                        .filter(
+                          ([key]) =>
+                            ![
+                              "energy",
+                              "power",
+                              "current",
+                              "voltage",
+                              "powerFactor",
+                            ].includes(key),
+                        )
+                        .map(([value, conf]) => ({ value, label: conf.label })),
+                    },
+                    {
+                      name: "scale",
+                      label: "Pengali (scale)",
+                      type: "number" as const,
+                      min: 0.001,
+                      max: 100,
+                      value: 1,
+                    },
+                    {
+                      name: "offset",
+                      label: "Koreksi tambah (offset)",
+                      type: "number" as const,
+                      min: -1000,
+                      max: 1000,
+                      value: 0,
+                    },
+                  ]
+                : []),
+              {
+                name: "note",
+                label: "Hasil, alat referensi, dan petugas pemeriksa",
+                type: "textarea",
+              },
+            ]}
+            onSave={(values) =>
+              execute({
+                action: "maintenance.complete",
+                id: entry.id,
+                ...values,
+              })
+            }
+          />
+        </Card>
+      )}
+      <Card title="Koefisien kalibrasi aktif">
+        <Table
+          head={[
+            "Perangkat",
+            "Parameter",
+            "Pengali",
+            "Offset",
+            "Diterapkan sejak",
+          ]}
+          rows={devices.flatMap((d) =>
+            Object.entries(d.calibration).map(([metric, cal]) => [
+              d.name,
+              METRICS[metric as Metric].label,
+              cal.scale,
+              cal.offset,
+              time(cal.at),
+            ]),
+          )}
+        />
+      </Card>
+    </>
+  );
+}
+function AIView({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const [selected, setSelected] = useState(""),
+    runs = data.aiRuns
+      .filter((r) => r.pondId === pondId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    run = runs.find((r) => r.id === selected),
+    evaluated = runs.filter((r) => r.error !== undefined),
+    mae = evaluated.length
+      ? evaluated.reduce((sum, r) => sum + r.error!, 0) / evaluated.length
+      : null;
+  const alarms = data.alarms.filter((a) => a.pondId === pondId && a.active);
+  const sources = [
+    { value: "", label: "Pengukuran manual" },
+    ...data.devices
+      .filter((d) => d.pondId === pondId && d.enabled)
+      .map((d) => ({ value: d.id, label: d.name })),
+  ];
+  return (
+    <>
+      <Stats
+        items={[
+          { label: "Peramalan tersimpan", value: runs.length },
+          {
+            label: "Tercocokkan dengan pengukuran",
+            value: evaluated.length,
+            note: "Pembacaan sumber sama ±15 menit dari target",
+          },
+          {
+            label: "Umpan balik petambak",
+            value: runs.filter((r) => r.feedback).length,
+          },
+          {
+            label: "Model aktif",
+            value: "Regresi lokal v1",
+            note: "Confidence persentase tidak direkayasa",
+          },
+        ]}
+      />
+      <Card
+        title="Rekomendasi berbasis kondisi terukur"
+        description="Rekomendasi awal berasal dari aturan threshold dan alarm, bukan klaim model yang belum dilatih."
+      >
+        {alarms.length ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {alarms.map((a) => (
+              <div
+                key={a.id}
+                className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+              >
+                <p className="text-sm font-bold text-amber-900">{a.title}</p>
+                <p className="mt-2 text-xs leading-relaxed text-amber-900">
+                  {a.code === "offline" || a.code === "stale"
+                    ? "Periksa catu daya, jaringan, waktu perangkat, dan pembacaan terakhir sebelum menilai kondisi tambak."
+                    : a.code === "do"
+                      ? "Ulangi pengukuran DO dengan alat referensi; periksa aerator dan diffuser serta ikuti SOP mitra."
+                      : "Periksa pembacaan dengan alat referensi, kondisi perangkat, dan catat tindakan sesuai SOP."}
+                </p>
+                <Link
+                  href="/dashboard/alerts"
+                  className="mt-3 inline-flex text-xs font-bold text-teal-800"
+                >
+                  Catat tindak lanjut →
+                </Link>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Empty>
+            Belum ada alarm aktif. Ketiadaan alarm tidak menyatakan tambak aman
+            bila data belum tersedia atau tidak segar.
+          </Empty>
+        )}
+      </Card>
+      <Card
+        title="Buat peramalan dari data terbaru"
+        description="Minimal 6 pembacaan dalam 24 jam terakhir, rentang waktu minimal 5 menit, dan pembacaan terakhir maksimal 30 menit lalu. Validasi memakai 25% data terakhir secara kronologis."
+      >
+        <Form
+          fields={[
+            {
+              name: "deviceId",
+              label: "Sumber pengukuran",
+              type: "select",
+              options: sources,
+            },
+            {
+              name: "metric",
+              label: "Parameter",
+              type: "select",
+              options: Object.entries(METRICS)
+                .filter(([key]) => key !== "energy")
+                .map(([value, conf]) => ({
+                  value,
+                  label: `${conf.label} (${conf.unit || "tanpa satuan"})`,
+                })),
+            },
+            {
+              name: "horizonMinutes",
+              label: "Horizon (menit)",
+              type: "number",
+              min: 15,
+              max: 360,
+              value: 60,
+            },
+          ]}
+          onSave={(values) =>
+            execute({ action: "ai.forecast", pondId, ...values })
+          }
+        />
+      </Card>
+      <Card title="Validasi dan hasil peramalan">
+        <p className="mb-4 text-xs text-slate-500">
+          MAE adalah rata-rata kesalahan absolut dalam satuan parameter.
+          Pembanding memakai nilai terakhir pada data latih. Kesalahan berbagai
+          parameter tidak digabung menjadi satu angka.
+        </p>
+        <Table
+          head={[
+            "Dibuat",
+            "Parameter",
+            "Target",
+            "Prediksi",
+            "MAE validasi / pembanding",
+            "Aktual / kesalahan",
+            "Data",
+            "Detail",
+          ]}
+          rows={runs.map((r) => [
+            time(r.createdAt),
+            METRICS[r.metric].label,
+            time(r.targetAt),
+            `${fmt(r.predicted, 3)} ${METRICS[r.metric].unit}`,
+            `${fmt(r.mae, 3)} / ${fmt(r.baselineMae, 3)}`,
+            r.actual === undefined
+              ? "Menunggu pengukuran target"
+              : `${fmt(r.actual, 3)} / ${fmt(r.error, 3)}`,
+            `${r.count} observasi`,
+            <button
+              key={r.id}
+              className="font-semibold text-teal-700"
+              onClick={() => setSelected(r.id)}
+            >
+              Evaluasi
+            </button>,
+          ])}
+        />
+        {mae !== null && (
+          <p className="mt-3 text-xs text-slate-500">
+            Pengukuran target telah tersedia. Evaluasi setiap parameter melalui
+            detail sebelum memakai model dalam keputusan operasional.
+          </p>
+        )}
+      </Card>
+      {run && <AIDetail run={run} execute={execute} />}
+    </>
+  );
+}
+function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
+  return (
+    <Card title="Penjelasan dan umpan balik" description={run.model}>
+      <div className="grid gap-3 sm:grid-cols-3 text-sm">
+        <p>
+          Nilai terakhir:{" "}
+          <strong>
+            {fmt(run.latest, 3)} {METRICS[run.metric].unit}
+          </strong>
+        </p>
+        <p>
+          Tren per jam:{" "}
+          <strong>
+            {fmt(run.slopePerHour, 3)} {METRICS[run.metric].unit}
+          </strong>
+        </p>
+        <p>
+          MAE validasi: <strong>{fmt(run.mae, 3)}</strong>
+          <br />
+          Pembanding: {fmt(run.baselineMae, 3)}
+        </p>
+      </div>
+      <p className="my-4 text-xs leading-relaxed text-slate-500">
+        {run.mae < run.baselineMae
+          ? "Model memiliki kesalahan validasi lebih kecil dari pembanding pada data ini."
+          : "Model belum mengungguli pembanding nilai terakhir pada data ini."}{" "}
+        Regresi hanya memperpanjang tren lokal dan tidak memodelkan penyebab
+        biologis. Hasil di luar batas fisik dibatasi. Evaluasi pengukuran target
+        diperlukan untuk menilai penggunaan lapangan.
+      </p>
+      <Form
+        key={run.id}
+        reset={false}
+        fields={[
+          {
+            name: "feedback",
+            label: "Penilaian petambak",
+            type: "select",
+            value: run.feedback,
+            options: [
+              { value: "helpful", label: "Membantu" },
+              { value: "unhelpful", label: "Belum membantu" },
+              { value: "applied", label: "Digunakan dalam tindakan" },
+            ],
+          },
+          {
+            name: "note",
+            label: "Alasan, tindakan, dan hasil yang diamati",
+            type: "textarea",
+            value: run.note,
+          },
+        ]}
+        onSave={(values) =>
+          execute({ action: "ai.feedback", id: run.id, ...values })
+        }
+      />
+    </Card>
+  );
+}
+function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
+  const [selected, setSelected] = useState(""),
+    pond = data.ponds.find((p) => p.id === selected);
+  return (
+    <>
+      <Card title="Daftar tambak">
+        <Table
+          head={["Tambak", "Lokasi", "Luas", "Petambak", "Monitoring", "Aksi"]}
+          rows={data.ponds.map((p) => [
+            p.name,
+            p.location,
+            p.area,
+            p.owner,
+            p.monitoringEnabled ? "Aktif" : "Nonaktif",
+            <button
+              key={p.id}
+              className="font-semibold text-teal-700"
+              onClick={() => setSelected(p.id)}
+            >
+              Edit
+            </button>,
+          ])}
+        />
+      </Card>
+      {data.user.role === "admin" && (
+        <Card title={pond ? `Edit ${pond.name}` : "Tambah tambak"}>
+          <Form
+            key={pond?.id ?? "new"}
+            reset={!pond}
+            fields={[
+              { name: "name", label: "Nama tambak", value: pond?.name },
+              {
+                name: "location",
+                label: "Lokasi / alamat",
+                value: pond?.location,
+              },
+              {
+                name: "area",
+                label: "Luas (ha)",
+                type: "number",
+                min: 0.0001,
+                value: pond ? parseFloat(pond.area) : undefined,
+              },
+              {
+                name: "userId",
+                label: "Petambak penanggung jawab",
+                type: "select",
+                value: pond?.userId,
+                options: data.users
+                  .filter((u) => u.role === "petambak" && u.status === "Aktif")
+                  .map((u) => ({ value: u.id, label: u.name })),
+              },
+              {
+                name: "monitoringEnabled",
+                label: "Monitoring tambak",
+                type: "checkbox",
+                value: pond?.monitoringEnabled ?? true,
+              },
+            ]}
+            onSave={(values) =>
+              execute({ action: "pond.save", id: pond?.id, ...values })
+            }
+          />
+          {pond && (
+            <button
+              onClick={() => setSelected("")}
+              className="mt-4 text-sm font-semibold text-teal-700"
+            >
+              Tambah tambak baru
+            </button>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+function Thresholds({
+  data,
+  execute,
+  pondId,
+}: {
+  data: Snapshot;
+  execute: Execute;
+  pondId: string;
+}) {
+  const pond = data.ponds.find((p) => p.id === pondId);
+  if (!pond) return null;
+  return (
+    <Card
+      title={`Batas kualitas air · ${pond.name}`}
+      description="Tetapkan berdasarkan spesies, fase budidaya, karakter kolam, dan SOP mitra. Template awal bukan standar universal. Batas kimia bersifat opsional: isi kedua batas untuk mengaktifkan alarm, atau kosongkan keduanya untuk menonaktifkan."
+    >
+      <Form
+        key={pond.id}
+        reset={false}
+        fields={[
+          {
+            name: "doMin",
+            label: "DO minimum (mg/L)",
+            type: "number",
+            min: 0,
+            max: 30,
+            value: pond.doMin,
+          },
+          {
+            name: "doMax",
+            label: "DO maksimum (mg/L)",
+            type: "number",
+            min: 0,
+            max: 30,
+            value: pond.doMax,
+          },
+          {
+            name: "phMin",
+            label: "pH minimum",
+            type: "number",
+            min: 0,
+            max: 14,
+            value: pond.phMin,
+          },
+          {
+            name: "phMax",
+            label: "pH maksimum",
+            type: "number",
+            min: 0,
+            max: 14,
+            value: pond.phMax,
+          },
+          {
+            name: "temperatureMin",
+            label: "Suhu minimum (°C)",
+            type: "number",
+            min: -10,
+            max: 60,
+            value: pond.temperatureMin,
+          },
+          {
+            name: "temperatureMax",
+            label: "Suhu maksimum (°C)",
+            type: "number",
+            min: -10,
+            max: 60,
+            value: pond.temperatureMax,
+          },
+          ...OPTIONAL_QUALITY_METRICS.flatMap((metric) => [
+            {
+              name: `${metric}Min`,
+              label: `${METRICS[metric].label} minimum (${METRICS[metric].unit}) · opsional`,
+              type: "number" as const,
+              min: METRICS[metric].min,
+              max: METRICS[metric].max,
+              required: false,
+              value: pond.qualityLimits?.[metric]?.min,
+            },
+            {
+              name: `${metric}Max`,
+              label: `${METRICS[metric].label} maksimum (${METRICS[metric].unit}) · opsional`,
+              type: "number" as const,
+              min: METRICS[metric].min,
+              max: METRICS[metric].max,
+              required: false,
+              value: pond.qualityLimits?.[metric]?.max,
+            },
+          ]),
+        ]}
+        onSave={(values) => {
+          const optional: Record<string, unknown> = {};
+          for (const metric of OPTIONAL_QUALITY_METRICS) {
+            optional[`${metric}Min`] = values[`${metric}Min`] ?? null;
+            optional[`${metric}Max`] = values[`${metric}Max`] ?? null;
+          }
+          return execute({
+            action: "pond.threshold",
+            pondId,
+            ...values,
+            ...optional,
+          });
+        }}
+      />
+      <Link
+        href="/dashboard/devices"
+        className="mt-5 inline-flex text-sm font-semibold text-teal-700"
+      >
+        Atur batas daya dan kesehatan perangkat →
+      </Link>
+    </Card>
+  );
+}
+function Account() {
+  return (
+    <Card title="Ganti password">
+      <Form
+        reset
+        fields={[
+          { name: "oldPassword", label: "Password saat ini", type: "password" },
+          {
+            name: "password",
+            label: "Password baru (10–128 karakter)",
+            type: "password",
+          },
+          {
+            name: "confirmation",
+            label: "Ulangi password baru",
+            type: "password",
+          },
+        ]}
+        onSave={async (values) => {
+          if (values.password !== values.confirmation)
+            throw new Error("Konfirmasi password belum sesuai.");
+          const response = await fetch("/api/auth", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(values),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error);
+          return body;
+        }}
+      />
+    </Card>
+  );
+}
+export default function OperationalWorkspace({
+  mode,
+}: {
+  mode: OperationMode;
+}) {
+  const { data, error, loading, refresh, execute } = useOperations(),
+    [selectedPond, setSelectedPond] = useState("");
+  if (loading && !data)
+    return (
+      <div
+        role="status"
+        className="flex items-center gap-3 rounded-2xl bg-white p-8 text-slate-600"
+      >
+        <RefreshCw className="h-5 w-5 animate-spin" />
+        Memuat data operasional dari server…
+      </div>
+    );
+  if (!data)
+    return (
+      <Card title="Data belum dapat dimuat">
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {error || "Server belum tersedia."}
+        </p>
+        <button className={buttonStyle} onClick={() => void refresh()}>
+          Coba lagi
+        </button>
+      </Card>
+    );
+  const pondId =
+      data.ponds.find((p) => p.id === selectedPond)?.id ??
+      data.ponds[0]?.id ??
+      "",
+    [title, description] = TITLES[mode],
+    scoped = !["ponds", "users", "account"].includes(mode);
+  return (
+    <div className="mx-auto max-w-7xl space-y-5">
+      <section className="px-1 py-1">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-3xl">
+            <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              {description}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Perbarui
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] text-slate-400">
+          Diperbarui {time(data.now)} · otomatis setiap 15 detik
+        </p>
+      </section>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          {error} Data yang masih tampil adalah snapshot terakhir; kesegarannya
+          perlu diperiksa.
+        </p>
+      )}
+      {scoped && data.ponds.length > 0 && (
+        <div className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <PondSelect data={data} value={pondId} onChange={setSelectedPond} />
+          <div className="self-end text-xs text-slate-500">
+            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" />
+            Cakupan {data.user.role === "admin" ? "admin" : "tambak Anda"}
+          </div>
+        </div>
+      )}
+      {scoped && !pondId ? (
+        <Empty>
+          Belum ada tambak yang ditugaskan kepada akun ini. Hubungi
+          administrator.
+        </Empty>
+      ) : (
+        <div key={scoped ? pondId : mode} className="space-y-5">
+          {mode === "overview" && <Overview data={data} pondId={pondId} />}{" "}
+          {mode === "devices" && (
+            <Devices data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "alerts" && (
+            <Alerts data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "aerators" && <Aerators data={data} pondId={pondId} />}{" "}
+          {(mode === "sensors" || mode === "do") && (
+            <Sensors
+              data={data}
+              execute={execute}
+              pondId={pondId}
+              doOnly={mode === "do"}
+            />
+          )}{" "}
+          {mode === "logbook" && (
+            <Logbook data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "costs" && (
+            <Costs data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "maintenance" && (
+            <MaintenanceView data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "ai" && (
+            <AIView data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "ponds" && <Ponds data={data} execute={execute} />}{" "}
+          {mode === "settings" && (
+            <Thresholds data={data} execute={execute} pondId={pondId} />
+          )}{" "}
+          {mode === "users" && (
+            <Card title="Pengguna terdaftar">
+              <Table
+                head={["Nama", "Kontak", "Peran", "Status", "Tambak"]}
+                rows={data.users.map((u) => [
+                  u.name,
+                  u.phoneNumber,
+                  u.role,
+                  u.status,
+                  data.ponds
+                    .filter((p) => p.userId === u.id)
+                    .map((p) => p.name)
+                    .join(", ") || "Semua tambak (admin)",
+                ])}
+              />
+            </Card>
+          )}{" "}
+          {mode === "account" && <Account />}
+        </div>
+      )}
+    </div>
+  );
+}

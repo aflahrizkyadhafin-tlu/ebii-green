@@ -2,7 +2,7 @@
 
 import { useEffect, useState, ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { getRoleFromStorage, UserRole, canAccess } from "@/lib/roleAccess";
+import { getRoleFromStorage, UserRole } from "@/lib/roleAccess";
 
 interface RoleGuardProps {
   children: ReactNode;
@@ -20,7 +20,8 @@ export default function RoleGuard({ children, allowedRoles, redirectTo = "/login
     if (!role || !allowedRoles.includes(role)) {
       router.replace(redirectTo);
     } else {
-      setAuthorized(true);
+      const timer=setTimeout(()=>setAuthorized(true),0);
+      return ()=>clearTimeout(timer);
     }
   }, [allowedRoles, redirectTo, router, currentPath]);
 

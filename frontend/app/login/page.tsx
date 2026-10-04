@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  CheckCircle2,
   Droplets,
   Eye,
   EyeOff,
@@ -15,16 +14,8 @@ import {
   Phone,
   ShieldCheck,
 } from "lucide-react";
-import { DEMO_LOGIN_ACCOUNTS, MOCK_USERS } from "@/data/mockUsers";
 import { authenticateAccount, startAuthenticatedSession } from "@/lib/authSession";
 import { ROLE_ROUTES } from "@/lib/roleAccess";
-
-const LOGIN_PROFILES = DEMO_LOGIN_ACCOUNTS.flatMap((credential) => {
-  const user = MOCK_USERS.find((entry) => entry.id === credential.userId);
-  return user && (user.role === "admin" || user.role === "petambak")
-    ? [{ credential, user }]
-    : [];
-});
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,18 +25,12 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function selectDemoAccount(phone: string, accountPassword: string) {
-    setPhoneNumber(phone);
-    setPassword(accountPassword);
-    setError("");
-  }
-
-  function handleLogin(event: FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
 
-    const result = authenticateAccount(phoneNumber, password);
+    const result = await authenticateAccount(phoneNumber, password);
     if (!result.user) {
       setError(result.error ?? "Login tidak berhasil.");
       setLoading(false);
@@ -91,29 +76,8 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-auto rounded-2xl border border-white/10 bg-white/6 p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-200">Akun Demo Tersedia</p>
-            <div className="mt-4 grid gap-2">
-              {LOGIN_PROFILES.map(({ credential, user }) => (
-                <button
-                  type="button"
-                  key={user.id}
-                  onClick={() => selectDemoAccount(credential.phoneNumber, credential.password)}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3.5 py-3 text-left transition-colors hover:bg-white/10"
-                >
-                  <span>
-                    <span className="block text-xs font-semibold text-white">{user.name}</span>
-                    <span className="mt-0.5 block text-[11px] text-teal-100/70">
-                      {credential.phoneNumber} / {credential.password}
-                    </span>
-                  </span>
-                  <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${
-                    user.status === "Aktif" ? "bg-emerald-400/15 text-emerald-200" : "bg-red-400/15 text-red-200"
-                  }`}>
-                    {user.status}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-200">Satu alur operasional</p>
+            <p className="mt-4 text-sm leading-relaxed text-teal-100">Telemetri perangkat, alarm, aerator, DO, siklus budidaya, biaya, perawatan, dan evaluasi model terhubung pada data server. Gunakan akun yang sudah terdaftar.</p>
           </div>
         </section>
 

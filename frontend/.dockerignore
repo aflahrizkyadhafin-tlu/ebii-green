@@ -9,3 +9,5 @@ README.md
 .env*
 .DS_Store
 coverage
+data/*.sqlite
+data/*.sqlite-*

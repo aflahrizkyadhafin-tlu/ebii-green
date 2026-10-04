@@ -22,6 +22,15 @@ export const PAGE_ACCESS: Record<string, UserRole[]> = {
   "/dashboard/ponds": ["admin"],
   "/dashboard/users": ["admin"],
   "/dashboard/settings": ["admin", "petambak"],
+  "/dashboard/devices": ["admin", "petambak"],
+  "/dashboard/alerts": ["admin", "petambak"],
+  "/dashboard/aerators": ["admin", "petambak"],
+  "/dashboard/do": ["admin", "petambak"],
+  "/dashboard/logbook": ["admin", "petambak"],
+  "/dashboard/costs": ["admin", "petambak"],
+  "/dashboard/maintenance": ["admin", "petambak"],
+  "/dashboard/ai-evaluation": ["admin", "petambak"],
+  "/dashboard/account": ["admin", "petambak"],
   "/guest": ["tamu", "admin", "petambak"],
 };
 

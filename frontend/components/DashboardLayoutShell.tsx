@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
-import { getRoleFromStorage, UserRole, canAccess } from "@/lib/roleAccess";
-import { getCurrentUserFromStorage } from "@/lib/authSession";
+import { UserRole, canAccess } from "@/lib/roleAccess";
+import { startAuthenticatedSession } from "@/lib/authSession";
+import type { AppUser } from "@/data/mockUsers";
+import { OperationsProvider } from "@/lib/operations-context";
 import { PetambakModeProvider, usePetambakMode } from "@/lib/petambakModeContext";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -18,6 +20,15 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/ponds": "Manajemen Tambak",
   "/dashboard/users": "Manajemen User",
   "/dashboard/settings": "Manajemen Threshold Sensor",
+  "/dashboard/devices": "Perangkat & Integrasi IoT",
+  "/dashboard/alerts": "Pusat Alarm",
+  "/dashboard/aerators": "Aerator Intelligence",
+  "/dashboard/do": "Monitoring DO",
+  "/dashboard/logbook": "Logbook & Siklus Budidaya",
+  "/dashboard/costs": "Biaya Operasional",
+  "/dashboard/maintenance": "Kalibrasi & Perawatan",
+  "/dashboard/ai-evaluation": "Evaluasi AI",
+  "/dashboard/account": "Keamanan Akun",
 };
 
 function DashboardShell({
@@ -42,10 +53,10 @@ function DashboardShell({
           role={role}
           userName={userName}
           pageTitle={pageTitle}
-          petambakMode={role === "petambak" ? mode : undefined}
-          onModeToggle={role === "petambak" ? toggle : undefined}
+          petambakMode={mode}
+          onModeToggle={toggle}
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 sm:p-6">
           {children}
         </main>
       </div>
@@ -53,43 +64,25 @@ function DashboardShell({
   );
 }
 
-export default function DashboardLayoutShell({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function DashboardLayoutShell({ children,user }: Readonly<{ children: React.ReactNode;user:AppUser }>) {
   const router = useRouter();
   const pathname = usePathname();
-  const [role, setRole] = useState<UserRole | null>(null);
-  const [userName, setUserName] = useState("");
 
   useEffect(() => {
-    const storedRole = getRoleFromStorage();
-    if (!storedRole || storedRole === "tamu") {
-      router.replace(storedRole === "tamu" ? "/guest" : "/login");
-      return;
-    }
-    if (!canAccess(storedRole, pathname)) {
+    startAuthenticatedSession(user);
+    if (!canAccess(user.role, pathname)) {
       router.replace("/dashboard");
       return;
     }
-    const currentUser = getCurrentUserFromStorage();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setRole(storedRole);
-    setUserName(currentUser?.name ?? (storedRole === "admin" ? "Administrator" : "Petambak"));
-  }, [pathname, router]);
-
-  if (!role) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  }, [pathname, router,user]);
 
   const pageTitle = PAGE_TITLES[pathname] ?? "Dashboard";
 
   return (
-    <PetambakModeProvider>
-      <DashboardShell role={role} userName={userName} pageTitle={pageTitle}>
+    <OperationsProvider><PetambakModeProvider>
+      <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>
         {children}
       </DashboardShell>
-    </PetambakModeProvider>
+    </PetambakModeProvider></OperationsProvider>
   );
 }

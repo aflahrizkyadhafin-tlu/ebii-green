@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Activity, Brain, Zap, Users, Settings,
-  Leaf, ChevronLeft, ChevronRight, Droplets, Target, CalendarDays,
+  Leaf, ChevronLeft, ChevronRight, ChevronDown, Droplets, Target, CalendarDays, Radio, Bell, Wrench, ClipboardList, Wallet, ShieldCheck, LockKeyhole,
 } from "lucide-react";
 import { UserRole, ROLE_LABELS } from "@/lib/roleAccess";
 import { useState } from "react";
@@ -14,14 +14,23 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   roles: UserRole[];
-  group: "main" | "ai" | "admin";
+  group: "main" | "ai" | "admin" | "advanced";
 }
 
-const NAV_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard",                   label: "Dashboard",         icon: <LayoutDashboard className="w-5 h-5" />, roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/sensors",           label: "Monitoring Sensor", icon: <Activity className="w-5 h-5" />,       roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/energy",            label: "Energi & Karbon",  icon: <Zap className="w-5 h-5" />,            roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/settings",          label: "Threshold Sensor", icon: <Settings className="w-5 h-5" />,       roles: ["admin", "petambak"], group: "main"  },
+  { href: "/dashboard/devices", label:"Perangkat & IoT", icon:<Radio className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/alerts", label:"Pusat Alarm", icon:<Bell className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/aerators", label:"Aerator Intelligence", icon:<Zap className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/do", label:"Monitoring DO", icon:<Droplets className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/logbook", label:"Logbook Budidaya", icon:<ClipboardList className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/costs", label:"Biaya Operasional", icon:<Wallet className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/maintenance", label:"Kalibrasi & Perawatan", icon:<Wrench className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/ai-evaluation", label:"Evaluasi AI", icon:<ShieldCheck className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/account", label:"Keamanan Akun", icon:<LockKeyhole className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
   { href: "/dashboard/ai-recommendation", label: "Rekomendasi",      icon: <Brain className="w-5 h-5" />,          roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-prediction",     label: "Prediksi Saat Ini", icon: <Target className="w-5 h-5" />,        roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-forecast",       label: "Peramalan",        icon: <CalendarDays className="w-5 h-5" />,   roles: ["admin", "petambak"], group: "ai"    },
@@ -37,6 +46,7 @@ export default function Sidebar({ role }: { role: UserRole }) {
   const mainNav     = filteredNav.filter((item) => item.group === "main");
   const aiNav       = filteredNav.filter((item) => item.group === "ai");
   const adminNav    = filteredNav.filter((item) => item.group === "admin");
+  const advancedNav = filteredNav.filter((item) => item.group === "advanced");
 
   const linkClass = (href: string) =>
     `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
@@ -47,7 +57,7 @@ export default function Sidebar({ role }: { role: UserRole }) {
 
   return (
     <aside
-      className={`flex flex-col bg-slate-950 text-white transition-all duration-300 ${
+      className={`hidden lg:flex sticky top-0 h-screen flex-col bg-slate-950 text-white transition-all duration-300 ${
         collapsed ? "w-[68px]" : "w-60"
       } min-h-screen relative shrink-0 border-r border-slate-800/60`}
     >
@@ -75,7 +85,7 @@ export default function Sidebar({ role }: { role: UserRole }) {
       )}
 
       {/* Nav */}
-      <nav className="flex-1 py-4 px-2">
+      <nav aria-label="Navigasi dashboard" className="flex-1 overflow-y-auto py-4 px-2">
         {!collapsed && (
           <p className="px-3 text-[10px] text-slate-600 uppercase tracking-wider font-semibold mb-2">Menu</p>
         )}
@@ -119,6 +129,22 @@ export default function Sidebar({ role }: { role: UserRole }) {
             </div>
           </div>
         )}
+
+        <details key={pathname} open={advancedNav.some((item) => item.href === pathname)} className="group mt-5 border-t border-slate-800 pt-3">
+          <summary title={collapsed ? "Lanjutan" : undefined} className="flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
+            <Settings className="h-5 w-5 shrink-0" />
+            {!collapsed && <span className="flex-1">Lanjutan</span>}
+            {!collapsed && <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />}
+          </summary>
+          <div className="mt-1 space-y-0.5">
+            {advancedNav.map((item) => (
+              <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined} aria-current={pathname === item.href ? "page" : undefined} className={linkClass(item.href)}>
+                <span className="shrink-0">{item.icon}</span>
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+            ))}
+          </div>
+        </details>
       </nav>
 
       {/* Eco badge */}
@@ -135,6 +161,9 @@ export default function Sidebar({ role }: { role: UserRole }) {
 
       {/* Collapse button */}
       <button
+        type="button"
+        aria-label={collapsed ? "Perluas navigasi" : "Ringkas navigasi"}
+        aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
         className="absolute -right-3.5 top-[4.5rem] w-7 h-7 bg-slate-900 border border-slate-700 rounded-full flex items-center justify-center hover:bg-slate-800 transition-colors shadow-lg z-10"
       >

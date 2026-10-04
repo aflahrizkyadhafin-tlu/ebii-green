@@ -404,7 +404,7 @@ export default function LandingPage() {
             <div className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold px-4 py-2 rounded-full mb-5">
               <Activity className="w-3.5 h-3.5" />
               <span className="dot-pulse inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 mr-1" />
-              Live Sensor Data
+              Contoh Sensor · Data Demo
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
               8 Parameter Kualitas Air{" "}
@@ -413,7 +413,7 @@ export default function LandingPage() {
               </span>
             </h2>
             <p className="text-gray-400 text-sm max-w-lg mx-auto">
-              Setiap parameter dikalibrasi terhadap threshold standar budidaya. Alert otomatis dikirim saat nilai melewati batas aman.
+              Angka pada halaman publik merupakan ilustrasi, bukan pembacaan kolam. Data operasional dan batas sesuai SOP tersedia setelah login dan integrasi perangkat.
             </p>
           </div>
 

@@ -8,22 +8,27 @@ interface SensorCardProps {
   label: string;
   value: string | number;
   unit: string;
-  status: StatusLevel;
+  status: StatusLevel | "Belum ada data" | "Data lama" | "Belum ada batas";
   icon: ReactNode;
   trend?: "up" | "down" | "stable";
   subtitle?: string;
 }
 
 export default function SensorCard({ label, value, unit, status, icon, trend, subtitle }: SensorCardProps) {
+  const neutral = status === "Belum ada data" || status === "Data lama" || status === "Belum ada batas";
   const borderColor =
-    status === "Normal" || status === "Good"
+    neutral
+      ? "border-gray-200 bg-white"
+      : status === "Normal" || status === "Good"
       ? "border-emerald-200 bg-gradient-to-br from-white to-emerald-50"
       : status === "Warning" || status === "Medium"
       ? "border-amber-200 bg-gradient-to-br from-white to-amber-50"
       : "border-red-200 bg-gradient-to-br from-white to-red-50";
 
   const iconBg =
-    status === "Normal" || status === "Good"
+    neutral
+      ? "bg-gray-100 text-gray-500"
+      : status === "Normal" || status === "Good"
       ? "bg-emerald-100 text-emerald-600"
       : status === "Warning" || status === "Medium"
       ? "bg-amber-100 text-amber-600"

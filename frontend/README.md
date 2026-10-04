@@ -1,36 +1,129 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EBII Green System · Operasional 2026
 
-## Getting Started
+Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari HTTPS telemetry atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
-First, run the development server:
+## Delapan modul
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. **Perangkat & Integrasi IoT**: registrasi meter/sensor, API key per perangkat (hanya tampil sekali), rotasi, online/stale/offline, waktu pengukuran dan waktu diterima.
+2. **Pusat Alarm**: DO/pH/suhu dan batas kimia opsional, kehilangan telemetri, anomali daya, pemulihan, acknowledgement terpisah, penanggung jawab, catatan tindakan, antrean Telegram/WhatsApp dan retry. Worker memeriksa kondisi setiap 60 detik walaupun browser ditutup.
+3. **Aerator Intelligence**: V/A/W/kWh/PF, status running, jam operasi terkonfirmasi, alarm beban rendah/tinggi/operasi di luar ekspektasi yang menetap selama durasi konfigurasi. expectedOn adalah ekspektasi, bukan perintah kendali atau scheduler otomatis.
+4. **DO & Aerasi**: pencatatan perangkat/manual, tren DO dan daya pada periode sama, pemisahan sumber, riwayat dan ekspor. Korelasi tidak membuktikan efektivitas transfer oksigen.
+5. **Logbook & Siklus**: tebar, pakan, pergantian air, kematian, sampling, panen, biaya/tindakan, tutup siklus, estimasi survival dan FCR berbasis catatan. Siklus ditutup tidak menerima catatan tambahan.
+6. **Biaya, Energi & Karbon**: selisih meter aktual, tarif terkonfigurasi, biaya logbook/perawatan, intensitas kWh/kg panen, perbandingan baseline estimasi, faktor emisi dengan sumber/tahun/wilayah. Tidak ada faktor emisi atau tarif universal yang dikarang.
+7. **Perawatan & Kalibrasi**: rencana/jatuh tempo, penyelesaian dan biaya, koefisien skala/offset sensor. Data mentah disimpan; koreksi hanya berlaku untuk pembacaan berikutnya, tidak menulis ulang sejarah.
+8. **Peramalan & Evaluasi**: regresi linier sederhana per sumber/parameter, holdout kronologis terakhir 25%, MAE dibanding baseline nilai terakhir, aktual yang cocok waktu/sumber, error aktual dan umpan balik petambak. Minimum 6 sampel dalam 24 jam, rentang minimal 5 menit dan sampel terakhir tidak lebih lama dari 30 menit; horizon 15–360 menit. Prediksi bukan diagnosis dan tidak memakai persentase confidence buatan.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Menjalankan
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Node.js **22.13+** diperlukan (node:sqlite). Tidak perlu broker/database tambahan untuk pilot ini. Dependensi dipin melalui lockfile. Next.js diperbarui ke 16.3.8; SheetJS 0.20.3 diambil dari [CDN resmi maintainer](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/), karena paket registry lama tidak menerima pembaruan tersebut.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+    npm ci
+    npm run build -- --webpack
+    npm run start
 
-## Learn More
+EBII_DB_PATH menentukan lokasi database (default data/ebii.sqlite). Jangan menggunakan database produksi untuk pengujian. Cookie sesi HttpOnly berlaku 12 jam; password di-hash scrypt. Admin melihat semua tambak, petambak hanya tambak yang ditugaskan. Otorisasi ditegakkan oleh API, bukan localStorage.
 
-To learn more about Next.js, take a look at the following resources:
+Migrasi awal mempertahankan akun yang telah tersedia di proyek. EBII_ADMIN_PASSWORD dapat menentukan password admin **hanya saat database pertama dibuat**. Setelah itu gunakan menu **Keamanan Akun**. Ganti password awal masing-masing akun sebelum pemakaian operasional; jangan menyimpan password, API key, atau kredensial provider dalam repository/frontend. Password/API key tidak dikirim dalam snapshot dashboard.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Menghubungkan ESP32 / gateway
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Admin mendaftarkan tambak dan perangkat pada /dashboard/devices. Simpan API key yang ditampilkan sekali pada konfigurasi firmware secara aman.
+2. Sinkronkan waktu perangkat (NTP), gunakan HTTPS dan verifikasi sertifikat server. Simpan paket lokal saat jaringan terputus lalu kirim batch dengan waktu ukur asli.
+3. Kirim POST https://ebii.sivia.id/api/telemetry:
 
-## Deploy on Vercel
+    Authorization: Bearer <API_KEY_PERANGKAT>
+    Content-Type: application/json
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+    {
+      "deviceId": "device-ID-DARI-DASHBOARD",
+      "timestamp": "2026-10-04T02:00:00.000Z",
+      "running": true,
+      "values": {
+        "voltage": 220,
+        "current": 0.15,
+        "power": 30,
+        "energy": 12.345,
+        "powerFactor": 0.91
+      }
+    }
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib berupa **meter kumulatif kWh**, bukan kWh per paket. running hanya dikirim jika firmware memang memiliki bukti status operasional. Meter aerator harus mengirim minimal power atau energy; parameter lain opsional. Sensor air dapat mengirim do, ph, temperature, ammonia, nitrite, nitrate, alkali, acid, signalStrength. DO/nitrogen dalam mg/L, suhu °C, alkali/acid dalam mg/L CaCO₃, sinyal persen. Identitas kimia/amonia dan metode alat harus konsisten dengan SOP mitra; aplikasi tidak mengonversi otomatis TAN/NH₃ atau satuan nitrogen.
+
+Untuk batch gunakan { "deviceId": "...", "readings": [{ "timestamp": "...", "values": {...}, "running": true }] }, maksimal 100 pembacaan/100 KB. Batch invalid ditolak seluruhnya (transaksi), identitas key harus cocok perangkat, paket duplikat perangkat+waktu diabaikan. Respons sukses berisi accepted, inserted, duplicates. Pengukuran manual duplikat menampilkan konflik agar pengguna tidak mengira data baru tersimpan. Pembacaan lebih tua dari 366 hari atau lebih dari 2 menit ke depan ditolak. Paket buffer historis tetap tercatat tetapi tidak menggantikan bukti alarm terkini. Rotasi key langsung mencabut key sebelumnya; perangkat nonaktif ditolak.
+
+Ini adalah ingest **HTTPS**, bukan MQTT broker yang sudah tersambung. Gateway yang memakai MQTT perlu melakukan bridge ke endpoint ini; instalasi firmware, pemasangan meter aman, dan validasi sensor tetap pekerjaan lapangan.
+
+## Makna perhitungan
+
+- Energi = selisih dua meter berurutan dari perangkat yang sama; reset negatif dilewati dan jumlah reset ditampilkan. Hanya interval dengan kedua ujung di dalam periode yang dihitung, tanpa prorata batas yang tidak diketahui. Angka bukan estimasi integral W. Satu sampel belum cukup menghitung konsumsi.
+- Baseline = daya konfigurasi × jam-perangkat pada interval meter yang sama. Selisihnya **estimasi pembanding**, bukan klaim penghematan terverifikasi. Jika konfigurasi baseline/tarif diubah, laporan dihitung ulang memakai konfigurasi sekarang.
+- Jam operasi hanya interval kedua ujung running=true dan gap ≤ batas offline; tidak mengarang uptime ketika koneksi hilang. Energi kumulatif dapat mencakup gap, runtime tidak.
+- Survival = (tebar − kematian tercatat)/tebar, masih estimasi tanpa sensus/jumlah panen. FCR aktif memakai sampling bobot × estimasi ikan hidup dikurangi biomassa awal. Sesudah panen parsial FCR aktif tidak dihitung karena jumlah ikan tersisa tidak diketahui. FCR siklus ditutup memakai total kg panen − biomassa awal. Gain ≤ 0 atau data kurang menghasilkan “Belum tersedia”, bukan nol.
+- Grafik menampilkan maksimum 200 sampel per sumber; tabel/ekspor memakai seluruh data yang masih disimpan dan cocok filter periode/parameter. CSV/Excel/PDF tersedia untuk sensor/DO, logbook dan energi. CSV/Excel menetralkan awalan formula dari teks pengguna.
+- Batas kimia opsional diatur sebagai pasangan min/max. Mengosongkan pasangan menonaktifkan alarm parameter tersebut, dengan catatan audit. Nilai awal DO/pH/suhu merupakan template, bukan standar universal.
+
+## Notifikasi eksternal
+
+Set kredensial di .env server (tidak dikirim ke browser):
+
+| Kanal | Variabel |
+| --- | --- |
+| Telegram | TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID |
+| WhatsApp Cloud API | WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_RECIPIENT, WHATSAPP_TEMPLATE, WHATSAPP_LANGUAGE (default id), WHATSAPP_API_VERSION (default v23.0; sesuaikan versi provider yang dipakai) |
+
+WhatsApp membutuhkan template provider yang sudah disetujui dengan **satu parameter teks pada body**, akses/token valid dan persetujuan penerima. Telegram membutuhkan bot yang dapat mengirim ke chat target. Cooldown mengikuti konfigurasi; maksimal 5 percobaan otomatis dengan backoff dan retry manual admin. Klaim pekerjaan disimpan atomik agar tidak digandakan oleh polling/worker. Status “Diterima penyedia” hanya penerimaan API, bukan delivery/read receipt. Tanpa konfigurasi, status “Belum dikonfigurasi”; alarm tetap ada. Pengiriman nyata harus diuji setelah kredensial dan penerima tersedia.
+
+## Pengujian terisolasi
+
+Terminal pertama (gunakan file database baru sementara):
+
+    EBII_DB_PATH=/tmp/ebii-test-unique.sqlite npm run start -- --hostname 127.0.0.1 --port 3104
+
+Terminal kedua:
+
+    npm run lint
+    npx tsc --noEmit
+    npm run check:calculations
+    EBII_TEST_URL=http://127.0.0.1:3104 npm run check:operations
+    EBII_TEST_URL=http://127.0.0.1:3104 EBII_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs npm run check:ui
+
+Pemeriksaan API/UI **membuat data pengujian**; hanya menerima hostname loopback. Jangan gunakan database yang akan dipasang ke produksi. check:ui memakai Playwright yang tersedia di lingkungan pengujian, bukan dependency aplikasi; channel browser default msedge, dapat diubah lewat EBII_BROWSER_CHANNEL. Artifact visual disimpan di .work/ebii-feature-qa. EBII_TEST_ADMIN_PASSWORD diperlukan jika password admin pengujian berbeda. Kasus mencakup RBAC, origin/CSRF, atomisitas/deduplikasi, key rotation, alarm/recovery/offline, kalibrasi raw, siklus/FCR, kimia opsional, AI holdout, ekspor, browser errors dan viewport mobile.
+
+## Deployment & data
+
+Dari root proyek: docker compose build frontend, kemudian docker compose up -d --no-deps frontend. Port tetap **8094**, named volume ebii_data dipasang pada /app/data, healthcheck /api/health. Reverse proxy HTTPS harus meneruskan Host/X-Forwarded-Host serta X-Forwarded-Proto agar pemeriksaan origin dan cookie secure sesuai domain publik. Database lokal pengujian tidak ikut build (data diabaikan).
+
+Sebelum update simpan archive source dan tag image container aktif untuk rollback. Setelah pemasangan periksa health lokal/domain publik, login, log container, dan mount volume. Untuk rollback gunakan source/image backup, **pertahankan volume database**. Jangan menjalankan docker compose down -v.
+
+SQLite memakai WAL dan transaksi. Backup konsisten: gunakan perintah .backup SQLite jika tersedia, atau hentikan container aplikasi sebentar, salin seluruh direktori data (sqlite/WAL/SHM), lalu hidupkan kembali. Jangan hanya menyalin file utama ketika writer aktif karena WAL juga berisi perubahan. Simpan backup di media lain dan uji pemulihan.
+
+Implementasi saat ini cocok untuk pilot: state operasional JSON dalam satu row SQLite dan maksimum **50.000 pembacaan terbaru global**. Pembacaan lebih lama dapat terhapus dari retensi; ekspor/backup berkala sebelum batas tercapai. Saat jumlah perangkat/frekuensi meningkat, pindahkan telemetry ke tabel terindeks dengan pagination/retensi eksplisit dan buat backup terjadwal. Jangan menganggap retensi ini sebagai arsip tahunan tanpa batas.
+
+### Build saat ruang Docker terbatas
+
+Siapkan source pada direktori staging di partisi yang cukup ruang. Jalankan npm ci dan build webpack dalam container node:22-alpine dengan direktori staging/frontend di-bind ke /app. Cache npm dapat diarahkan ke /app/.npm-cache; CIRCLE_NODE_TOTAL=3 membatasi pekerja build Next.js ke dua. Setelah build sukses, dari staging/frontend jalankan docker build -f Dockerfile.runtime -t ebii-green-system-frontend:latest . untuk menghasilkan runtime standalone yang sama, tanpa menyimpan dependency build besar dalam layer Docker. Dockerfile.runtime.dockerignore hanya menyertakan standalone, static, dan public. Jangan menyalin standalone macOS ke container Linux; bangun pada OS/arsitektur target.
+
+Audit setelah pembaruan: npm audit --omit=dev tidak menemukan advisory pada dependensi produksi saat pemeriksaan. npm audit lengkap masih melaporkan 5 temuan high pada rantai development ESLint/fast-glob/micromatch/braces. Registry menawarkan downgrade lint breaking sebagai perbaikan paksa; tidak diterapkan. Rantai lint tidak masuk runtime standalone, dan bukan berarti aplikasi mendapat jaminan bebas kerentanan. Audit perlu diulang berkala.
+
+## Rilis terverifikasi · 4 Oktober 2026
+
+- Aktif di https://ebii.sivia.id/; health versi 2026.10.operations, storage sqlite, container healthy.
+- Lint, TypeScript, build produksi webpack serta **149 assertions** lokal lulus: API 84, perhitungan 22, browser 43. Browser menguji login, 13 halaman, pencatatan DO, format CSV/Excel/PDF dan delapan viewport mobile tanpa error console/runtime aplikasi.
+- Build target Linux/Node 22 juga lulus. HTTPS publik memverifikasi login/logout admin dan petambak, cookie Secure/HttpOnly, cakupan tambak, dan delapan route baru. Fingerprint state database tetap sama setelah container stop/start.
+- Database produksi tidak menerima fixture pengujian: saat rilis terdapat tiga tambak bawaan, nol perangkat dan nol pembacaan. Perangkat lapangan belum dihubungkan; kredensial Telegram/WhatsApp belum dikonfigurasi. Daftarkan perangkat dan sesuaikan SOP/tarif sebelum mulai. Ganti password awal akun melalui Keamanan Akun.
+- Volume produksi: ebii-green-system_ebii_data. Backup source, database awal lengkap, dan source rilis berada di /home/ebii-releases/operations-20261004.HcNP4F (direktori terbatas root). Image sebelumnya: ebii-green-system-frontend:rollback-20261004; image rilis: ebii-green-system-frontend:operations-20261004.
+- Untuk rollback aplikasi: pulihkan source-before.tar.gz ke /home/ebii-green-system, tag image rollback sebagai ebii-green-system-frontend:latest, lalu jalankan docker compose up -d --no-deps --no-build frontend. **Jangan hapus atau pulihkan mundur volume data jika telah ada transaksi baru**. Aplikasi lama tidak memiliki backend baru; penggunaan data operasional memerlukan versi baru kembali.
+- Backup database awal ada dalam data-initial-backup, memuat sqlite/WAL/SHM yang disalin saat writer berhenti. Ini titik pemulihan awal, bukan backup transaksi setelah tanggal rilis. Jadwalkan backup operasional setelah sistem mulai menghasilkan data.
+- Tidak ada commit/push ke GitHub. Source server dan workspace diperbarui; berkas proposal dan pekerjaan lain tidak diubah.
+
+## Dashboard sederhana · 4 Oktober 2026
+
+Tampilan dashboard kembali mengikuti susunan lama: pemilih tambak, kartu kualitas air, peringatan, status aerator, energi dan karbon. Lima parameter utama adalah suhu, pH, amonia, nitrat, dan nitrit. Data kosong tetap ditampilkan sebagai belum tersedia; data lama tidak diberi status normal.
+
+- Menu utama kembali menjadi 9 item untuk Admin dan 7 untuk Petambak. Sembilan menu tambahan tetap tersedia dalam bagian **Lanjutan**, yang tertutup secara bawaan dan terbuka ketika halaman lanjutannya aktif.
+- Tampilan sederhana menjadi bawaan kedua role. Tombol **Tampilan Detail** membuka grafik; pilihan disimpan dengan kunci preferensi `ebii_dashboard_view_v2`. Preferensi lama tidak memaksakan kembali tampilan detail.
+- Kartu dan grafik mengikuti tambak serta sumber yang dipilih. Paket terlambat tidak menggantikan pengukuran terbaru; sumber manual dan perangkat tidak digabung. Nilai nol hasil ukur tetap valid.
+- Estimasi emisi tetap khusus penggunaan listrik. Energi memerlukan interval meter valid; faktor emisi memerlukan sumber, tahun, dan wilayah. Tidak ada kontrol aerator atau angka simulasi yang ditambahkan.
+- Lint, TypeScript, build macOS/Linux, 30 pemeriksaan perhitungan, 84 pemeriksaan API, 62 pemeriksaan UI, dan 10 pemeriksaan UI dengan data terukur lulus. Pengujian yang menulis data hanya memakai database lokal terisolasi.
+- Setelah pemasangan, 33 pemeriksaan UI HTTPS produksi lulus, termasuk login/logout Admin dan Petambak. Sidik isi tabel pengguna, state operasional, dan API key tetap identik sebelum/sesudah pembaruan; password hasil reset dipertahankan.
+- Cadangan source dan SQLite konsisten berada di `/home/ebii-releases/dashboard-simple-20261004.3VV6Yz`. Image aktif: `ebii-green-system-frontend:simple-20261004-3VV6Yz`; image sebelumnya: `ebii-green-system-frontend:before-simple-20261004`. Volume database tidak diganti atau dipulihkan mundur.

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import DashboardLayoutShell from "@/components/DashboardLayoutShell";
+import { requireUser } from "@/lib/server/http";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -18,6 +20,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <DashboardLayoutShell>{children}</DashboardLayoutShell>;
+export default async function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const user=await requireUser().catch(()=>null);
+  if(!user) redirect("/login");
+  return <DashboardLayoutShell user={user}>{children}</DashboardLayoutShell>;
 }

@@ -1,7 +1,2 @@
-"use client";
-
-import AIWorkspace from "@/components/AIWorkspace";
-
-export default function AIForecastPage() {
-  return <AIWorkspace activeTab="peramalan" />;
-}
+import OperationalWorkspace from "@/components/OperationalWorkspace";
+export default function Page(){return <OperationalWorkspace mode="ai"/>;}

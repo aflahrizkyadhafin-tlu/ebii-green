@@ -86,17 +86,3 @@ export const USER_POND_MAP: Record<string, string> = {
   "user-003": "pond-002",
   "user-004": "pond-003",
 };
-
-export interface DemoLoginAccount {
-  userId: string;
-  phoneNumber: string;
-  password: string;
-}
-
-export const DEMO_LOGIN_ACCOUNTS: DemoLoginAccount[] = [
-  { userId: "user-001", phoneNumber: "081234560001", password: "Admin123!" },
-  { userId: "user-002", phoneNumber: "081234560002", password: "Budi123!" },
-  { userId: "user-003", phoneNumber: "081234560003", password: "Siti123!" },
-  { userId: "user-004", phoneNumber: "081234560004", password: "Ahmad123!" },
-  { userId: "user-005", phoneNumber: "081234560005", password: "Ratna123!" },
-];
