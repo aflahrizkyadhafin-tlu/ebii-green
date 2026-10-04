@@ -32,6 +32,7 @@ import {
 import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
 import TablePagination from "./TablePagination";
 import SensorCard from "./SensorCard";
+import BrushControls from "./BrushControls";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 
 export type OperationMode =
@@ -691,6 +692,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <p className="mt-3 text-xs text-slate-400">Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</p>
             <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat detail aerator →</Link>
           </Card>
+          <BrushControls pondId={pondId} />
           <Card title="Peramalan Kualitas Air">
             <Brain className="mb-3 h-5 w-5 text-violet-500" />
             {forecast ? <><p className="text-xs text-slate-500">{METRICS[forecast.metric].label} · {sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500">Target {time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500">{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</p></> : <p className="text-sm leading-relaxed text-slate-500">Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</p>}
@@ -789,6 +791,13 @@ function Devices({
       label: "Monitoring perangkat",
       type: "checkbox",
       value: editing?.enabled ?? true,
+    },
+    {
+      name: "brushEnabled",
+      label: "Aktifkan kontrol brush pada perangkat",
+      type: "checkbox",
+      value: editing?.brushEnabled ?? false,
+      help: "Hanya aktifkan setelah firmware mendukung ACK, urutan perintah, kedaluwarsa, dan OFF otomatis maksimal 60 detik. Tidak menyalakan brush saat disimpan.",
     },
   ];
   async function rotate(device: Device) {
@@ -945,6 +954,14 @@ function Devices({
           </Badge>
         </div>
       </Card>
+      <Card title="MQTT, HTTP & Brush">
+        <p className="text-sm text-slate-600">HTTP Go: POST /api/iot/telemetry dengan Bearer API key perangkat. Payload sensor sama dengan contoh HTTPS di atas. Endpoint /api/telemetry lama tetap tersedia.</p>
+        <p className="mt-3 text-sm text-slate-600">MQTT TLS: 202.141.15.3:8883 (langsung ke server, bukan proxy web). Client ID dan username = Device ID; password = API key perangkat. Gunakan CA EBII dan verifikasi sertifikat alamat server.</p>
+        <Link href="/api/iot/certificate" className="mt-2 inline-block text-xs font-semibold text-teal-700">Unduh CA MQTT EBII →</Link>
+        <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`Publish: ebii/v1/devices/${secret?.id ?? editing?.id ?? "DEVICE_ID"}/telemetry\nSubscribe: ebii/v1/devices/${secret?.id ?? editing?.id ?? "DEVICE_ID"}/telemetry/ack\nBrush receive: ebii/v1/devices/DEVICE_ID/brush/command\nBrush publish: ebii/v1/devices/DEVICE_ID/brush/state atau brush/ack\nQoS 1, retain=false. Tunggu application ACK sebelum menghapus paket lokal.`}</pre>
+        <p className="mt-3 text-xs text-slate-500">Brush tidak otomatis aktif. Perangkat harus melaporkan kondisi dan mengonfirmasi commandId; broker PUBACK bukan bukti relay sudah berubah. HTTP fallback: GET /api/iot/commands?deviceId=... dan POST /api/iot/brush, memakai API key perangkat.</p>
+      </Card>
+      <BrushControls pondId={pondId} />
     </>
   );
 }

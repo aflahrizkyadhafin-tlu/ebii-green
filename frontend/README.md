@@ -207,3 +207,14 @@ Cadangan source dan SQLite sebelum pembaruan:
 `/home/ebii-releases/latest-dashboard-20261005.PeWjZo`.
 Image rollback: `ebii-green-system-frontend:before-latest-20261005-PeWjZo`.
 Image rilis: `ebii-green-system-frontend:latest-20261005-PeWjZo`.
+
+## MQTT / HTTP Go dan kontrol brush · 5 Oktober 2026
+
+Transport MQTT TLS dan HTTP Go, SSE untuk dashboard, serta antrean/ACK brush
+ditambahkan tanpa mengganti volume SQLite atau autentikasi akun. Petunjuk
+payload, topik, autentikasi perangkat, CA MQTT, fallback HTTP, kontrak pengaman
+firmware, build, dan pengujian ada di [backend/README.md](../backend/README.md).
+Kontrol brush ada pada dashboard dan Perangkat & IoT, tetapi dinonaktifkan
+secara bawaan. Status ON/OFF memerlukan laporan perangkat, bukan perubahan
+optimistis di browser. Cadangan sebelum penambahan service berada pada
+`/home/ebii-releases/go-services-20261005.5ziI76`.

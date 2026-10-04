@@ -17,11 +17,14 @@ services:
       retries: 3
     volumes:
       - ebii_data:/app/data
+    secrets: [iot_token]
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:8094}
       EBII_DB_PATH: /app/data/ebii.sqlite
+      EBII_IOT_URL: http://iot:8080
+      EBII_IOT_INTERNAL_TOKEN_FILE: /run/secrets/iot_token
       EBII_ADMIN_PASSWORD: ${EBII_ADMIN_PASSWORD:-Admin123!}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
@@ -32,5 +35,43 @@ services:
       WHATSAPP_LANGUAGE: ${WHATSAPP_LANGUAGE:-id}
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v23.0}
 
+  iot:
+    container_name: ebii-green-system-iot
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8883:8883"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: [CMD, /app/ebii-iot, healthcheck]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      frontend:
+        condition: service_healthy
+    volumes:
+      - ${EBII_IOT_TLS_DIR:-/home/ebii-config/iot/tls}:/tls:ro
+    secrets: [iot_token]
+    environment:
+      EBII_FRONTEND_URL: http://frontend:3000
+      EBII_IOT_INTERNAL_TOKEN_FILE: /run/secrets/iot_token
+
 volumes:
   ebii_data:
+
+secrets:
+  iot_token:
+    file: ${EBII_IOT_TOKEN_FILE:-/home/ebii-config/iot/token}

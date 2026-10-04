@@ -109,14 +109,14 @@ function admin(user: AppUser) {
   if (user.role !== "admin")
     throw new InputError("Tindakan ini memerlukan akses admin.", 403);
 }
-function pondAccess(state: OperationsState, user: AppUser, id: string) {
+export function pondAccess(state: OperationsState, user: AppUser, id: string) {
   const pond = state.ponds.find((p) => p.id === id);
   if (!pond) throw new InputError("Tambak tidak ditemukan.", 404);
   if (user.role !== "admin" && pond.userId !== user.id)
     throw new InputError("Anda tidak memiliki akses tambak ini.", 403);
   return pond;
 }
-function deviceAccess(state: OperationsState, user: AppUser, id: string) {
+export function deviceAccess(state: OperationsState, user: AppUser, id: string) {
   const device = state.devices.find((d) => d.id === id);
   if (!device) throw new InputError("Perangkat tidak ditemukan.", 404);
   pondAccess(state, user, device.pondId);
@@ -124,6 +124,7 @@ function deviceAccess(state: OperationsState, user: AppUser, id: string) {
 }
 export function channelStatus() {
   return {
+    iot: Boolean(process.env.EBII_IOT_URL && (process.env.EBII_IOT_INTERNAL_TOKEN || process.env.EBII_IOT_INTERNAL_TOKEN_FILE)),
     telegram: Boolean(
       process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
     ),
@@ -461,14 +462,21 @@ function addReading(
       .splice(0, state.readings.length - 50000);
   return true;
 }
-export function ingest(payload: unknown, key: string) {
-  const input = object(payload),
-    id = text(input, "deviceId"),
-    stored = db()
+export function authenticateDevice(id: string, key: string) {
+  if (!id || id.length > 100 || !/^[a-zA-Z0-9-]+$/.test(id) || !key || key.length > 200)
+    throw new InputError("API key perangkat tidak valid.", 401);
+  const stored = db()
       .prepare("SELECT hash FROM device_keys WHERE device_id=?")
       .get(id);
   if (!stored || digest(key) !== stored.hash)
     throw new InputError("API key perangkat tidak valid.", 401);
+  const device = readState().devices.find((device) => device.id === id);
+  if (!device || !device.enabled) throw new InputError("Perangkat tidak tersedia atau nonaktif.", 409);
+  return device;
+}
+export function ingest(payload: unknown, key: string) {
+  const input = object(payload), id = text(input, "deviceId");
+  authenticateDevice(id, key);
   const packets = input.readings === undefined ? [input] : input.readings;
   if (!Array.isArray(packets) || !packets.length || packets.length > 100)
     throw new InputError("Kirim 1 sampai 100 pembacaan per permintaan.");
@@ -479,7 +487,7 @@ export function ingest(payload: unknown, key: string) {
     for (const packet of packets)
       if (addReading(state, object(packet), device)) inserted++;
     reconcile(state);
-    return { inserted, duplicates: packets.length - inserted };
+    return { inserted, duplicates: packets.length - inserted, pondId: device.pondId };
   });
 }
 function fit(rows: Reading[], metric: Metric) {
@@ -719,6 +727,7 @@ export function execute(user: AppUser, payload: unknown) {
           name: text(input, "name", true, 100),
           kind: choice(input, "kind", ["water", "aerator"]),
           enabled: boolean(input, "enabled", true),
+          brushEnabled: boolean(input, "brushEnabled", existing?.brushEnabled ?? false),
           createdAt: existing?.createdAt ?? now,
           staleAfterSeconds: number(input, "staleAfterSeconds", 10, 86400, 120),
           offlineAfterSeconds: number(

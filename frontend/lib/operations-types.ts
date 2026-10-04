@@ -67,6 +67,7 @@ export interface Device {
   name: string;
   kind: "water" | "aerator";
   enabled: boolean;
+  brushEnabled?: boolean;
   createdAt: string;
   lastReceivedAt?: string;
   lastMeasuredAt?: string;
@@ -224,7 +225,7 @@ export interface Snapshot extends Omit<OperationsState, "violations"> {
   user: AppUser;
   users: AppUser[];
   now: string;
-  channels: { telegram: boolean; whatsapp: boolean };
+  channels: { telegram: boolean; whatsapp: boolean; iot?: boolean };
   totalReadings: number;
 }
 export const DASHBOARD_QUALITY_METRICS = [

@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import type { Snapshot } from "./operations-types";
@@ -12,6 +13,7 @@ const Context = createContext<{
   data: Snapshot | null;
   error: string;
   loading: boolean;
+  realtime: boolean;
   refresh: () => Promise<void>;
   execute: (input: Record<string, unknown>) => Promise<Result>;
 } | null>(null);
@@ -22,8 +24,11 @@ export function OperationsProvider({
 }) {
   const [data, setData] = useState<Snapshot | null>(null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(true);
+    [loading, setLoading] = useState(true),
+    [realtime, setRealtime] = useState(false);
+  const requestSequence = useRef(0);
   const refresh = useCallback(async () => {
+    const sequence = ++requestSequence.current;
     try {
       const response = await fetch("/api/operations", {
         cache: "no-store",
@@ -31,10 +36,9 @@ export function OperationsProvider({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal memuat data.");
-      setData(body);
-      setError("");
+      if (sequence === requestSequence.current) { setData(body); setError(""); }
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Koneksi gagal.");
+      if (sequence === requestSequence.current) setError(error instanceof Error ? error.message : "Koneksi gagal.");
     } finally {
       setLoading(false);
     }
@@ -47,6 +51,18 @@ export function OperationsProvider({
       clearInterval(interval);
     };
   }, [refresh]);
+  useEffect(() => {
+    if (!data?.channels.iot) return;
+    const events = new EventSource("/api/iot/events");
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    events.onopen = () => setRealtime(true);
+    events.onerror = () => setRealtime(false);
+    events.addEventListener("update", () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => { void refresh(); window.dispatchEvent(new Event("ebii-brush-update")); }, 250);
+    });
+    return () => { events.close(); clearTimeout(debounce); setRealtime(false); };
+  }, [data?.channels.iot, refresh]);
   const execute = useCallback(
     async (input: Record<string, unknown>): Promise<Result> => {
       const response = await fetch("/api/operations", {
@@ -64,7 +80,7 @@ export function OperationsProvider({
     [],
   );
   return (
-    <Context.Provider value={{ data, error, loading, refresh, execute }}>
+    <Context.Provider value={{ data, error, loading, realtime, refresh, execute }}>
       {children}
     </Context.Provider>
   );

@@ -34,7 +34,7 @@ export default function Topbar({
   onModeToggle,
 }: TopbarProps) {
   const router = useRouter();
-  const { data, error } = useOperations();
+  const { data, error, realtime } = useOperations();
   const [logoutError, setLogoutError] = useState("");
 
   const handleLogout = async () => {
@@ -140,7 +140,7 @@ export default function Topbar({
         <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-100 rounded-full">
           <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
           <span className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wide">
-            {error ? "Koneksi terganggu" : data ? "Data server" : "Memuat"}
+            {error ? "Koneksi terganggu" : realtime ? "Realtime" : data ? "Data server" : "Memuat"}
           </span>
         </div>
 

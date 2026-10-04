@@ -1,0 +1,154 @@
+# EBII IoT Go service
+
+Service Go menerima MQTT dan HTTP, memublikasikan pembaruan realtime ke web,
+dan mengirim perintah brush. Validasi, kalibrasi, deduplikasi, otorisasi perangkat,
+serta transaksi SQLite tetap memakai backend aplikasi yang sudah ada. Service ini
+tidak menulis langsung blob state SQLite dan tidak membuat database sensor kedua.
+
+Alur sensor: perangkat → MQTT TLS / HTTPS → Go → backend transaksi → SQLite lama.
+Alur web: event tersimpan → SSE per tambak → refresh dashboard Admin/Petambak.
+Alur brush: akun berwenang → antrean SQLite → Go → perangkat → ACK → status terlapor.
+
+## Service dan alamat
+
+- MQTT TLS: `202.141.15.3:8883`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`.
+  Domain web mengarah ke proxy di IP berbeda, sehingga MQTT memakai IP server
+  langsung; DNS/proxy web tidak diubah.
+- HTTP perangkat: `POST https://ebii.sivia.id/api/iot/telemetry`.
+- API HTTP Go internal: `iot:8080/v1/telemetry`; tidak dibuka sebagai port publik.
+- Endpoint HTTPS lama `/api/telemetry` tetap didukung; memakai jalur tersebut
+  tidak menerbitkan event Go, tetapi dashboard tetap melakukan polling 15 detik.
+- SSE web: `/api/iot/events`, memakai cookie akun, cakupan tambak dari server,
+  tanpa API key di browser. Koneksi diperbarui setiap 40 detik untuk autentikasi
+  ulang; polling menjadi cadangan ketika realtime terputus.
+- Health: `/v1/health` internal; memeriksa ketersediaan penyimpanan aplikasi.
+- Worker brush: setiap dua detik, maksimal tiga percobaan dengan jeda delapan
+  detik, tanpa antrean perintah MQTT retained. Riwayat perintah ada di SQLite.
+
+## Identitas, keamanan, dan payload
+
+Daftarkan perangkat melalui **Perangkat & IoT**. Admin mendapat Device ID dan
+API key sekali. Gunakan Client ID = username = Device ID, password = API key
+untuk MQTT, atau `Authorization: Bearer API_KEY` untuk HTTP. Tidak memakai
+password akun Admin/Petambak sebagai kredensial perangkat. Rotasi key dan
+penonaktifan perangkat juga berlaku pada MQTT, termasuk koneksi yang sudah ada.
+Wildcard, topik milik perangkat lain, publish command, retained publish, dan
+Last Will ditolak. Maksimum payload 100 KB dan batch 100 pengukuran.
+
+Unduh CA melalui HTTPS: `https://ebii.sivia.id/api/iot/certificate`.
+Pasang CA tersebut pada trust store firmware dan verifikasi alamat
+`202.141.15.3`. Sertifikat memiliki SAN IP tersebut dan DNS `ebii.sivia.id`;
+client yang menyediakan opsi ServerName dapat memakai `ebii.sivia.id` sambil
+menghubungkan socket ke IP server. CA ini bukan CA publik bawaan sistem operasi.
+Jangan memakai `InsecureSkipVerify`, MQTT plaintext, atau mengirim API key di URL.
+Port 1883 dan 8095 milik aplikasi lain tidak diubah.
+
+Contoh payload, **bukan hasil pengukuran produksi**:
+
+```json
+{
+  "deviceId": "DEVICE_ID_DARI_DASHBOARD",
+  "timestamp": "2026-10-05T03:00:00.000Z",
+  "values": {
+    "signalDbm": -65,
+    "temperature": 28.5,
+    "ph": 7.4,
+    "ammonia": 0.12,
+    "nitrate": 15,
+    "nitrite": 0.08
+  }
+}
+```
+
+Signal dalam dBm (-200 sampai 0), Temp dalam °C, pH tanpa satuan, dan tiga
+parameter nitrogen dalam mg/L sesuai identitas kimia alat. `signalStrength`
+lama tetap persen, tidak dikonversi. Status kualitas air dihitung dashboard,
+bukan angka sensor atau status brush. Timestamp adalah waktu ukur UTC/NTP;
+paket lama disimpan sebagai riwayat tanpa mengganti kondisi terkini.
+
+Publish MQTT pada `ebii/v1/devices/DEVICE_ID/telemetry`; deviceId dalam payload
+boleh dihilangkan pada MQTT karena diikat ke identitas koneksi. Jika disertakan,
+harus cocok. Subscribe `ebii/v1/devices/DEVICE_ID/telemetry/ack`. Respons memuat
+accepted, httpStatus, inserted, duplicates, dan timestamp bila tersedia.
+PUBACK MQTT hanya bukti transport, bukan bukti penyimpanan. Perangkat menyimpan
+buffer lokal sampai mendapat application ACK sukses, lalu mengulang paket
+yang belum dikonfirmasi memakai waktu ukur yang sama. Batch harus memiliki
+korelasi lokal; firmware dapat membatasi satu batch belum terkonfirmasi.
+
+## Kontrol brush dan kontrak firmware
+
+Kontrol dinonaktifkan secara bawaan. Admin mencentang **Aktifkan kontrol brush**
+hanya setelah firmware memenuhi kontrak ini; tindakan tersebut tidak menyalakan
+relay. Perangkat sensor/gateway yang sama atau controller terpisah dapat
+didaftarkan sebagai perangkat water dengan kemampuan brush.
+
+- Terima `ebii/v1/devices/DEVICE_ID/brush/command`.
+- Perintah memuat id, sequence, desired ON/OFF, durationSeconds, createdAt,
+  expiresAt, deviceId, pondId. ON 1–60 detik; masa berlaku perintah 30 detik.
+- Firmware memeriksa Device ID, waktu NTP, kedaluwarsa dan urutan sequence.
+  Simpan sequence terakhir secara persisten; abaikan ID ganda dan urutan lama.
+- OFF memiliki sequence lebih baru dan menggantikan perintah ON yang tertunda.
+  Jangan mengeksekusi ON lama setelah menerima OFF atau setelah reconnect.
+- OFF otomatis wajib dijalankan secara lokal sesudah durationSeconds, termasuk
+  saat Wi-Fi/MQTT putus. Relay aman OFF saat boot. Server tidak bisa menjamin
+  keselamatan fisik bila firmware tidak menjalankan pengaman ini.
+- Laporkan kondisi setiap paling lambat 30 detik ke `.../brush/state`:
+  `{"state":"OFF","timestamp":"WAKTU_UKUR_UTC"}`.
+- Sesudah perubahan benar-benar diterapkan, publish `.../brush/ack`:
+  `{"commandId":"ID_PERINTAH","success":true,"state":"ON","timestamp":"WAKTU_UKUR_UTC"}`.
+  Jika gagal, success=false dan laporkan kondisi aktual; message opsional.
+- Subscribe `.../brush/report-ack` untuk konfirmasi penyimpanan laporan.
+- Keberhasilan ACK membuktikan laporan firmware, bukan verifikasi mekanis motor.
+  Konfirmasi fisik tambahan membutuhkan sensor umpan balik yang sesuai.
+- Status tanpa laporan terkini lebih dari 60 detik menjadi UNKNOWN. ON ditolak
+  sebelum ada laporan terkini. Laporan terlambat/konflik dan ACK perintah yang
+  kedaluwarsa/digantikan tidak mengganti status baru. Tidak ada optimisme ON/OFF.
+
+Fallback HTTP: `GET /api/iot/commands?deviceId=DEVICE_ID` dengan Bearer key
+mengambil perintah milik perangkat tersebut. `POST /api/iot/brush` dengan key
+mengirim deviceId, state, timestamp, acknowledgement=false untuk laporan kondisi;
+acknowledgement=true ditambah commandId dan success untuk ACK. Dashboard memakai
+`GET/POST /api/brush`, dengan sesi akun dan pemeriksaan asal permintaan untuk POST.
+Admin mencakup seluruh tambak; Petambak hanya tambak yang ditugaskan.
+
+## Build, deploy, pengujian
+
+Build dilakukan pada server Linux, menggunakan Go 1.27.1 yang diunduh dari
+go.dev dan diperiksa SHA-256. Dependency dikunci pada go.mod/go.sum; protokol
+MQTT memakai Mochi MQTT, bukan parser buatan. Binary produksi CGO_ENABLED=0.
+
+```sh
+cd /home/ebii-green-system/backend
+/home/ebii-tools/go1.27.1/go/bin/go test ./...
+/home/ebii-tools/go1.27.1/go/bin/go vet ./...
+CGO_ENABLED=0 /home/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
+docker compose -f ../docker-compose.yml build iot
+```
+
+Dockerfile runtime mengemas binary yang sudah dibangun. Container non-root,
+filesystem read-only, tanpa capability, dan HTTP tidak dipublikasikan ke host.
+Frontend dan Go membaca integration token privat dari Docker secret file.
+Token, CA private key, serta sertifikat server tidak dimasukkan ke Git.
+
+Konfigurasi privat: `/home/ebii-config/iot/token` (UID 1000, mode 0600) dan
+`/home/ebii-config/iot/tls`. CA key hanya pada host, tidak dipasang ke container.
+`renew-tls.sh` menerbitkan sertifikat server 90 hari dan memperbaruinya jika
+sisa masa berlaku kurang dari 30 hari. Timer `ebii-mqtt-tls.timer` memeriksa
+setiap hari; Go membaca sertifikat baru pada handshake tanpa restart.
+CA berlaku sepuluh tahun; penggantian CA perlu distribusi trust store perangkat.
+
+`go test` menguji broker MQTT nyata dan HTTP dengan upstream uji. Suite
+TestIntegration hanya berjalan bila EBII_E2E_HTTP dan EBII_E2E_MQTT diisi
+dengan alamat loopback, memakai database dan perangkat virtual terpisah.
+Jangan mengarahkan uji penulisan ke database produksi. Pengujian perangkat
+virtual tidak membuktikan sensor/brush fisik sudah terpasang atau bekerja.
+
+Verifikasi sebelum rilis: lint/TypeScript dan build Linux frontend lulus;
+47 pemeriksaan perhitungan, 90 API, 84 UI lama, 157 rilis baca-saja,
+48 integrasi MQTT TLS/HTTP/SQLite/brush, dan 18 UI realtime/brush lulus pada
+database QA. Unit Go juga lulus dengan race detector pada lingkungan lokal;
+go vet dan govulncheck pada build server tidak menemukan masalah yang dilaporkan.
+
+Cadangan sebelum pembaruan: `/home/ebii-releases/go-services-20261005.5ziI76`.
+Volume produksi `ebii-green-system_ebii_data` dipertahankan. Backup database
+adalah titik sebelum pembaruan, bukan untuk ditimpa ulang setelah data baru ada.
