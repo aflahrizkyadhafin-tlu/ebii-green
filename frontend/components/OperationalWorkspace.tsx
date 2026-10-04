@@ -1,27 +1,14 @@
 "use client";
-import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
-  AlertTriangle,
   BatteryCharging,
   CheckCircle2,
   Download,
-  Droplets,
-  Gauge,
   RefreshCw,
-  Thermometer,
-  Brain,
 } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import Trend from "./MeasuredTrend";
 import { useOperations } from "@/lib/operations-context";
 import {
   METRICS,
@@ -30,16 +17,11 @@ import {
   cycleSummary,
   deviceHealth,
   energySummary,
-  DASHBOARD_QUALITY_METRICS,
-  latestMetricReading,
 } from "@/lib/operations-types";
 import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
 import TablePagination from "./TablePagination";
-import SensorCard from "./SensorCard";
-import { usePetambakMode } from "@/lib/petambakModeContext";
 
 export type OperationMode =
-  | "overview"
   | "devices"
   | "alerts"
   | "aerators"
@@ -54,10 +36,6 @@ export type OperationMode =
   | "users"
   | "account";
 const TITLES: Record<OperationMode, [string, string]> = {
-  overview: [
-    "Dashboard Tambak",
-    "Pantau kualitas air, kondisi aerator, dan penggunaan listrik.",
-  ],
   devices: [
     "Perangkat & Integrasi IoT",
     "Daftarkan perangkat, atur interval kesehatan, lalu kirim telemetri melalui HTTPS dengan API key khusus perangkat.",
@@ -467,88 +445,6 @@ function PondSelect({
     </label>
   );
 }
-function Trend({
-  data,
-  pondId,
-  metric,
-  sourceId,
-}: {
-  data: Snapshot;
-  pondId: string;
-  metric: Metric;
-  sourceId?: string;
-}) {
-  const [selectedSource, setSelectedSource] = useState("");
-  const available = data.readings.filter(
-    (r) => r.pondId === pondId && r.values[metric] !== undefined &&
-      (sourceId === undefined || (r.deviceId ?? "manual") === sourceId),
-  );
-  const sources = [...new Set(available.map((r) => r.deviceId ?? "manual"))];
-  const source = sourceId ?? (sources.includes(selectedSource) ? selectedSource : sources[0]);
-  const rows = data.readings
-    .filter(
-      (r) =>
-        r.pondId === pondId &&
-        r.values[metric] !== undefined &&
-        (r.deviceId ?? "manual") === source,
-    )
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-    .slice(-200)
-    .map((r) => ({ time: time(r.timestamp), value: r.values[metric] }));
-  return rows.length ? (
-    <div>
-      {sourceId === undefined && <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
-        Sumber grafik · {METRICS[metric].label}
-        <select
-          className={`${inputStyle} mt-1`}
-          aria-label={`Sumber grafik · ${METRICS[metric].label}`}
-          value={source}
-          onChange={(event) => setSelectedSource(event.target.value)}
-        >
-          {sources.map((id) => (
-            <option key={id} value={id}>
-              {id === "manual"
-                ? "Pengukuran manual"
-                : (data.devices.find((d) => d.id === id)?.name ?? id)}
-            </option>
-          ))}
-        </select>
-      </label>}
-      <div className="h-64 w-full min-w-0">
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart data={rows}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-            <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={60} />
-            <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
-            <Tooltip
-              formatter={(value) => [
-                `${fmt(Number(value))} ${METRICS[metric].unit}`,
-                METRICS[metric].label,
-              ]}
-            />
-            <Line
-              type="linear"
-              dataKey="value"
-              stroke="#0f766e"
-              strokeWidth={2}
-              dot={rows.length < 25}
-              connectNulls={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <p className="mt-2 text-xs text-slate-500">
-        Maksimal 200 pembacaan dari satu sumber. Pembacaan manual tidak digabung
-        dengan telemetri perangkat.
-      </p>
-    </div>
-  ) : (
-    <Empty>
-      Belum ada pengukuran {METRICS[metric].label}. Hubungkan perangkat atau
-      masukkan hasil ukur manual.
-    </Empty>
-  );
-}
 function DownloadReport({
   title,
   head,
@@ -643,149 +539,6 @@ function DownloadReport({
         </p>
       )}
     </div>
-  );
-}
-function Overview({ data, pondId }: { data: Snapshot; pondId: string }) {
-  const { mode } = usePetambakMode();
-  const [selectedSource, setSelectedSource] = useState("");
-  const [metric, setMetric] = useState<Metric>("ph");
-  const pond = data.ponds.find((p) => p.id === pondId);
-  const now = Date.parse(data.now);
-  const devices = data.devices.filter((d) => d.pondId === pondId);
-  const waterDevices = devices.filter((d) => d.kind === "water");
-  const qualityRows = data.readings.filter((r) => r.pondId === pondId &&
-    DASHBOARD_QUALITY_METRICS.some((key) => Number.isFinite(r.values[key])));
-  const sources = [...new Set([
-    ...waterDevices.map((d) => d.id), ...qualityRows.map((r) => r.deviceId ?? "manual"),
-  ])];
-  if (!sources.length) sources.push("manual");
-  const source = sources.includes(selectedSource) ? selectedSource : sources[0];
-  const sourceDevice = devices.find((d) => d.id === source);
-  const sourceName = source === "manual" ? "Pengukuran manual" : sourceDevice?.name ?? source;
-  const active = data.alarms.filter((a) => a.active && a.pondId === pondId);
-  const online = devices.filter((d) => deviceHealth(d, now) === "online");
-  const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
-  const hasEnergy = energy.coveredHours > 0;
-  const hasFactor = data.settings.carbonFactor !== null &&
-    Number.isFinite(data.settings.carbonFactor) && data.settings.carbonSource.trim() &&
-    /^20\d{2}$/.test(data.settings.carbonYear) && data.settings.carbonRegion.trim();
-  const forecast = data.aiRuns.filter((r) => r.pondId === pondId &&
-    (r.deviceId ?? "manual") === source &&
-    DASHBOARD_QUALITY_METRICS.some((key) => key === r.metric))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  if (!pond) return <Empty>Belum ada tambak yang ditugaskan. Hubungi administrator.</Empty>;
-
-  const cards = DASHBOARD_QUALITY_METRICS.map((key) => {
-    const reading = latestMetricReading(data.readings, pondId, source, key);
-    const value = reading?.values[key];
-    const fresh = reading && now - Date.parse(reading.timestamp) <=
-      (sourceDevice?.staleAfterSeconds ?? 900) * 1000 &&
-      (source === "manual" || (sourceDevice && deviceHealth(sourceDevice, now) === "online"));
-    const range = key === "ph" ? { min: pond.phMin, max: pond.phMax } :
-      key === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
-      pond.qualityLimits?.[key];
-    const status: ComponentProps<typeof SensorCard>["status"] = value === undefined ? "Belum ada data" : !fresh ? "Data lama" :
-      !range ? "Belum ada batas" : value < range.min || value > range.max ? "Danger" : "Normal";
-    const label = { temperature: "Temp (Suhu)", ph: "pH Air", ammonia: "Ammonia", nitrate: "Nitrate", nitrite: "Nitrite" }[key];
-    return { key, reading, value, status, label, range };
-  });
-  return (
-    <>
-      {data.user.role === "admin" && <Stats
-        items={[
-          {
-            label: "Tambak aktif",
-            value: data.ponds.filter((p) => p.monitoringEnabled).length,
-            note: "Dalam cakupan akun Anda",
-          },
-          {
-            label: "Perangkat terhubung",
-            value: `${online.length} / ${devices.length}`,
-            note: "Pada tambak yang dipilih",
-          },
-          {
-            label: "Peringatan aktif",
-            value: active.length,
-            note: "Pada tambak yang dipilih",
-            icon: <AlertTriangle className="h-4 w-4" />,
-          },
-          {
-            label: "Pengukuran tersimpan",
-            value: data.readings.filter((r) => r.pondId === pondId).length,
-            note: "Riwayat tambak yang dipilih",
-          },
-        ]}
-      />}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">
-          <Card title="Kualitas Air Tambak">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500">{pond.name}</p>
-              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500">
-                Sumber data
-                <select aria-label="Sumber data kualitas air" value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
-                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? "Pengukuran manual" : devices.find((d) => d.id === id)?.name ?? id}</option>)}
-                </select>
-              </label> : <span className="text-xs text-slate-500">{sourceName}</span>}
-            </div>
-            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
-              {cards.map(({ key, reading, value, status, label, range }) => (
-                <SensorCard key={key} label={label} value={value === undefined ? "—" : fmt(value, key === "ph" || key === "temperature" ? 1 : 3)}
-                  unit={METRICS[key].unit} status={status}
-                  icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
-                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · Batas ${range.min}–${range.max}` : " · Batas belum diatur"}` : "Hubungkan sensor atau catat hasil ukur."} />
-              ))}
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="max-w-lg text-xs leading-relaxed text-slate-500">Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</p>
-              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700">Lihat riwayat pengukuran →</Link>
-            </div>
-          </Card>
-          <Card title="Energi & Karbon · 24 Jam Terakhir">
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                ["Konsumsi listrik", hasEnergy ? `${fmt(energy.kwh, 3)} kWh` : "Belum tersedia"],
-                ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
-                ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
-                ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
-              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</p>
-            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets} interval reset meter tidak dihitung.</p>}
-            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat laporan energi →</Link>
-          </Card>
-          {mode === "detail" && <Card title="Tren Kualitas Air">
-            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">Parameter grafik
-              <select aria-label="Parameter grafik" className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
-                {DASHBOARD_QUALITY_METRICS.map((key) => <option key={key} value={key}>{METRICS[key].label}</option>)}
-              </select>
-            </label>
-            <Trend key={`${pondId}:${source}:${metric}`} data={data} pondId={pondId} metric={metric} sourceId={source} />
-          </Card>}
-        </div>
-        <div className="min-w-0 space-y-5">
-          <Card title="Peringatan Tambak">
-            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold">{a.title}</p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500">Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</p>}
-            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat semua peringatan →</Link>
-          </Card>
-          <Card title="Status Aerator">
-            {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
-              const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
-              const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
-              const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
-              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</p></div>;
-            })}</div> : <p className="text-sm leading-relaxed text-slate-500">Belum ada aerator terdaftar pada tambak ini.</p>}
-            <p className="mt-3 text-xs text-slate-400">Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</p>
-            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat detail aerator →</Link>
-          </Card>
-          <Card title="Peramalan Kualitas Air">
-            <Brain className="mb-3 h-5 w-5 text-violet-500" />
-            {forecast ? <><p className="text-xs text-slate-500">{METRICS[forecast.metric].label} · {sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500">Target {time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500">{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</p></> : <p className="text-sm leading-relaxed text-slate-500">Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</p>}
-            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700">Buka peramalan →</Link>
-          </Card>
-        </div>
-      </div>
-    </>
   );
 }
 function Devices({
@@ -2857,7 +2610,6 @@ export default function OperationalWorkspace({
         </Empty>
       ) : (
         <div key={scoped ? pondId : mode} className="space-y-5">
-          {mode === "overview" && <Overview data={data} pondId={pondId} />}{" "}
           {mode === "devices" && (
             <Devices data={data} execute={execute} pondId={pondId} />
           )}{" "}

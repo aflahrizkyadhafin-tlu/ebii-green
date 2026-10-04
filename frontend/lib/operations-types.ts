@@ -240,6 +240,25 @@ export function latestMetricReading(
   return latest;
 }
 
+export function dashboardMetricStatus(
+  data: Snapshot, pondId: string, sourceId: string, metric: Metric,
+  now = Date.parse(data.now),
+): "Belum ada data" | "Data lama" | "Belum ada batas" | "Danger" | "Normal" {
+  const pond = data.ponds.find((p) => p.id === pondId);
+  const reading = latestMetricReading(data.readings, pondId, sourceId, metric);
+  if (!pond || !reading) return "Belum ada data";
+  const device = data.devices.find((d) => d.id === sourceId && d.pondId === pondId);
+  if (now - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ||
+      (sourceId !== "manual" && (!device || deviceHealth(device, now) !== "online")))
+    return "Data lama";
+  const range = metric === "ph" ? { min: pond.phMin, max: pond.phMax } :
+    metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
+    metric === "do" ? { min: pond.doMin, max: pond.doMax } : pond.qualityLimits?.[metric];
+  if (!range) return "Belum ada batas";
+  const value = reading.values[metric]!;
+  return value < range.min || value > range.max ? "Danger" : "Normal";
+}
+
 export function deviceHealth(
   device: Device,
   now = Date.now(),

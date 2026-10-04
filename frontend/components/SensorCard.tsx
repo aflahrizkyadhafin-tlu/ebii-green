@@ -41,7 +41,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
 
   return (
     <div className={`rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-shadow ${borderColor}`}>
-      <div className="flex items-start justify-between mb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div className={`p-2 rounded-lg ${iconBg}`}>
           {icon}
         </div>

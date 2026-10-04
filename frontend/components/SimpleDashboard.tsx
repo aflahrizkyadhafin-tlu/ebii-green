@@ -2,38 +2,23 @@
 
 import {
   CheckCircle2, AlertTriangle, XCircle, Droplets, Thermometer,
-  Wifi, Gauge, TrendingDown, TrendingUp, Minus, Brain, Layers,
+  Wifi, Gauge, Brain, Layers,
 } from "lucide-react";
-import { getLatestByPond } from "@/data/mockSensors";
-import { useManagedPonds } from "@/lib/pondRegistry";
-import { getForecastForPond, DayForecast } from "@/data/mockForecast";
-import {
-  getAmmoniaStatus, getPhStatus, getTemperatureStatus, getSignalStatus,
-  getThresholdText, useThresholdSettings,
-} from "@/lib/thresholds";
-import type { StatusLevel as SensorStatus } from "@/lib/thresholds";
-import { formatNumber } from "@/lib/utils";
+import { METRICS, DASHBOARD_QUALITY_METRICS, dashboardMetricStatus, latestMetricReading } from "@/lib/operations-types";
+import type { Snapshot, Metric } from "@/lib/operations-types";
+const formatNumber = (value: number | undefined, decimals = 2) => value === undefined ? "—" : value.toLocaleString("id-ID", { maximumFractionDigits: decimals });
 
 interface SimpleDashboardProps {
   onSwitchToDetail: () => void;
-  userId: string;
+  data: Snapshot;
+  pondId: string;
+  sourceId: string;
+  error?: string;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-type StatusLevel = "Normal" | "Warning" | "Danger";
-
-function simpleStatus(status: SensorStatus): StatusLevel {
-  if (status === "Normal" || status === "Good") return "Normal";
-  if (status === "Warning" || status === "Medium") return "Warning";
-  return "Danger";
-}
-
-function deriveOverall(statuses: StatusLevel[]): StatusLevel {
-  if (statuses.includes("Danger"))  return "Danger";
-  if (statuses.includes("Warning")) return "Warning";
-  return "Normal";
-}
+type StatusLevel = "Normal" | "Warning" | "Danger" | "Unknown";
 
 // ── Big Status Banner ──────────────────────────────────────────────────────
 
@@ -43,7 +28,7 @@ function StatusBanner({ status, pondName }: { status: StatusLevel; pondName: str
       bg: "bg-emerald-500",
       icon: <CheckCircle2 className="w-10 h-10 text-white opacity-90" />,
       headline: "KONDISI TAMBAK AMAN",
-      sub: "Semua parameter air dalam batas normal. Udang Anda dalam kondisi baik.",
+      sub: "Lima parameter utama terukur dalam batas tambak. Tetap pantau kondisi lapangan.",
     },
     Warning: {
       bg: "bg-amber-400",
@@ -57,6 +42,7 @@ function StatusBanner({ status, pondName }: { status: StatusLevel; pondName: str
       headline: "KONDISI BERBAHAYA",
       sub: "Parameter air melebihi batas aman. Tindakan segera diperlukan untuk melindungi udang.",
     },
+    Unknown: { bg: "bg-slate-500", icon: <AlertTriangle className="w-10 h-10 text-white opacity-90" />, headline: "DATA BELUM MENCUKUPI", sub: "Periksa ketersediaan, kesegaran pengukuran, dan batas tambak sebelum menyimpulkan kondisi air." },
   }[status];
 
   return (
@@ -89,6 +75,7 @@ function ParamCard({ label, value, unit, status, icon, normalDesc }: ParamCardPr
     Normal:  { ring: "ring-emerald-200", bg: "bg-emerald-50",  dot: "bg-emerald-500", pill: "bg-emerald-100 text-emerald-700", text: "Bagus" },
     Warning: { ring: "ring-amber-200",   bg: "bg-amber-50",    dot: "bg-amber-500",   pill: "bg-amber-100 text-amber-700",     text: "Periksa" },
     Danger:  { ring: "ring-red-200",     bg: "bg-red-50",      dot: "bg-red-500",     pill: "bg-red-100 text-red-700",         text: "Bahaya!" },
+    Unknown: { ring: "ring-gray-200", bg: "bg-gray-50", dot: "bg-gray-400", pill: "bg-gray-100 text-gray-600", text: "Periksa data" },
   }[status];
 
   return (
@@ -111,138 +98,33 @@ function ParamCard({ label, value, unit, status, icon, normalDesc }: ParamCardPr
   );
 }
 
-// ── Action Tips ────────────────────────────────────────────────────────────
-
-function buildActionTips(
-  ammoniaStatus: StatusLevel,
-  phStatus: StatusLevel,
-  tempStatus: StatusLevel,
-  signalStatus: StatusLevel,
-  overall: StatusLevel,
-): string[] {
-  if (overall === "Normal") {
-    return [
-      "Pertahankan jadwal pemberian pakan seperti biasa.",
-      "Pastikan aerator tetap menyala sepanjang malam.",
-      "Pantau air pagi dan sore untuk memastikan kondisi stabil.",
-      "Periksa jaring dan peralatan tambak secara rutin.",
-    ];
-  }
-
-  const tips: string[] = [];
-
-  if (ammoniaStatus === "Danger") {
-    tips.push("⚠ Kurangi pakan 30–40% sekarang juga untuk menurunkan amonia.");
-    tips.push("Lakukan penggantian air 15–20% dari volume tambak hari ini.");
-    tips.push("Nyalakan semua aerator tambahan yang tersedia.");
-  } else if (ammoniaStatus === "Warning") {
-    tips.push("Kurangi pakan 10–15% sebagai langkah pencegahan.");
-    tips.push("Pastikan aerator berjalan optimal siang dan malam.");
-  }
-
-  if (phStatus === "Warning" || phStatus === "Danger") {
-    tips.push("Periksa keasaman air secara manual dan tambahkan kapur jika perlu.");
-  }
-
-  if (tempStatus === "Warning" || tempStatus === "Danger") {
-    tips.push("Tambah sirkulasi air untuk membantu menurunkan suhu tambak.");
-  }
-
-  if (signalStatus === "Warning" || signalStatus === "Danger") {
-    tips.push("Periksa antena sensor IoT — sinyal lemah dapat menyebabkan data tidak akurat.");
-  }
-
-  if (tips.length === 0) {
-    tips.push("Pantau kondisi air lebih sering hari ini (setiap 3 jam).");
-    tips.push("Hubungi petugas jika ada perubahan mendadak pada warna atau bau air.");
-  }
-
-  return tips.slice(0, 5);
-}
-
-// ── 3-Day Forecast Strip ──────────────────────────────────────────────────
-
-function SimpleForecastStrip({ forecast }: { forecast: DayForecast[] }) {
-  const days = forecast.slice(0, 3);
-
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      {days.map((day, i) => {
-        const TrendIcon =
-          day.trend === "improving" ? TrendingDown :
-          day.trend === "worsening" ? TrendingUp   : Minus;
-        const statusCfg = {
-          Normal:  { bg: "bg-emerald-50 border-emerald-200", badge: "bg-emerald-100 text-emerald-700", label: "Aman" },
-          Warning: { bg: "bg-amber-50 border-amber-200",     badge: "bg-amber-100 text-amber-700",     label: "Waspada" },
-          Danger:  { bg: "bg-red-50 border-red-200",         badge: "bg-red-100 text-red-700",         label: "Bahaya" },
-        }[day.riskLevel];
-
-        const trendColor =
-          day.trend === "improving" ? "text-emerald-500" :
-          day.trend === "worsening" ? "text-red-500"     : "text-gray-400";
-
-        return (
-          <div
-            key={i}
-            className={`rounded-xl border p-4 ${statusCfg.bg} ${
-              i === 0 ? "ring-2 ring-teal-400/50 ring-offset-1" : ""
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <p className="text-xs font-bold text-gray-800">{day.day}</p>
-                <p className="text-[10px] text-gray-400">{day.date}</p>
-              </div>
-              <TrendIcon className={`w-4 h-4 shrink-0 ${trendColor}`} />
-            </div>
-            <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full ${statusCfg.badge}`}>
-              {statusCfg.label}
-            </span>
-            <p className="text-sm font-bold text-gray-800 mt-2 leading-none">
-              NH₃ {day.ammonia}
-              <span className="text-[10px] font-normal text-gray-400 ml-1">mg/L</span>
-            </p>
-            <p className="text-[10px] text-gray-400 mt-0.5 leading-relaxed line-clamp-2">{day.note}</p>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 // ── Main Component ─────────────────────────────────────────────────────────
 
-export default function SimpleDashboard({ onSwitchToDetail, userId }: SimpleDashboardProps) {
-  const managedPonds  = useManagedPonds();
-  const myPond        = managedPonds.find((pond) => pond.userId === userId && pond.monitoringEnabled);
-  const thresholdSettings = useThresholdSettings(myPond?.id);
-  const visiblePonds  = myPond ? [myPond] : [];
-  const latestByPond  = getLatestByPond(visiblePonds);
-  const latest        = myPond ? latestByPond[myPond.id] : undefined;
-  const forecastData  = myPond ? getForecastForPond(myPond.id, myPond)?.forecast ?? [] : [];
-
-  const ammoniaStatus  = latest ? simpleStatus(getAmmoniaStatus(latest.ammonia, thresholdSettings)) : "Normal";
-  const phStatus       = latest ? simpleStatus(getPhStatus(latest.ph, thresholdSettings)) : "Normal";
-  const tempStatus     = latest ? simpleStatus(getTemperatureStatus(latest.temperature, thresholdSettings)) : "Normal";
-  const signalStatus   = latest ? simpleStatus(getSignalStatus(latest.signalStrength, thresholdSettings)) : "Normal";
-  const overall        = deriveOverall([ammoniaStatus, phStatus, tempStatus, signalStatus]);
-  const ammoniaRule = getThresholdText("ammonia", thresholdSettings);
-  const phRule = getThresholdText("ph", thresholdSettings);
-  const temperatureRule = getThresholdText("temperature", thresholdSettings);
-  const signalRule = getThresholdText("signalStrength", thresholdSettings);
-
-  const actionTips = buildActionTips(ammoniaStatus, phStatus, tempStatus, signalStatus, overall);
-
-  if (!latest || !myPond) {
-    return (
-      <div className="flex items-center justify-center py-20 text-gray-400 text-sm">
-        Memuat data tambak…
-      </div>
-    );
-  }
+export default function SimpleDashboard({ onSwitchToDetail, data, pondId, sourceId, error }: SimpleDashboardProps) {
+  const myPond = data.ponds.find((pond) => pond.id === pondId && pond.monitoringEnabled);
+  if (!myPond) return <p className="py-20 text-center text-sm text-gray-400">Belum ada tambak aktif yang ditugaskan.</p>;
+  const statusFor = (metric: Metric): StatusLevel => {
+    const status = dashboardMetricStatus(data, pondId, sourceId, metric);
+    return !error && (status === "Normal" || status === "Danger") ? status : "Unknown";
+  };
+  const latest = Object.fromEntries(["ammonia", "ph", "temperature", "signalStrength"].map((key) => [key, latestMetricReading(data.readings, pondId, sourceId, key as Metric)?.values[key as Metric]]));
+  const ammoniaStatus = statusFor("ammonia"), phStatus = statusFor("ph"), tempStatus = statusFor("temperature"), signalStatus = statusFor("signalStrength");
+  const statuses = DASHBOARD_QUALITY_METRICS.map(statusFor);
+  const overall = statuses.includes("Danger") ? "Danger" : statuses.every((status) => status === "Normal") ? "Normal" : "Unknown";
+  const rule = (metric: Metric) => {
+    const range = metric === "ph" ? { min: myPond.phMin, max: myPond.phMax } :
+      metric === "temperature" ? { min: myPond.temperatureMin, max: myPond.temperatureMax } : myPond.qualityLimits?.[metric];
+    return { normal: range ? `${range.min}–${range.max} ${METRICS[metric].unit}` : "Belum dikonfigurasi" };
+  };
+  const ammoniaRule = rule("ammonia"), phRule = rule("ph"), temperatureRule = rule("temperature"), signalRule = rule("signalStrength");
+  const actionTips = data.alarms.filter((alarm) => alarm.active && alarm.pondId === pondId).map((alarm) => alarm.title);
+  if (!actionTips.length) actionTips.push("Belum ada alarm aktif. Periksa kelengkapan pengukuran dan batas tambak sebelum mengambil tindakan.");
+  const forecastData = data.aiRuns.filter((run) => run.pondId === pondId && (run.deviceId ?? "manual") === sourceId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error} Data yang tampil adalah snapshot terakhir.</p>}
 
       {/* Big Status Banner */}
       <StatusBanner status={overall} pondName={myPond.name} />
@@ -275,7 +157,7 @@ export default function SimpleDashboard({ onSwitchToDetail, userId }: SimpleDash
         />
         <ParamCard
           label="Sinyal Sensor"
-          value={String(latest.signalStrength)}
+          value={formatNumber(latest.signalStrength, 0)}
           unit="%"
           status={signalStatus}
           icon={<Wifi className="w-5 h-5 text-teal-500" />}
@@ -291,7 +173,7 @@ export default function SimpleDashboard({ onSwitchToDetail, userId }: SimpleDash
           </div>
           <div>
             <h3 className="text-sm font-bold text-gray-800">Yang Perlu Anda Lakukan</h3>
-            <p className="text-[11px] text-gray-400">Saran dari sistem AI berdasarkan kondisi saat ini</p>
+            <p className="text-[11px] text-gray-400">Peringatan berdasarkan pengukuran dan batas tambak</p>
           </div>
         </div>
         <ol className="space-y-2.5">
@@ -307,10 +189,16 @@ export default function SimpleDashboard({ onSwitchToDetail, userId }: SimpleDash
       </div>
 
       {/* 3-Day Forecast */}
-      {forecastData.length >= 3 && (
+      {forecastData.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="text-sm font-bold text-gray-800 mb-3">Prakiraan 3 Hari ke Depan</h3>
-          <SimpleForecastStrip forecast={forecastData} />
+          <h3 className="text-sm font-bold text-gray-800 mb-3">Prakiraan Kualitas Air</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {forecastData.map((run) => <div key={run.id} className="rounded-xl border p-4 bg-violet-50 border-violet-200">
+              <p className="text-xs font-bold text-gray-800">{METRICS[run.metric].label}</p>
+              <p className="text-[10px] text-gray-400 mt-1">{run.horizonMinutes} menit ke depan</p>
+              <p className="text-sm font-bold text-gray-800 mt-2">{formatNumber(run.predicted)} {METRICS[run.metric].unit}</p>
+            </div>)}
+          </div>
         </div>
       )}
 

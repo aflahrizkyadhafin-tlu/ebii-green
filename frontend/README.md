@@ -127,3 +127,41 @@ Tampilan dashboard kembali mengikuti susunan lama: pemilih tambak, kartu kualita
 - Lint, TypeScript, build macOS/Linux, 30 pemeriksaan perhitungan, 84 pemeriksaan API, 62 pemeriksaan UI, dan 10 pemeriksaan UI dengan data terukur lulus. Pengujian yang menulis data hanya memakai database lokal terisolasi.
 - Setelah pemasangan, 33 pemeriksaan UI HTTPS produksi lulus, termasuk login/logout Admin dan Petambak. Sidik isi tabel pengguna, state operasional, dan API key tetap identik sebelum/sesudah pembaruan; password hasil reset dipertahankan.
 - Cadangan source dan SQLite konsisten berada di `/home/ebii-releases/dashboard-simple-20261004.3VV6Yz`. Image aktif: `ebii-green-system-frontend:simple-20261004-3VV6Yz`; image sebelumnya: `ebii-green-system-frontend:before-simple-20261004`. Volume database tidak diganti atau dipulihkan mundur.
+
+## Pemulihan tampilan commit lama · 4 Oktober 2026
+
+Bagian rilis di atas adalah riwayat, bukan penunjuk versi aktif setelah pemulihan.
+Pemulihan menggunakan tata letak asli commit `2ec40cf`, bukan redesain dashboard
+sederhana sebelumnya. Perubahan operasional sebelum pemulihan dicadangkan dalam
+commit `d0f9314`.
+
+- Sidebar kembali ke sembilan menu Admin atau tujuh menu Petambak, tanpa kelompok
+  Lanjutan. Admin memakai dashboard detail asli; preferensi Petambak kembali
+  menggunakan `ebii_petambak_mode`, dengan detail sebagai bawaan.
+- Dashboard memakai kartu KPI, tombol pemilih tambak, delapan posisi kartu sensor,
+  susunan dua kolom, panel aerator/alarm/ringkasan, dan bagian tren dari versi lama.
+  Lima parameter kualitas air utama tetap suhu, pH, amonia, nitrat, dan nitrit;
+  slot alkalinitas, keasaman, dan sinyal hanya menampilkan nilai jika memang ada
+  pengukuran. Tampilan sederhana Petambak juga menggunakan komponen asli.
+- Hanya presentasinya dipulihkan. Login database, cookie sesi, hash password,
+  otorisasi API, volume SQLite, riwayat pengukuran, dan fungsi operasional
+  dipertahankan. Akun demo, fluktuasi sensor acak, prediksi enam hari simulasi,
+  klaim penghematan, serta sakelar kendali lokal tidak dikembalikan.
+- Nilai nol terukur tetap valid. Paket parsial tidak menghapus parameter lain;
+  paket lama masuk riwayat tanpa mengganti kartu terkini. Data kosong, data lama,
+  dan batas yang belum diatur tetap diberi status netral. Kehilangan koneksi tidak
+  ditampilkan sebagai kondisi air normal.
+- Kartu KPI menghubungkan menu operasional yang sesuai, termasuk registrasi
+  perangkat. Alarm dan keamanan akun tetap dapat dibuka dari topbar. Route modul
+  tambahan tidak dihapus, walaupun tidak lagi memenuhi sidebar utama.
+- Landing page dan login mempertahankan desain commit lama, dengan pengecualian
+  label data demo yang jujur pada halaman publik dan penghapusan kredensial demo
+  pada login. Tidak ada perubahan password atau migrasi database dalam pemulihan.
+
+Cadangan sebelum pemulihan: `/home/ebii-releases/legacy-dashboard-20261004.zgVFtP`,
+termasuk archive source, backup SQLite konsisten, dan sidik isi tabel pengguna,
+state operasional, serta API key. Image rollback:
+`ebii-green-system-frontend:before-legacy-20261004-GHy5AO`.
+Rilis pemulihan menggunakan image `ebii-green-system-frontend:legacy-20261004-zgVFtP`.
+Git menyimpan perubahan sebagai commit baru; riwayat lama tidak ditulis ulang dan
+tidak dilakukan push tanpa permintaan.

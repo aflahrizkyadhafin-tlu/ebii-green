@@ -88,7 +88,7 @@ export default function Topbar({
             Menu
           </summary>
           <nav className="fixed inset-x-4 top-16 z-50 max-h-[75vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-64">
-            {NAV_ITEMS.filter((item) => item.roles.includes(role) && item.group !== "advanced").map(
+            {NAV_ITEMS.filter((item) => item.roles.includes(role)).map(
               (item) => (
                 <Link
                   key={item.href}
@@ -105,14 +105,6 @@ export default function Topbar({
                 </Link>
               ),
             )}
-            <details className="mt-2 border-t border-slate-100 pt-2">
-              <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold text-slate-500">Lanjutan</summary>
-              {NAV_ITEMS.filter((item) => item.roles.includes(role) && item.group === "advanced").map((item) => (
-                <Link key={item.href} href={item.href} onClick={(event) => event.currentTarget.closest("header")?.querySelector("details[open]")?.removeAttribute("open")} className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-700 hover:bg-teal-50">
-                  {item.icon}{item.label}
-                </Link>
-              ))}
-            </details>
           </nav>
         </details>
         {logoutError && (
@@ -136,7 +128,7 @@ export default function Topbar({
               </>
             ) : (
               <>
-                <LayoutDashboard className="w-3 h-3" /> <span className="hidden sm:inline">Tampilan</span> Ringkas
+              <LayoutDashboard className="w-3 h-3" /> <span className="hidden sm:inline">Tampilan</span> Sederhana
               </>
             )}
           </button>

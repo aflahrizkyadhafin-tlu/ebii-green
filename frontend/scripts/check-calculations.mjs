@@ -12,7 +12,7 @@ const { outputText } = ts.transpileModule(source, {
     target: ts.ScriptTarget.ES2022,
   },
 });
-const { energySummary, cycleSummary, deviceHealth, latestMetricReading, DASHBOARD_QUALITY_METRICS } = await import(
+const { energySummary, cycleSummary, deviceHealth, latestMetricReading, dashboardMetricStatus, DASHBOARD_QUALITY_METRICS } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 );
 let checks = 0;
@@ -186,4 +186,19 @@ equal(latestMetricReading([sample(3, { ph: NaN }), { ...sample(4, { ph: 7 }), ti
 equal(samples[0].values.ph, 7.8, "Dashboard selection does not mutate history");
 equal(DASHBOARD_QUALITY_METRICS.join(","), "temperature,ph,ammonia,nitrate,nitrite",
   "Dashboard contains the five agreed water parameters");
+const view = {
+  now: new Date(epoch + 5 * 60000).toISOString(),
+  ponds: [{ id: "pond-a", phMin: 6.8, phMax: 8.2, temperatureMin: 26, temperatureMax: 32 }],
+  devices: [{ ...device, id: "water-a", pondId: "pond-a", kind: "water",
+    lastMeasuredAt: new Date(epoch + 5 * 60000).toISOString(),
+    lastReceivedAt: new Date(epoch + 5 * 60000).toISOString() }],
+  readings: samples,
+};
+equal(dashboardMetricStatus(view, "pond-a", "water-a", "ph"), "Normal", "Legacy cards use configured bounds and latest measured parameter");
+equal(dashboardMetricStatus(view, "pond-a", "water-a", "ammonia"), "Belum ada data", "Missing measurements never appear healthy");
+equal(dashboardMetricStatus(view, "pond-a", "water-a", "ph", epoch + 8 * 60000), "Data lama", "Stale parameter remains stale even when another parameter has a newer packet");
+equal(dashboardMetricStatus(view, "pond-a", "manual", "ph", epoch + 9 * 60000), "Danger", "Manual measurement is evaluated separately");
+equal(dashboardMetricStatus({ ...view, readings: [sample(5, { ammonia: 0 })] }, "pond-a", "water-a", "ammonia"), "Belum ada batas", "A measured zero without configured chemical bounds is not a fabricated normal status");
+equal(dashboardMetricStatus({ ...view, devices: [{ ...view.devices[0], enabled: false }] }, "pond-a", "water-a", "temperature"), "Data lama", "Disabled source cannot supply current healthy readings");
+equal(dashboardMetricStatus(view, "missing-pond", "water-a", "ph"), "Belum ada data", "Missing assigned pond stays unavailable");
 console.log(`PASS ${checks} calculation assertions: energy, biomass, costs, and source-isolated dashboard readings.`);

@@ -53,8 +53,8 @@ function DashboardShell({
           role={role}
           userName={userName}
           pageTitle={pageTitle}
-          petambakMode={mode}
-          onModeToggle={toggle}
+          petambakMode={role === "petambak" ? mode : undefined}
+          onModeToggle={role === "petambak" ? toggle : undefined}
         />
         <main className="flex-1 overflow-auto p-4 sm:p-6">
           {children}

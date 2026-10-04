@@ -41,34 +41,55 @@ try {
     .getByRole("button", { name: "Masuk Dashboard", exact: true })
     .click();
   await page.waitForURL("**/dashboard");
-  await page
-    .getByRole("heading", {
-      name: "Dashboard Tambak",
-      exact: true,
-    })
-    .waitFor();
-  check(true, "Login form works through normal browser interaction");
-  await page.getByRole("heading", { name: "Kualitas Air Tambak", exact: true }).waitFor();
+  await page.getByTestId("legacy-dashboard").waitFor();
+  check(true, "Database-backed login opens the restored legacy dashboard");
   const sidebar = page.getByRole("navigation", { name: "Navigasi dashboard", exact: true });
-  check(await sidebar.locator('a:visible').count() === 9, "Admin sees only the nine legacy navigation items initially");
-  check(!(await sidebar.getByRole("link", { name: "Perangkat & IoT", exact: true }).isVisible()),
-    "Additional tools are collapsed by default");
-  await sidebar.locator("summary").click();
-  check(await sidebar.getByRole("link", { name: "Perangkat & IoT", exact: true }).isVisible(),
-    "Advanced tools remain reachable without removing features");
-  await sidebar.locator("summary").click();
-  check(await page.getByText("Belum ada data", { exact: true }).count() === 5,
-    "Empty pond does not display simulated measurements or a healthy water status");
-  check(!(await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).count()),
-    "Simple view is the default for admin");
-  await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
-  await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).waitFor();
-  check(true, "Detailed trends are available on request");
-  await page.reload();
-  await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).waitFor();
-  check(true, "Dashboard view choice persists across reload");
-  await page.getByRole("button", { name: "Tampilan Ringkas", exact: true }).click();
-  check(await sidebar.locator('a:visible').count() === 9, "Returning to simple view keeps legacy navigation compact");
+  check(await sidebar.locator("a:visible").count() === 9, "Admin navigation contains exactly the nine committed legacy items");
+  check(await sidebar.locator("summary").count() === 0, "New advanced navigation group is removed");
+  for (const label of ["Tambak Aktif", "Total Sensor", "Rata-rata pH", "Status Alert"]) {
+    check(await page.getByText(label, { exact: true }).isVisible(), `Original KPI card is restored: ${label}`);
+  }
+  const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
+  check(await quality.getByText("Belum ada data", { exact: true }).count() === 8, "Missing measurements stay unavailable in the original eight-card layout");
+  check(await page.getByRole("heading", { name: "Analisis Tren Sensor", exact: true }).isVisible(), "Committed detailed view is the default");
+  check(await page.getByRole("button", { name: "Tampilan Detail", exact: true }).count() === 0, "Admin does not receive the new view toggle");
+  check(await page.getByRole("switch").count() === 0, "Legacy aerator appearance does not introduce false hardware controls");
+  await page.getByRole("button", { name: "Ringkas navigasi", exact: true }).click();
+  check(await page.getByRole("button", { name: "Perluas navigasi", exact: true }).isVisible(), "Original collapsible sidebar works");
+  await page.getByRole("button", { name: "Perluas navigasi", exact: true }).click();
+  await page.getByRole("heading", { name: "Ringkasan Semua Tambak", exact: true }).waitFor();
+  const snapshot = await (await page.request.get(base + "/api/operations")).json();
+  const measuredPond = snapshot.ponds.find((pond) => pond.id === "pond-002");
+  assert(measuredPond, "Isolated seed pond is required for measured-data UI checks.");
+  const measured = await page.request.post(base + "/api/operations", { data: {
+    action: "reading.manual", pondId: measuredPond.id, timestamp: new Date().toISOString(),
+    values: { temperature: 28.4, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08 },
+    note: "Pengukuran uji UI pada database lokal terisolasi.",
+  } });
+  check(measured.ok(), "Measured-data fixture is written only to the isolated test database");
+  await page.getByRole("button", { name: "Live", exact: true }).click();
+  await page.getByRole("button", { name: measuredPond.name, exact: true }).click();
+  for (const value of ["28,4", "7,4", "0,12", "15,00", "0,08"])
+    await quality.getByText(value, { exact: true }).waitFor();
+  check(true, "All five real water parameters reach the restored cards without demo fallback");
+  const partial = await page.request.post(base + "/api/operations", { data: {
+    action: "reading.manual", pondId: measuredPond.id, timestamp: new Date().toISOString(),
+    values: { ammonia: 0 }, note: "Nilai nol terukur; paket parsial uji UI.",
+  } });
+  check(partial.ok(), "Partial measured packet is accepted");
+  await page.getByRole("button", { name: "Live", exact: true }).click();
+  await quality.getByText("0,00", { exact: true }).waitFor();
+  check(await quality.getByText("7,4", { exact: true }).isVisible(), "New partial packet preserves the latest pH and a real zero stays valid");
+  const late = await page.request.post(base + "/api/operations", { data: {
+    action: "reading.manual", pondId: measuredPond.id, timestamp: new Date(Date.now() - 3600000).toISOString(),
+    values: { ph: 5.5 }, note: "Paket historis uji; tidak boleh menggantikan pH terbaru.",
+  } });
+  check(late.ok(), "Delayed measurement is retained in local test history");
+  await page.getByRole("button", { name: "Live", exact: true }).click();
+  check(await quality.getByText("7,4", { exact: true }).isVisible(), "Delayed packet does not overwrite the latest card");
+  await page.screenshot({ path: output + "/overview-measured.png", fullPage: true });
+  await page.getByRole("button", { name: snapshot.ponds.find((pond) => pond.id === "pond-001").name, exact: true }).click();
+  check(await quality.getByText("Belum ada data", { exact: true }).count() === 8, "Switching ponds never carries measurements into a different pond");
   await page.screenshot({
     path: output + "/overview-desktop.png",
     fullPage: true,
@@ -179,11 +200,11 @@ try {
     `No browser runtime/console errors: ${errors.join("; ")}`,
   );
   await page.goto(base + "/dashboard");
-  await page.getByRole("heading", { name: "Kualitas Air Tambak", exact: true }).waitFor();
+  await page.getByTestId("legacy-dashboard").waitFor();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width > 1000 ? 1000 : 844 });
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-      `Simple dashboard fits width ${width}`);
+      `Legacy dashboard fits width ${width}`);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: `${output}/overview-${width}.png`, fullPage: true });
   }
@@ -195,10 +216,9 @@ try {
   check(menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= 390,
     "Open mobile menu is fully inside the viewport, including its left edge");
   check(await mobileNav.locator('a:visible').count() === 9, "Mobile menu also starts with only legacy items");
-  await mobileNav.locator("summary").click();
-  await mobileNav.getByRole("link", { name: "Perangkat & IoT", exact: true }).click();
-  await page.getByRole("heading", { name: "Perangkat & Integrasi IoT", exact: true }).waitFor();
-  check(!(await mobileNav.isVisible()), "Mobile menu closes after opening an advanced tool");
+  await mobileNav.getByRole("link", { name: "Monitoring Sensor", exact: true }).click();
+  await page.getByRole("heading", { name: "Monitoring Sensor & Riwayat", exact: true }).waitFor();
+  check(!(await mobileNav.isVisible()), "Mobile menu closes after opening a legacy page");
 
   const farmer = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Asia/Jakarta" });
   const farmerPage = await farmer.newPage();
@@ -207,8 +227,16 @@ try {
   await farmerPage.getByRole("textbox", { name: "Nomor HP", exact: true }).fill("081234560002");
   await farmerPage.getByRole("textbox", { name: "Password Tampilkan password", exact: true }).fill("Budi123!");
   await farmerPage.getByRole("button", { name: "Masuk Dashboard", exact: true }).click();
-  await farmerPage.getByRole("heading", { name: "Kualitas Air Tambak", exact: true }).waitFor();
-  check(await farmerPage.getByRole("button", { name: "Detail", exact: true }).isVisible(), "Petambak defaults to the simple dashboard");
+  await farmerPage.getByTestId("legacy-dashboard").waitFor();
+  check(await farmerPage.getByRole("button", { name: "Sederhana", exact: true }).isVisible(), "Petambak defaults to the committed detailed view");
+  await farmerPage.getByRole("button", { name: "Sederhana", exact: true }).click();
+  await farmerPage.getByRole("heading", { name: "DATA BELUM MENCUKUPI", exact: true }).waitFor();
+  check(true, "Legacy simple view does not mark unmeasured water as safe");
+  await farmerPage.reload();
+  await farmerPage.getByRole("heading", { name: "DATA BELUM MENCUKUPI", exact: true }).waitFor();
+  check(true, "Petambak legacy mode preference persists on reload");
+  await farmerPage.getByRole("button", { name: "Beralih ke Tampilan Detail", exact: true }).click();
+  await farmerPage.getByTestId("legacy-dashboard").waitFor();
   await farmerPage.locator("header > div").last().locator("details > summary").filter({ hasText: "Menu" }).click();
   const farmerMenuBounds = await farmerPage.locator("header nav").boundingBox();
   check(farmerMenuBounds.x >= 0 && farmerMenuBounds.x + farmerMenuBounds.width <= 390,
@@ -217,7 +245,7 @@ try {
   await farmerPage.screenshot({ path: `${output}/petambak-mobile.png`, fullPage: true });
   check(errors.length === 0, `No browser runtime errors after dashboard interactions: ${errors.join("; ")}`);
   console.log(
-    `PASS ${checks} UI assertions: admin/petambak login, compact navigation, dashboard views, 13 pages, exports, and responsive layouts.`,
+    `PASS ${checks} UI assertions: admin/petambak login, legacy navigation, committed dashboard layout, database-backed views, 13 pages, exports, and responsive layouts.`,
   );
 } finally {
   await browser.close();
