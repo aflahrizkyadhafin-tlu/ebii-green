@@ -75,6 +75,22 @@ try {
   await page.getByRole("heading", { name: "MQTT, HTTP & Brush", exact: true }).waitFor();
   check(await page.getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability");
   check(await page.getByText("MQTT TLS: 202.141.15.3:8883 (langsung ke server, bukan proxy web).", { exact: false }).isVisible(), "MQTT guide uses the actual server IP instead of the web proxy");
+  let startRequest, releaseRequest;
+  const started = new Promise((resolve) => { startRequest = resolve; });
+  const held = new Promise((resolve) => { releaseRequest = resolve; });
+  await page.route("**/api/operations", async (route) => {
+    if (route.request().method() === "GET") { startRequest(); await held; }
+    // The held request is deliberately cancelled by logout before continuation.
+    await route.continue().catch(() => {});
+  });
+  await page.getByRole("button", { name: "Perbarui", exact: true }).click();
+  await started;
+  const cancelled = page.waitForEvent("requestfailed", { predicate: (request) => request.url().endsWith("/api/operations"), timeout: 10000 });
+  await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  check((await cancelled).failure()?.errorText === "net::ERR_ABORTED", "Logout aborts an in-flight snapshot request before removing the session");
+  releaseRequest();
+  await page.waitForURL(base + "/");
+  check((await page.request.get(base + "/api/operations")).status() === 401, "Logout revokes authorization while background updates remain stopped");
   check(errors.length === 0, "No browser runtime or console errors: " + errors.join("; "));
   console.log("PASS " + checks + " IoT UI assertions: live six-field updates, firmware-confirmed brush controls, HTTP command fallback, responsive layouts and provisioning.");
 } finally { await browser.close(); }

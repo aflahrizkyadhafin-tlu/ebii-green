@@ -119,6 +119,8 @@ MQTT memakai Mochi MQTT, bukan parser buatan. Binary produksi CGO_ENABLED=0.
 
 ```sh
 cd /home/ebii-green-system/backend
+mkdir -p /home/ebii-tools/go-tmp
+export GOCACHE=/home/ebii-tools/go-cache GOMODCACHE=/home/ebii-tools/go-modules GOTMPDIR=/home/ebii-tools/go-tmp
 /home/ebii-tools/go1.27.1/go/bin/go test ./...
 /home/ebii-tools/go1.27.1/go/bin/go vet ./...
 CGO_ENABLED=0 /home/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
@@ -145,9 +147,13 @@ virtual tidak membuktikan sensor/brush fisik sudah terpasang atau bekerja.
 
 Verifikasi sebelum rilis: lint/TypeScript dan build Linux frontend lulus;
 47 pemeriksaan perhitungan, 90 API, 84 UI lama, 157 rilis baca-saja,
-48 integrasi MQTT TLS/HTTP/SQLite/brush, dan 18 UI realtime/brush lulus pada
+48 integrasi MQTT TLS/HTTP/SQLite/brush, dan 20 UI realtime/brush lulus pada
 database QA. Unit Go juga lulus dengan race detector pada lingkungan lokal;
 go vet dan govulncheck pada build server tidak menemukan masalah yang dilaporkan.
+Logout menghentikan SSE, polling, dan permintaan snapshot yang masih berjalan
+sebelum sesi dihapus; pemantauan dilanjutkan bila logout gagal. Pemeriksaan rilis
+HTTPS mencakup 159 pemeriksaan baca-saja. Cache dan berkas sementara build Go
+diletakkan di partisi /home karena ruang kosong partisi utama server terbatas.
 
 Cadangan sebelum pembaruan: `/home/ebii-releases/go-services-20261005.5ziI76`.
 Volume produksi `ebii-green-system_ebii_data` dipertahankan. Backup database

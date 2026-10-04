@@ -32,6 +32,17 @@ func TestIntegration(t *testing.T) {
 		}
 	}
 	checks := 0
+	lookup := func(rows any, id string) map[string]any {
+		t.Helper()
+		for _, row := range rows.([]any) {
+			record := row.(map[string]any)
+			if record["id"] == id {
+				return record
+			}
+		}
+		t.Fatalf("expected virtual QA record %s is missing", id)
+		return nil
+	}
 	call := func(client *http.Client, method, path, key string, input any, want int) map[string]any {
 		t.Helper()
 		encoded, _ := json.Marshal(input)
@@ -183,7 +194,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal("brush report application ACK missing")
 	}
 	brush := call(farmer, "GET", "/api/brush", "", nil, 200)
-	if brush["devices"].([]any)[0].(map[string]any)["state"] != "ON" || brush["commands"].([]any)[0].(map[string]any)["status"] != "confirmed" {
+	if lookup(brush["devices"], id)["state"] != "ON" || lookup(brush["commands"], first.ID)["status"] != "confirmed" {
 		t.Fatal("reported brush status does not match device ACK")
 	}
 	checks++
@@ -246,7 +257,7 @@ func TestIntegration(t *testing.T) {
 	t.Log("Checking command expiry on isolated virtual brush; waiting 31 seconds.")
 	time.Sleep(31 * time.Second)
 	after := call(farmer, "GET", "/api/brush", "", nil, 200)
-	if after["commands"].([]any)[0].(map[string]any)["status"] != "expired" {
+	if lookup(after["commands"], expired["id"].(string))["status"] != "expired" {
 		t.Fatal("unacknowledged command did not expire")
 	}
 	checks++

@@ -14,6 +14,8 @@ const Context = createContext<{
   error: string;
   loading: boolean;
   realtime: boolean;
+  updatesActive: boolean;
+  setUpdatesActive: (active: boolean) => void;
   refresh: () => Promise<void>;
   execute: (input: Record<string, unknown>) => Promise<Result>;
 } | null>(null);
@@ -25,14 +27,21 @@ export function OperationsProvider({
   const [data, setData] = useState<Snapshot | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
-    [realtime, setRealtime] = useState(false);
+    [realtime, setRealtime] = useState(false),
+    [updatesActive, updateActive] = useState(true);
+  const background = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
+  const setUpdatesActive = useCallback((active: boolean) => {
+    if (!active) { background.current?.abort(); ++requestSequence.current; }
+    updateActive(active);
+  }, []);
   const refresh = useCallback(async () => {
+    if (background.current?.signal.aborted) return;
     const sequence = ++requestSequence.current;
     try {
       const response = await fetch("/api/operations", {
         cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.any([AbortSignal.timeout(15000), ...(background.current ? [background.current.signal] : [])]),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal memuat data.");
@@ -44,25 +53,32 @@ export function OperationsProvider({
     }
   }, []);
   useEffect(() => {
+    if (!updatesActive) return;
+    const controller = new AbortController();
+    background.current = controller;
     const task = setTimeout(() => void refresh(), 0);
     const interval = setInterval(() => void refresh(), 15000);
     return () => {
+      controller.abort();
       clearTimeout(task);
       clearInterval(interval);
     };
-  }, [refresh]);
+  }, [refresh, updatesActive]);
   useEffect(() => {
-    if (!data?.channels.iot) return;
+    if (!updatesActive || !data?.channels.iot) return;
     const events = new EventSource("/api/iot/events");
+    const signal = background.current?.signal;
     let debounce: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { events.close(); clearTimeout(debounce); setRealtime(false); };
+    signal?.addEventListener("abort", stop, { once: true });
     events.onopen = () => setRealtime(true);
     events.onerror = () => setRealtime(false);
     events.addEventListener("update", () => {
       clearTimeout(debounce);
       debounce = setTimeout(() => { void refresh(); window.dispatchEvent(new Event("ebii-brush-update")); }, 250);
     });
-    return () => { events.close(); clearTimeout(debounce); setRealtime(false); };
-  }, [data?.channels.iot, refresh]);
+    return () => { signal?.removeEventListener("abort", stop); stop(); };
+  }, [data?.channels.iot, refresh, updatesActive]);
   const execute = useCallback(
     async (input: Record<string, unknown>): Promise<Result> => {
       const response = await fetch("/api/operations", {
@@ -80,7 +96,7 @@ export function OperationsProvider({
     [],
   );
   return (
-    <Context.Provider value={{ data, error, loading, realtime, refresh, execute }}>
+    <Context.Provider value={{ data, error, loading, realtime, updatesActive, setUpdatesActive, refresh, execute }}>
       {children}
     </Context.Provider>
   );

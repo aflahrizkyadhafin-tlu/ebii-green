@@ -7,14 +7,14 @@ import type { BrushCommand } from "@/lib/server/brush";
 type Report = { devices: { id: string; state: string; measuredAt?: string }[]; commands: BrushCommand[] };
 const labels: Record<string, string> = { queued: "Dalam antrean", published: "Menunggu konfirmasi perangkat", confirmed: "Dikonfirmasi perangkat", failed: "Gagal di perangkat", expired: "Kedaluwarsa tanpa konfirmasi", superseded: "Digantikan perintah OFF" };
 export default function BrushControls({ pondId }: { pondId: string }) {
-  const { data } = useOperations();
+  const { data, updatesActive } = useOperations();
   const devices = data?.devices.filter((device) => device.pondId === pondId && device.brushEnabled) ?? [];
   const signature = devices.map((device) => device.id).join(",");
   const [selected, setSelected] = useState(""), [report, setReport] = useState<Report | null>(null),
     [duration, setDuration] = useState(10), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const device = devices.find((entry) => entry.id === selected) ?? devices[0];
   useEffect(() => {
-    if (!signature) return;
+    if (!updatesActive || !signature) return;
     const abort = new AbortController();
     async function update() {
       try {
@@ -29,7 +29,7 @@ export default function BrushControls({ pondId }: { pondId: string }) {
     const listener = () => void update();
     window.addEventListener("ebii-brush-update", listener);
     return () => { abort.abort(); clearInterval(timer); window.removeEventListener("ebii-brush-update", listener); };
-  }, [signature]);
+  }, [signature, updatesActive]);
   const status = error ? "UNKNOWN" : report?.devices.find((entry) => entry.id === device?.id)?.state ?? "UNKNOWN";
   const latest = report?.commands.find((entry) => entry.deviceId === device?.id);
   const pending = latest && ["queued", "published"].includes(latest.status);

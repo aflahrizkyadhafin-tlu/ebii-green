@@ -34,15 +34,17 @@ export default function Topbar({
   onModeToggle,
 }: TopbarProps) {
   const router = useRouter();
-  const { data, error, realtime } = useOperations();
+  const { data, error, realtime, setUpdatesActive } = useOperations();
   const [logoutError, setLogoutError] = useState("");
 
   const handleLogout = async () => {
+    setUpdatesActive(false);
     try {
       await clearAuthenticatedSession();
       router.push("/");
       router.refresh();
     } catch {
+      setUpdatesActive(true);
       setLogoutError("Gagal keluar. Coba lagi.");
     }
   };
