@@ -80,7 +80,11 @@ try {
       await page.setViewportSize({ width, height: 844 });
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), role + " dashboard fits width " + width);
     }
-    await page.screenshot({ path: output + "/" + role + "-mobile.png", fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    check(await page.getByTestId("legacy-dashboard").count() === 1, "Phone view contains only one dashboard");
+    check(await page.locator("header").count() === 1, "Phone view contains only one topbar");
+    check(await page.getByRole("button", { name: "Keluar", exact: true }).isVisible(), "Phone logout has an accessible label");
+    await page.screenshot({ path: output + "/" + role + "-mobile.png", fullPage: false, animations: "disabled" });
     await page.locator("header details > summary").click();
     const mobile = page.locator("header nav");
     check(await mobile.locator("a:visible").count() === (role === "admin" ? 9 : 7), "Mobile navigation matches the legacy role");
@@ -91,7 +95,7 @@ try {
       check((await page.goto(base + "/dashboard/" + route)).status() === 200, role + " route remains available: " + route);
       check(await page.locator("main").getByRole("alert").count() === 0, "No application error on " + route);
     }
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await page.waitForURL(base + "/");
     check((await context.request.get(base + "/api/operations")).status() === 401, "Logout terminates the server session");

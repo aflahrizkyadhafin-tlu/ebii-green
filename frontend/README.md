@@ -162,6 +162,9 @@ Cadangan sebelum pemulihan: `/home/ebii-releases/legacy-dashboard-20261004.zgVFt
 termasuk archive source, backup SQLite konsisten, dan sidik isi tabel pengguna,
 state operasional, serta API key. Image rollback:
 `ebii-green-system-frontend:before-legacy-20261004-GHy5AO`.
-Rilis pemulihan menggunakan image `ebii-green-system-frontend:legacy-20261004-zgVFtP`.
+Image awal pemulihan: `ebii-green-system-frontend:legacy-20261004-zgVFtP`.
+Rilis dengan label aksesibilitas tombol keluar pada ponsel menggunakan image
+`ebii-green-system-frontend:legacy-20261004-zgVFtP-mobile`. Pemeriksaan rilis
+menggunakan viewport ponsel 390 piksel dan memastikan dashboard tidak terduplikasi.
 Git menyimpan perubahan sebagai commit baru; riwayat lama tidak ditulis ulang dan
 tidak dilakukan push tanpa permintaan.

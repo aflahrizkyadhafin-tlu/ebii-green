@@ -177,6 +177,7 @@ export default function Topbar({
 
         {/* Logout */}
         <button
+          aria-label="Keluar"
           onClick={handleLogout}
           className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-all border border-transparent hover:border-red-100"
         >
