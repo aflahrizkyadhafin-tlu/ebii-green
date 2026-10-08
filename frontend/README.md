@@ -27,7 +27,7 @@ Panduan koneksi alat kini tersedia pada **Lanjutan → Perangkat & IoT**, dalam 
 
 Pengujian penulisan dilakukan pada database lokal terisolasi; pengujian rilis produksi hanya membaca data operasional. Build produksi normal membutuhkan akses Google Fonts dan harus dijalankan pada Linux untuk image server. Bagian rilis bertanggal sebelumnya di bawah merupakan riwayat, bukan penunjuk versi aktif.
 
-Verifikasi lokal pembaruan ini: lint, TypeScript, build webpack normal, 47 pemeriksaan perhitungan, 829 pemeriksaan komponen/preferensi, 90 pemeriksaan API, 83 interaksi UI, dan 196 pemeriksaan rilis baca-saja lulus. Browser memeriksa viewport 320/390/768/1440 piksel, persistensi tema/bahasa, panduan HTTP/MQTT/brush, serta cakupan akun. Tangkapan layar light/dark desktop dan ponsel diperiksa secara visual. Tidak memakai mock Google Fonts pada build rilis.
+Verifikasi lokal pembaruan ini: lint, TypeScript, build webpack normal, 47 pemeriksaan perhitungan, 829 pemeriksaan komponen/preferensi, 90 pemeriksaan API, 83 interaksi UI, dan 199 pemeriksaan rilis baca-saja lulus. Browser memeriksa viewport 320/390/768/1440 piksel, persistensi tema/bahasa, panduan HTTP/MQTT/brush, serta cakupan akun. Indikator scroll landing page tidak bertumpuk dengan kartu sensor pada layar pendek. Tangkapan layar light/dark desktop dan ponsel diperiksa secara visual. Tidak memakai mock Google Fonts pada build rilis.
 
 Node.js **22.13+** diperlukan (node:sqlite). Tidak perlu broker/database tambahan untuk pilot ini. Dependensi dipin melalui lockfile. Next.js diperbarui ke 16.3.8; SheetJS 0.20.3 diambil dari [CDN resmi maintainer](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/), karena paket registry lama tidak menerima pembaruan tersebut.
 

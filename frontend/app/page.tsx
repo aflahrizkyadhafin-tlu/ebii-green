@@ -170,7 +170,7 @@ export default function LandingPage() {
       <Navbar />
 
       {/* ══ HERO ══ */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden pt-20">
+      <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden pt-20 pb-24">
         {/* Mesh gradient background */}
         <div className="absolute inset-0 bg-gradient-to-b from-background via-teal-50 to-background dark:via-teal-950/40" />
 
@@ -251,7 +251,7 @@ export default function LandingPage() {
         </div>
 
         {/* Scroll cue */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-gray-600">
+        <div data-testid="landing-scroll-cue" className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-gray-600">
           <span className="text-[11px] uppercase tracking-widest"><Text>Scroll</Text></span>
           <ChevronDown className="w-4 h-4 animate-bounce" />
         </div>

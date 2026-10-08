@@ -44,6 +44,9 @@ try {
   for (const width of [320, 390, 768]) {
     await publicPage.setViewportSize({ width, height: 844 });
     check(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Landing fits viewport " + width);
+    const sensors = await publicPage.getByTestId("landing-sensors").boundingBox();
+    const cue = await publicPage.getByTestId("landing-scroll-cue").boundingBox();
+    check(sensors.y + sensors.height <= cue.y, "Landing scroll cue does not overlap sensor cards at " + width);
   }
   await publicPage.screenshot({ path: output + "/landing-mobile-dark-en.png", fullPage: false, animations: "disabled" });
   await publicPage.setViewportSize({ width: 1440, height: 1000 });
