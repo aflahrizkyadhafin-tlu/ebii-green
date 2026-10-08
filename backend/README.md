@@ -14,6 +14,13 @@ Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan d
 payload, HTTPS, MQTT TLS/CA, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
+Panduan teknisi data logger dengan interval **30 detik**, payload lengkap,
+pengaturan MQTT/HTTPS, timestamp, ACK/retry, buffer offline, dan kapasitas riwayat:
+[PANDUAN-DATA-LOGGER-IOT.md](PANDUAN-DATA-LOGGER-IOT.md). Interval sampling/upload
+diatur logger; backend yang ada menerima interval tersebut tanpa perubahan API.
+Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
+30 detik dengan database QA, bukan database produksi.
+
 ## Service dan alamat
 
 - MQTT TLS: `202.141.15.3:8883`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`.
