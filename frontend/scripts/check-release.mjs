@@ -52,6 +52,7 @@ try {
   await publicPage.setViewportSize({ width: 1440, height: 1000 });
   await publicPage.getByRole("button", { name: "Light mode", exact: true }).click();
   await publicPage.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
+  await logo(publicPage.locator("nav"), "Light");
   await publicPage.screenshot({ path: output + "/landing.png", fullPage: false, animations: "disabled" });
   check((await publicPage.goto(base + "/guest")).status() === 200, "Guest demonstration remains separate");
   await logo(publicPage.locator("nav"), "Light");
