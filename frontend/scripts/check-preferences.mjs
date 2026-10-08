@@ -115,7 +115,11 @@ for (const language of ["id", "en"]) {
   check(html.includes("https://ebii.sivia.id/api/iot/telemetry"), "Guide uses realtime Go HTTP endpoint");
   check(html.includes("acknowledgement&quot;:false") && html.includes("acknowledgement&quot;:true"), "HTTP brush examples explicitly distinguish state and command ACK");
   check(html.includes("API_KEY_PERANGKAT") && !html.includes("Admin123"), "Guide has placeholders, not account secrets");
-  check(html.includes("/api/iot/certificate") && html.includes("8883"), "Guide includes TLS CA and MQTT endpoint");
+  check(html.includes("wss://ebii.sivia.id/mqtt") && html.includes("443 (WSS)"), "Guide uses domain-only secure MQTT WebSocket endpoint");
+  check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(html), "Guide never exposes a numeric IP");
+  check(html.includes("Times New Roman") && html.includes("font-[inherit]"), "Guide and code examples use the requested document font");
+  check(html.includes("deviceId&quot;: &quot;device-example-123"), "Sensor payload keeps explicit deviceId");
+  check(html.includes("30000") && html.includes("30"), "Guide states a thirty-second sending interval");
 }
 const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "settings", "account"];
 for (const role of ["admin", "petambak"]) {

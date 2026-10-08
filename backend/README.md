@@ -23,9 +23,13 @@ Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 
 ## Service dan alamat
 
-- MQTT TLS: `202.141.15.3:8883`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`.
-  Domain web mengarah ke proxy di IP berbeda, sehingga MQTT memakai IP server
-  langsung; DNS/proxy web tidak diubah.
+- MQTT publik: `wss://ebii.sivia.id/mqtt`, port 443, path `/mqtt`, subprotocol
+  `mqtt`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`. Client harus mendukung WSS.
+  Logger tanpa WSS dapat memakai HTTPS. Seluruh alamat panduan memakai domain.
+- Listener WebSocket internal: `iot:8081`, diaktifkan oleh `EBII_MQTT_WS_ADDR`.
+  Next.js me-rewrite `/mqtt` ke `EBII_MQTT_WS_URL` (default `http://iot:8081`).
+  Port 8081 tidak dipublikasikan; TLS publik ditangani proxy web pada port 443.
+  Listener MQTT TLS 8883 lama tetap tersedia untuk kompatibilitas instalasi lama.
 - HTTP perangkat: `POST https://ebii.sivia.id/api/iot/telemetry`.
 - API HTTP Go internal: `iot:8080/v1/telemetry`; tidak dibuka sebagai port publik.
 - Endpoint HTTPS lama `/api/telemetry` tetap didukung; memakai jalur tersebut
@@ -47,13 +51,11 @@ penonaktifan perangkat juga berlaku pada MQTT, termasuk koneksi yang sudah ada.
 Wildcard, topik milik perangkat lain, publish command, retained publish, dan
 Last Will ditolak. Maksimum payload 100 KB dan batch 100 pengukuran.
 
-Unduh CA melalui HTTPS: `https://ebii.sivia.id/api/iot/certificate`.
-Pasang CA tersebut pada trust store firmware dan verifikasi alamat
-`202.141.15.3`. Sertifikat memiliki SAN IP tersebut dan DNS `ebii.sivia.id`;
-client yang menyediakan opsi ServerName dapat memakai `ebii.sivia.id` sambil
-menghubungkan socket ke IP server. CA ini bukan CA publik bawaan sistem operasi.
-Jangan memakai `InsecureSkipVerify`, MQTT plaintext, atau mengirim API key di URL.
-Port 1883 dan 8095 milik aplikasi lain tidak diubah.
+WSS dan HTTPS memverifikasi domain `ebii.sivia.id` dengan CA publik HTTPS.
+Endpoint `https://ebii.sivia.id/api/iot/certificate` hanya menyediakan CA listener
+TLS lama; bukan CA untuk WSS publik. Jangan memakai `InsecureSkipVerify`,
+MQTT plaintext, atau mengirim API key di URL. API key dan ACL sama pada kedua
+listener. Data, kredensial, dan volume SQLite lama tidak diganti.
 
 Contoh payload, **bukan hasil pengukuran produksi**:
 
@@ -78,9 +80,10 @@ lama tetap persen, tidak dikonversi. Status kualitas air dihitung dashboard,
 bukan angka sensor atau status brush. Timestamp adalah waktu ukur UTC/NTP;
 paket lama disimpan sebagai riwayat tanpa mengganti kondisi terkini.
 
-Publish MQTT pada `ebii/v1/devices/DEVICE_ID/telemetry`; deviceId dalam payload
-boleh dihilangkan pada MQTT karena diikat ke identitas koneksi. Jika disertakan,
-harus cocok. Subscribe `ebii/v1/devices/DEVICE_ID/telemetry/ack`. Respons memuat
+Publish MQTT pada `ebii/v1/devices/DEVICE_ID/telemetry`; sertakan deviceId pada
+payload, sama dengan Client ID dan username. Backend masih menerima payload
+tanpa deviceId untuk kompatibilitas lama, tanpa membolehkan identitas berbeda.
+Subscribe `ebii/v1/devices/DEVICE_ID/telemetry/ack`. Respons memuat
 accepted, httpStatus, inserted, duplicates, dan timestamp bila tersedia.
 PUBACK MQTT hanya bukti transport, bukan bukti penyimpanan. Perangkat menyimpan
 buffer lokal sampai mendapat application ACK sukses, lalu mengulang paket

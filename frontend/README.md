@@ -75,7 +75,16 @@ Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib ber
 
 Untuk batch gunakan { "deviceId": "...", "readings": [{ "timestamp": "...", "values": {...}, "running": true }] }, maksimal 100 pembacaan/100 KB. Batch invalid ditolak seluruhnya (transaksi), identitas key harus cocok perangkat, paket duplikat perangkat+waktu diabaikan. Respons sukses berisi accepted, inserted, duplicates. Pengukuran manual duplikat menampilkan konflik agar pengguna tidak mengira data baru tersimpan. Pembacaan lebih tua dari 366 hari atau lebih dari 2 menit ke depan ditolak. Paket buffer historis tetap tercatat tetapi tidak menggantikan bukti alarm terkini. Rotasi key langsung mencabut key sebelumnya; perangkat nonaktif ditolak.
 
-Ini adalah ingest **HTTPS**, bukan MQTT broker yang sudah tersambung. Gateway yang memakai MQTT perlu melakukan bridge ke endpoint ini; instalasi firmware, pemasangan meter aman, dan validasi sensor tetap pekerjaan lapangan.
+Gunakan endpoint realtime `POST https://ebii.sivia.id/api/iot/telemetry`.
+MQTT melalui domain tersedia pada `wss://ebii.sivia.id/mqtt` (443, subprotocol
+`mqtt`, client mendukung WSS), diproxy ke listener Go internal tanpa port baru
+yang dipublikasikan. Client ID = username = deviceId; password = API key.
+Payload mempertahankan deviceId, timestamp, dan enam parameter sensor; kirim
+setiap 30 detik. Logger tanpa WSS menggunakan HTTPS. Panduan ringkas:
+[PANDUAN-DATA-LOGGER-IOT.md](../backend/PANDUAN-DATA-LOGGER-IOT.md).
+Panduan di Perangkat & IoT memakai Times New Roman; font bagian web lain tidak
+diubah. Instalasi firmware, pemasangan meter aman, dan validasi sensor tetap
+pekerjaan lapangan.
 
 ## Makna perhitungan
 

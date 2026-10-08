@@ -3,10 +3,15 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -57,7 +62,7 @@ func fakeStorage(t *testing.T) *httptest.Server {
 			reply(w, 400, []byte(`{"error":"bad metric"}`))
 			return
 		}
-		reply(w, 200, []byte(`{"accepted":true,"inserted":1,"pondId":"pond-a"}`))
+		reply(w, 200, []byte(`{"accepted":true,"inserted":1,"duplicates":0,"pondId":"pond-a"}`))
 	}))
 }
 func TestTopicIsolation(t *testing.T) {
@@ -144,6 +149,10 @@ func TestHTTPAndRealtime(t *testing.T) {
 	}
 }
 func TestMQTTStorageAcknowledgement(t *testing.T) {
+	t.Run("TCP compatibility", func(t *testing.T) { testMQTTStorageAcknowledgement(t, false) })
+	t.Run("WSS domain transport", func(t *testing.T) { testMQTTStorageAcknowledgement(t, true) })
+}
+func testMQTTStorageAcknowledgement(t *testing.T, secureWebsocket bool) {
 	storage := fakeStorage(t)
 	defer storage.Close()
 	app := newApplication(storage.URL, testSecret)
@@ -151,7 +160,16 @@ func TestMQTTStorageAcknowledgement(t *testing.T) {
 	if err := app.broker.AddHook(&deviceHook{app: app}, nil); err != nil {
 		t.Fatal(err)
 	}
-	listener := listeners.NewTCP(listeners.Config{ID: "test", Address: "127.0.0.1:0"})
+	var listener listeners.Listener = listeners.NewTCP(listeners.Config{ID: "test", Address: "127.0.0.1:0"})
+	if secureWebsocket {
+		binding, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		address := binding.Addr().String()
+		binding.Close()
+		listener = listeners.NewWebsocket(listeners.Config{ID: "test-ws", Address: address})
+	}
 	if err := app.broker.AddListener(listener); err != nil {
 		t.Fatal(err)
 	}
@@ -159,8 +177,31 @@ func TestMQTTStorageAcknowledgement(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer app.broker.Close()
+	brokerURL := "tcp://" + listener.Address()
+	var tlsConfig *tls.Config
+	if secureWebsocket {
+		deadline := time.Now().Add(2 * time.Second)
+		for {
+			connection, err := net.DialTimeout("tcp", listener.Address(), 100*time.Millisecond)
+			if err == nil {
+				connection.Close()
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("WebSocket listener did not start", err)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		target, _ := url.Parse("http://" + listener.Address())
+		proxy := httptest.NewTLSServer(httputil.NewSingleHostReverseProxy(target))
+		defer proxy.Close()
+		roots := x509.NewCertPool()
+		roots.AddCert(proxy.Certificate())
+		tlsConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+		brokerURL = "wss" + strings.TrimPrefix(proxy.URL, "https") + "/mqtt"
+	}
 	connect := func(key string) paho.Client {
-		return paho.NewClient(paho.NewClientOptions().AddBroker("tcp://" + listener.Address()).SetClientID("device-a").SetUsername("device-a").SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(time.Second))
+		return paho.NewClient(paho.NewClientOptions().AddBroker(brokerURL).SetTLSConfig(tlsConfig).SetClientID("device-a").SetUsername("device-a").SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(time.Second))
 	}
 	bad := connect(strings.Repeat("z", 64))
 	token := bad.Connect()
@@ -188,6 +229,7 @@ func TestMQTTStorageAcknowledgement(t *testing.T) {
 		payload  string
 		accepted bool
 	}{
+		{`{"deviceId":"device-a","timestamp":"2026-10-09T00:00:00Z","values":{"signalDbm":-65}}`, true},
 		{`{"timestamp":"2026-10-05T00:00:00Z","values":{"signalDbm":-65}}`, true},
 		{`{"deviceId":"device-b","values":{"signalDbm":-65}}`, false},
 		{`{"note":"unavailable","values":{"signalDbm":-65}}`, false},
@@ -197,6 +239,9 @@ func TestMQTTStorageAcknowledgement(t *testing.T) {
 		case receipt := <-receipts:
 			if receipt["accepted"] != test.accepted {
 				t.Fatalf("incorrect application receipt: %v", receipt)
+			}
+			if test.accepted && (receipt["httpStatus"] != float64(200) || receipt["inserted"] != float64(1) || receipt["duplicates"] != float64(0)) {
+				t.Fatalf("storage result missing from ACK: %v", receipt)
 			}
 		case <-time.After(3 * time.Second):
 			t.Fatal("MQTT application ACK missing")

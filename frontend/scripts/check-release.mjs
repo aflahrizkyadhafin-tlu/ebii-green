@@ -143,8 +143,10 @@ try {
     await guide.getByText("3. Koneksi HTTPS / HTTP", { exact: true }).click();
     check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");
     await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
-    check(await guide.locator("pre").filter({ hasText: "Port: 8883 (TLS)" }).isVisible(), "MQTT TLS guide is readable");
-    check(await guide.getByRole("link", { name: "Unduh CA MQTT EBII →", exact: true }).getAttribute("href") === "/api/iot/certificate", "Guide links the current CA endpoint");
+    check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "Domain-only MQTT WSS guide is readable");
+    check((await guide.evaluate((element) => getComputedStyle(element).fontFamily)).includes("Times New Roman"), "Technical guide uses Times New Roman");
+    check((await guide.locator("pre").first().evaluate((element) => getComputedStyle(element).fontFamily)).includes("Times New Roman"), "Technical code blocks inherit Times New Roman");
+    check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(await guide.innerText()), "Guide uses domains without exposing numeric IP addresses");
     await guide.getByText("5. Brush ON/OFF dan pengaman firmware", { exact: true }).click();
     check(await guide.locator("pre").filter({ hasText: "acknowledgement\":false" }).isVisible(), "Brush HTTP examples include state and ACK distinction");
     if (role === "admin") await page.screenshot({ path: output + "/admin-device-guide.png", fullPage: true, animations: "disabled" });

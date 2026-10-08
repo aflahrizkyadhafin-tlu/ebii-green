@@ -74,7 +74,7 @@ func TestIntegrationThirtySecondTelemetry(t *testing.T) {
 	mqttClient := paho.NewClient(options)
 	token := mqttClient.Connect()
 	if !token.WaitTimeout(5*time.Second) || token.Error() != nil {
-		t.Fatal("QA MQTT TLS connection failed", token.Error())
+		t.Fatal("QA MQTT connection failed", token.Error())
 	}
 	checks++
 	defer mqttClient.Disconnect(100)
@@ -124,7 +124,7 @@ func TestIntegrationThirtySecondTelemetry(t *testing.T) {
 			t.Fatal("Incorrect HTTP storage receipt at a 30-second sampling tick")
 		}
 		checks++
-		lastMQTT, _ = json.Marshal(map[string]any{"timestamp": measurement.Format(time.RFC3339Nano), "values": values})
+		lastMQTT, _ = json.Marshal(map[string]any{"deviceId": mqttID, "timestamp": measurement.Format(time.RFC3339Nano), "values": values})
 		publish(lastMQTT, measurement.Format(time.RFC3339Nano), 1, 0)
 		t.Logf("Stored both virtual logger frames at T+%d seconds.", round*30)
 	}
@@ -178,5 +178,6 @@ func TestIntegrationThirtySecondTelemetry(t *testing.T) {
 		checks++
 	}
 	call("DELETE", "/api/auth", "", nil)
-	t.Logf("PASS %d interval checks: HTTP and MQTT TLS, T+0/30/60 real send times, six sensors, SQLite history, receipt time, duplicate retries, and no false stale/offline alarms.", checks)
+	transport, _ := url.Parse(brokerURL)
+	t.Logf("PASS %d interval checks: HTTP and MQTT %s, T+0/30/60 real send times, six sensors, SQLite history, receipt time, duplicate retries, and no false stale/offline alarms.", checks, transport.Scheme)
 }

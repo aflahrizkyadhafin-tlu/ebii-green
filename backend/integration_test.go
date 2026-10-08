@@ -84,7 +84,7 @@ func TestIntegration(t *testing.T) {
 	mqttClient := paho.NewClient(options)
 	token := mqttClient.Connect()
 	if !token.WaitTimeout(5*time.Second) || token.Error() != nil {
-		t.Fatal("TLS MQTT connection failed", token.Error())
+		t.Fatal("MQTT connection failed", token.Error())
 	}
 	checks++
 	defer mqttClient.Disconnect(100)
@@ -267,7 +267,8 @@ func TestIntegration(t *testing.T) {
 	call(admin, "POST", "/api/iot/telemetry", rotated["apiKey"].(string), map[string]any{"deviceId": id, "timestamp": timestamp(), "values": values}, 200)
 	call(farmer, "DELETE", "/api/auth", "", nil, 200)
 	call(farmer, "GET", "/api/brush", "", nil, 401)
-	t.Logf("PASS %d integrated checks: MQTT TLS, HTTP, SQLite, six sensors, duplicate protection, scoped realtime, brush command/ACK, OFF supersession, stale state, expiry, key rotation and RBAC.", checks)
+	transport, _ := url.Parse(brokerURL)
+	t.Logf("PASS %d integrated checks: MQTT %s, HTTP, SQLite, six sensors, duplicate protection, scoped realtime, brush command/ACK, OFF supersession, stale state, expiry, key rotation and RBAC.", checks, transport.Scheme)
 }
 func callCA(t *testing.T, base string) []byte {
 	t.Helper()

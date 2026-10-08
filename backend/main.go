@@ -514,6 +514,13 @@ func main() {
 		slog.Error("MQTT listener initialization failed", "error", err)
 		os.Exit(1)
 	}
+	// Internal-only WebSocket listener; public TLS terminates at the web domain.
+	if address := os.Getenv("EBII_MQTT_WS_ADDR"); address != "" {
+		if err := app.broker.AddListener(listeners.NewWebsocket(listeners.Config{ID: "ebii-mqtt-ws", Address: address})); err != nil {
+			slog.Error("MQTT WebSocket listener initialization failed", "error", err)
+			os.Exit(1)
+		}
+	}
 	if err := app.broker.Serve(); err != nil {
 		slog.Error("MQTT startup failed")
 		os.Exit(1)

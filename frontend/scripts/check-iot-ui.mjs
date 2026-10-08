@@ -72,9 +72,11 @@ try {
   await controls.scrollIntoViewIfNeeded();
   await page.screenshot({ path: output + "/brush-mobile.png", fullPage: false });
   await page.goto(base + "/dashboard/devices");
-  await page.getByRole("heading", { name: "MQTT, HTTP & Brush", exact: true }).waitFor();
+  const guide = page.getByTestId("device-connection-guide");
+  await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
   check(await page.getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability");
-  check(await page.getByText("MQTT TLS: 202.141.15.3:8883 (langsung ke server, bukan proxy web).", { exact: false }).isVisible(), "MQTT guide uses the actual server IP instead of the web proxy");
+  await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
+  check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
   let startRequest, releaseRequest;
   const started = new Promise((resolve) => { startRequest = resolve; });
   const held = new Promise((resolve) => { releaseRequest = resolve; });
