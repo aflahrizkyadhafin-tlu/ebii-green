@@ -5,13 +5,13 @@ dan mengirim perintah brush. Validasi, kalibrasi, deduplikasi, otorisasi perangk
 serta transaksi SQLite tetap memakai backend aplikasi yang sudah ada. Service ini
 tidak menulis langsung blob state SQLite dan tidak membuat database sensor kedua.
 
-Alur sensor: perangkat → MQTT TLS / HTTPS → Go → backend transaksi → SQLite lama.
+Alur sensor: perangkat → MQTT WSS / HTTPS → Go → backend transaksi → SQLite lama.
 Alur web: event tersimpan → SSE per tambak → refresh dashboard Admin/Petambak.
 Alur brush: akun berwenang → antrean SQLite → Go → perangkat → ACK → status terlapor.
 
 Panduan firmware juga tersedia pada dashboard **Lanjutan → Perangkat & IoT →
 Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan dan
-payload, HTTPS, MQTT TLS/CA, brush beserta fallback HTTP, serta troubleshooting.
+payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
 Panduan teknisi data logger dengan interval **30 detik**, payload lengkap,
@@ -20,6 +20,20 @@ pengaturan MQTT/HTTPS, timestamp, ACK/retry, buffer offline, dan kapasitas riway
 diatur logger; backend yang ada menerima interval tersebut tanpa perubahan API.
 Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 30 detik dengan database QA, bukan database produksi.
+
+## Rilis aktif 9 Oktober 2026
+
+- Runtime frontend/Go `74fce91`; kedua container sehat. Volume, data, akun dan key tetap sama.
+- QA: 36 pemeriksaan interval nyata melalui HTTP dan rewrite MQTT WebSocket;
+  48 integrasi, 20 UI IoT, 834 komponen, 47 kalkulasi, dan 212 browser produksi baca-saja lulus.
+- Unit menguji TCP lama dan WSS dengan TLS terverifikasi, Device ID cocok/tidak cocok,
+  payload legacy, autentikasi, serta ACK penyimpanan. Go race/vet dan build Linux lulus.
+- WSS publik diuji dari luar host VPN tanpa publish atau kredensial terdaftar.
+  Probe: `node ../frontend/scripts/check-mqtt-domain.mjs`.
+- Backup: `/home/ebii-releases/domain-guide-20261009.GUrFBw`.
+  Rollback hanya image/binary; jangan menimpa database dengan backup lama.
+- PDF revisi 2: tiga halaman A4, Times New Roman, domain dan Device ID.
+  Wiring, kalibrasi, dan alat fisik belum diverifikasi.
 
 ## Service dan alamat
 

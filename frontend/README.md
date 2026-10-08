@@ -1,6 +1,6 @@
 # EBII Green System · Operasional 2026
 
-Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari HTTPS telemetry atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
+Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
 ## Delapan modul
 
@@ -23,13 +23,35 @@ Logo tetap menggunakan aset asli `EBII Green System Logo - Light.png` dan `EBII 
 
 `npm run check:preferences` memeriksa render komponen kedua role, inisialisasi cookie, ID/EN, logo, parameter, data kosong, dan non-mutasi data tanpa membuka server atau database. Router/jaringan dan dimensi grafik menggunakan stub; ini bukan pemeriksaan visual browser. Pengujian Playwright pada `scripts/check-release.mjs` juga mencakup penggantian tema/bahasa dan persistensi setelah reload.
 
-Panduan koneksi alat kini tersedia pada **Lanjutan → Perangkat & IoT**, dalam enam langkah: registrasi Admin, parameter/payload, HTTPS, MQTT TLS/CA, brush dan fallback HTTP, serta verifikasi/troubleshooting. Bagian dapat dibuka satu per satu agar halaman tetap ringkas. Contoh angka hanya ilustrasi dan tidak mengirim data atau mengaktifkan relay. Device ID mengikuti perangkat yang sedang diedit atau baru diregistrasikan; API key tidak dimasukkan dalam contoh.
+Panduan koneksi alat tersedia pada **Lanjutan → Perangkat & IoT**, dalam enam langkah: registrasi Admin, parameter/payload, HTTPS, MQTT WSS, brush dan fallback HTTP, serta verifikasi/troubleshooting. Bagian dapat dibuka satu per satu. Contoh angka hanya ilustrasi dan tidak mengirim data atau mengaktifkan relay. Device ID mengikuti perangkat yang diedit atau baru diregistrasikan; API key tidak dimasukkan dalam contoh.
 
 Pengujian penulisan dilakukan pada database lokal terisolasi; pengujian rilis produksi hanya membaca data operasional. Build produksi normal membutuhkan akses Google Fonts dan harus dijalankan pada Linux untuk image server. Bagian rilis bertanggal sebelumnya di bawah merupakan riwayat, bukan penunjuk versi aktif.
 
 Verifikasi lokal pembaruan ini: lint, TypeScript, build webpack normal, 47 pemeriksaan perhitungan, 829 pemeriksaan komponen/preferensi, 90 pemeriksaan API, 83 interaksi UI, dan 202 pemeriksaan rilis baca-saja lulus. Browser memeriksa viewport 320/390/768/1440 piksel, persistensi tema/bahasa, panduan HTTP/MQTT/brush, serta cakupan akun. Indikator scroll landing page tidak bertumpuk dengan kartu sensor pada layar pendek. Pemeriksaan logo menunggu gambar selesai dimuat setelah perubahan tema. Tangkapan layar light/dark desktop dan ponsel diperiksa secara visual. Tidak memakai mock Google Fonts pada build rilis.
 
-### Rilis produksi · 9 Oktober 2026
+### Rilis aktif · domain dan Device ID · 9 Oktober 2026
+
+| Item | Hasil |
+| --- | --- |
+| Revisi runtime frontend / Go | `74fce91` |
+| MQTT publik | `wss://ebii.sivia.id/mqtt`, port 443; client wajib WSS |
+| HTTPS perangkat | `POST https://ebii.sivia.id/api/iot/telemetry` |
+| Payload / interval | deviceId, timestamp, enam nilai sensor / 30 detik |
+| Font panduan | Times New Roman; bagian web lain tidak diubah |
+| QA terisolasi | 834 komponen, 47 kalkulasi, 36 interval nyata, 48 integrasi, 20 UI IoT |
+| Produksi baca-saja | 212 pemeriksaan browser Admin/Petambak, light/dark, ID/EN, responsivitas |
+| Build / pemeriksaan | Linux webpack dan TypeScript; lint; Go test/race dan vet lulus |
+| Data | Volume, state operasional, akun/hash password dan API key tetap sama |
+| Backup / rollback | `/home/ebii-releases/domain-guide-20261009.GUrFBw` |
+
+Probe tanpa kredensial terdaftar: `node scripts/check-mqtt-domain.mjs`.
+Memverifikasi TLS publik, upgrade `/mqtt`, subprotocol `mqtt`, dan penolakan
+autentikasi; tidak publish sensor atau perintah brush. Verifikasi domain dilakukan
+dari luar host VPN: host tersebut timeout saat mengakses domain publik, termasuk
+ketika runtime lama aktif. Kedua service aktif sehat. PDF revisi 2: tiga halaman
+A4, Times New Roman tertanam; semua halaman diperiksa. Sensor/brush fisik belum diuji.
+
+### Riwayat rilis light mode · 9 Oktober 2026
 
 - Situs aktif: `https://ebii.sivia.id`. Image aplikasi memakai revisi `965f458`, dengan perubahan utama pada `fe1cb6b`. Build webpack normal dilakukan di Linux menggunakan Node 22, tanpa mock font, sebelum dikemas dengan `Dockerfile.runtime`. Container calon diuji memakai SQLite sementara, bukan volume produksi.
 - Image aktif: `ebii-green-system-frontend:light-guide-20261009-DKuIZa`. Frontend dan MQTT/HTTP Go sehat; backend Go tidak direstart karena kode service tidak berubah. `go test ./...` dan `go vet ./...` juga lulus.
