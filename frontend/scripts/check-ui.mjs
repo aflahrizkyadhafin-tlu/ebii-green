@@ -119,7 +119,6 @@ try {
     ["devices", "Perangkat & Integrasi IoT"],
     ["alerts", "Pusat Alarm & Tindak Lanjut"],
     ["aerators", "Aerator Intelligence"],
-    ["do", "Oksigen Terlarut & Hasil Aerasi"],
     ["logbook", "Logbook & Siklus Budidaya"],
     ["costs", "Biaya Operasional, Energi & Karbon"],
     ["maintenance", "Kalibrasi & Perawatan"],
@@ -153,9 +152,11 @@ try {
       });
   }
   await page.goto(base + "/dashboard/do");
+  await page.waitForURL("**/dashboard/sensors");
+  check(true, "Legacy DO URL safely redirects to the current sensor history");
   await page
     .getByRole("heading", {
-      name: "Oksigen Terlarut & Hasil Aerasi",
+      name: "Monitoring Sensor & Riwayat",
       exact: true,
     })
     .waitFor();
@@ -169,8 +170,8 @@ try {
   );
   await ponds.selectOption({ label: fixture });
   await page
-    .getByLabel("Oksigen terlarut (DO) (mg/L)", { exact: true })
-    .fill("5.4");
+    .getByLabel("Temp (°C)", { exact: true })
+    .fill("28.4");
   await page
     .getByLabel("Alat ukur, lokasi sampling, dan catatan *", { exact: true })
     .fill("Uji UI otomatis pada database lokal.");
@@ -178,10 +179,11 @@ try {
   await page
     .getByText("Data berhasil disimpan di server.", { exact: true })
     .waitFor();
-  check(true, "Manual DO form saves successfully");
+  check(true, "Manual Temp form saves successfully");
+  const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "Riwayat & ekspor", exact: true }) });
   for (const format of ["CSV", "Excel", "PDF"]) {
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: format, exact: true }).click();
+    await history.getByRole("button", { name: format, exact: true }).click();
     const download = await downloadPromise;
     const path = await download.path();
     check(
@@ -210,7 +212,7 @@ try {
       widths.scroll <= widths.viewport + 1,
       `${route} does not overflow the mobile viewport (${widths.scroll}/${widths.viewport})`,
     );
-    if (["devices", "do", "costs"].includes(route))
+    if (["devices", "sensors", "costs"].includes(route))
       await page.screenshot({
         path: `${output}/${route}-mobile.png`,
         fullPage: false,
@@ -236,7 +238,7 @@ try {
   const menuBounds = await mobileNav.boundingBox();
   check(menuBounds.x >= 0 && menuBounds.x + menuBounds.width <= 390,
     "Open mobile menu is fully inside the viewport, including its left edge");
-  check(await mobileNav.locator('a:visible').count() === 18, "Mobile menu exposes primary and operational items");
+  check(await mobileNav.locator('a:visible').count() === 17, "Mobile menu exposes current primary and operational items without DO");
   await mobileNav.getByRole("link", { name: "Monitoring Sensor", exact: true }).click();
   await page.getByRole("heading", { name: "Monitoring Sensor & Riwayat", exact: true }).waitFor();
   check(!(await mobileNav.isVisible()), "Mobile menu closes after opening a dashboard page");

@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/PreferencesProvider";
 import { ReactNode } from "react";
 import StatusBadge from "./StatusBadge";
 import { StatusLevel } from "@/lib/thresholds";
@@ -48,7 +49,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
         <StatusBadge status={status} size="sm" />
       </div>
       <div className="space-y-1">
-        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">{label}</p>
+        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide"><Text>{label}</Text></p>
         <div className="flex items-baseline gap-1">
           <span className="text-2xl font-bold text-gray-800">{value}</span>
           <span className="text-sm text-gray-500">{unit}</span>
@@ -56,7 +57,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
             <span className={`text-sm font-semibold ml-1 ${trendColor}`}>{trendIcon}</span>
           )}
         </div>
-        {subtitle && <p className="text-xs text-gray-400">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-gray-400"><Text>{subtitle}</Text></p>}
       </div>
     </div>
   );

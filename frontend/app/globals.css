@@ -1,8 +1,55 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --surface: #111c2e;
+  --surface-muted: #1c2a3d;
+  --border: #334155;
+  color-scheme: dark;
+}
+
+/* Existing cards share one palette; status and primary-button colors stay distinct. */
+html[data-theme="dark"] :is(.bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) { background-color: var(--surface); }
+html[data-theme="dark"] :is(.bg-gray-50, .bg-gray-50\/80, .bg-gray-100, .bg-slate-50, .bg-slate-100) { background-color: var(--surface-muted); }
+html[data-theme="dark"] :is(.text-gray-700, .text-gray-800, .text-gray-900, .text-gray-950, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950) { color: var(--foreground); }
+html[data-theme="dark"] :is(.text-gray-400, .text-gray-500, .text-gray-600, .text-slate-400, .text-slate-500, .text-slate-600) { color: #a3b5cc; }
+html[data-theme="dark"] :is(.border-white, .border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200, .border-slate-300) { border-color: var(--border); }
+html[data-theme="dark"] :is(.bg-teal-50, .bg-teal-50\/60, .bg-teal-100, .bg-emerald-50, .bg-emerald-100) { background-color: #10352f; }
+html[data-theme="dark"] :is(.bg-red-50, .bg-red-100) { background-color: #3b2028; }
+html[data-theme="dark"] :is(.bg-amber-50, .bg-amber-100) { background-color: #3c3021; }
+html[data-theme="dark"] :is(.bg-violet-50, .bg-violet-100, .bg-purple-50, .bg-purple-100, .bg-indigo-50, .bg-indigo-50\/60, .bg-indigo-100) { background-color: #292442; }
+html[data-theme="dark"] :is(.text-teal-600, .text-teal-700, .text-teal-800, .text-teal-900, .text-emerald-600, .text-emerald-700, .text-emerald-800, .text-green-600) { color: #5eead4; }
+html[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900) { color: #fda4af; }
+html[data-theme="dark"] :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-orange-600) { color: #fcd34d; }
+html[data-theme="dark"] :is(.text-violet-600, .text-violet-700, .text-violet-800, .text-purple-600, .text-purple-800, .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-blue-600) { color: #c4b5fd; }
+html[data-theme="dark"] :is(.from-white, .to-emerald-50, .to-amber-50, .to-red-50) { --tw-gradient-from: var(--surface); --tw-gradient-to: var(--surface-muted); }
+html[data-theme="dark"] :is(input, textarea, select) { color: var(--foreground); }
+html[data-theme="dark"] :is(.hover\:bg-gray-100, .hover\:bg-slate-100):hover { background-color: #26374e; }
+.recharts-default-tooltip { background-color: var(--surface) !important; border-color: var(--border) !important; color: var(--foreground); }
+.recharts-cartesian-axis-tick-value { fill: var(--foreground); }
+
+.landing-page :is(h2, h3, p).text-white { color: var(--foreground); }
+.landing-page :is(.bg-white\/5, .bg-white\/8, .bg-white\/10) { background-color: var(--surface); }
+.landing-page :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-white\/20) { border-color: var(--border); }
+.landing-page :is(a.bg-white\/5, a.bg-white\/10) { color: var(--foreground); }
+.landing-page :is(.text-gray-300, .text-gray-400) { color: #64748b; }
+html[data-theme="dark"] .landing-page :is(.text-gray-300, .text-gray-400) { color: #a3b5cc; }
+html[data-theme="light"] .landing-page :is(.text-teal-300, .text-teal-400, .text-emerald-300, .text-emerald-400, .text-cyan-400) { color: #0f766e; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .reveal, .reveal-left, .reveal-right { opacity: 1 !important; transform: none !important; }
 }
 
 @theme inline {

@@ -1,4 +1,5 @@
 "use client";
+import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { METRICS } from "@/lib/operations-types";
@@ -17,6 +18,7 @@ export default function MeasuredTrend({
   metric: Metric;
   sourceId?: string;
 }) {
+  const { t, theme } = usePreferences();
   const [selectedSource, setSelectedSource] = useState("");
   const available = data.readings.filter(
     (r) => r.pondId === pondId && r.values[metric] !== undefined &&
@@ -36,18 +38,18 @@ export default function MeasuredTrend({
     .map((r) => ({ time: time(r.timestamp), value: r.values[metric] }));
   return rows.length ? (
     <div>
-      {sourceId === undefined && <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
-        Sumber grafik · {METRICS[metric].label}
+      {sourceId === undefined && <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
+        Sumber grafik · </Text><Text>{METRICS[metric].label}</Text>
         <select
           className={`${inputStyle} mt-1`}
-          aria-label={`Sumber grafik · ${METRICS[metric].label}`}
+          aria-label={`${t("Sumber grafik ·")} ${METRICS[metric].label}`}
           value={source}
           onChange={(event) => setSelectedSource(event.target.value)}
         >
           {sources.map((id) => (
             <option key={id} value={id}>
               {id === "manual"
-                ? "Pengukuran manual"
+                ? t("Pengukuran manual")
                 : (data.devices.find((d) => d.id === id)?.name ?? id)}
             </option>
           ))}
@@ -56,7 +58,7 @@ export default function MeasuredTrend({
       <div className="h-64 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={rows}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+            <CartesianGrid stroke={theme === "dark" ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
             <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={60} />
             <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} />
             <Tooltip
@@ -68,7 +70,7 @@ export default function MeasuredTrend({
             <Line
               type="linear"
               dataKey="value"
-              stroke="#0f766e"
+              stroke={theme === "dark" ? "#5eead4" : "#0f766e"}
               strokeWidth={2}
               dot={rows.length < 25}
               connectNulls={false}
@@ -76,15 +78,15 @@ export default function MeasuredTrend({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-slate-500"><Text>
         Maksimal 200 pembacaan dari satu sumber. Pembacaan manual tidak digabung
         dengan telemetri perangkat.
-      </p>
+      </Text></p>
     </div>
   ) : (
-    <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500">
-      Belum ada pengukuran {METRICS[metric].label}. Hubungkan perangkat atau
+    <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500"><Text>
+      Belum ada pengukuran </Text><Text>{METRICS[metric].label}</Text><Text>. Hubungkan perangkat atau
       masukkan hasil ukur manual.
-    </div>
+    </Text></div>
   );
 }

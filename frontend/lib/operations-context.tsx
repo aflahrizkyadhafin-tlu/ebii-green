@@ -9,6 +9,15 @@ import {
 } from "react";
 import type { Snapshot } from "./operations-types";
 type Result = { id?: string; apiKey?: string; [key: string]: unknown };
+export function visibleSnapshot(snapshot: Snapshot): Snapshot {
+  const removed = ["do", "alkali", "acid"];
+  const removedAlarms = new Set(snapshot.alarms.filter((alarm) => removed.includes(alarm.code)).map((alarm) => alarm.id));
+  return { ...snapshot,
+    alarms: snapshot.alarms.filter((alarm) => !removed.includes(alarm.code)),
+    aiRuns: snapshot.aiRuns.filter((run) => !removed.includes(run.metric)),
+    notifications: snapshot.notifications.filter((notification) => !removedAlarms.has(notification.alarmId)),
+  };
+}
 const Context = createContext<{
   data: Snapshot | null;
   error: string;
@@ -45,7 +54,7 @@ export function OperationsProvider({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal memuat data.");
-      if (sequence === requestSequence.current) { setData(body); setError(""); }
+      if (sequence === requestSequence.current) { setData(visibleSnapshot(body)); setError(""); }
     } catch (error) {
       if (sequence === requestSequence.current) setError(error instanceof Error ? error.message : "Koneksi gagal.");
     } finally {
@@ -89,7 +98,7 @@ export function OperationsProvider({
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal menyimpan data.");
-      setData(body.snapshot);
+      setData(visibleSnapshot(body.snapshot));
       setError("");
       return body.result;
     },

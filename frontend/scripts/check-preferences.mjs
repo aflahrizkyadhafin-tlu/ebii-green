@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
+
+// Render the real components without opening a port, launching a browser, or accessing a database.
+// Network/router hooks and chart dimensions are stubbed; this is not a visual or browser-interaction test.
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(new URL("../package.json", import.meta.url));
+let snapshot;
+let cookieValues = {};
+let view = "simple";
+const mocks = {
+  "next/link": { __esModule: true, default: ({ children, href, ...props }) => React.createElement("a", { ...props, href }, children) },
+  "next/image": { __esModule: true, default: (props) => React.createElement("img", Object.fromEntries(Object.entries(props).filter(([key]) => !["priority", "unoptimized"].includes(key)))) },
+  "next/navigation": { useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/dashboard", redirect: (url) => { throw new Error("redirect:" + url); } },
+  "next/headers": { cookies: async () => ({ get: (name) => cookieValues[name] === undefined ? undefined : { value: cookieValues[name] } }) },
+  "next/font/google": { Geist: () => ({ variable: "geist" }), Geist_Mono: () => ({ variable: "geist-mono" }) },
+  "@/lib/operations-context": { useOperations: () => ({ data: snapshot, error: "", loading: false, realtime: false, updatesActive: true, refresh: async () => {}, execute: async () => ({}), setUpdatesActive() {} }) },
+  "@/lib/petambakModeContext": { usePetambakMode: () => ({ mode: view }) },
+  "recharts": { ResponsiveContainer: ({ children }) => children, LineChart: () => null, Line: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null },
+};
+function loader(overrides = {}) {
+  const cache = new Map();
+  function load(filename) {
+    if (cache.has(filename)) return cache.get(filename).exports;
+    const compiledModule = { exports: {} };
+    cache.set(filename, compiledModule);
+    const source = readFileSync(filename, "utf8");
+    const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
+    function scopedRequire(name) {
+      if (name in overrides) return overrides[name];
+      if (name in mocks) return mocks[name];
+      if (name.endsWith(".css")) return {};
+      if (name.startsWith("@/") || name.startsWith(".")) {
+        const target = name.startsWith("@/") ? resolve(root, name.slice(2)) : resolve(dirname(filename), name);
+        const candidate = [target, target + ".ts", target + ".tsx"].find(existsSync);
+        assert(candidate, "Module exists: " + name);
+        return load(candidate);
+      }
+      return require(name);
+    }
+    new Function("require", "exports", "module", compiled)(scopedRequire, compiledModule.exports, compiledModule);
+    return compiledModule.exports;
+  }
+  return load;
+}
+const load = loader();
+const { default: PreferencesProvider } = load(resolve(root, "components/PreferencesProvider.tsx"));
+const { translate, ENGLISH } = load(resolve(root, "lib/translations.ts"));
+const { visibleSnapshot } = load(resolve(root, "lib/operations-context.tsx"));
+let checks = 0;
+function check(value, message) { assert(value, message); checks++; }
+function render(Component, props = {}, language = "id", theme = "light") {
+  return renderToStaticMarkup(React.createElement(PreferencesProvider, { initialTheme: theme, initialLanguage: language }, React.createElement(Component, props)));
+}
+function text(html) { return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " "); }
+const deprecated = { test: (value) => /Oksigen\s+terlarut|Alkalinitas|Alkali|Keasaman|\bAcid\b/i.test(value) || /\bDO\b/.test(value) };
+check(translate("  Monitoring Sensor\n", "en") === "  Sensor Monitoring\n", "Translations preserve surrounding whitespace");
+check(translate("Nomor HP", "id") === "Nomor HP", "Default Indonesian labels stay unchanged");
+check(translate("Nama tambak pengguna XYZ", "en") === "Nama tambak pengguna XYZ", "Unknown and user-provided text is not guessed");
+for (const [key, value] of Object.entries(ENGLISH)) check(key.trim() === key && value.trim().length > 0, "Valid translation entry: " + key);
+const ast = ts.createSourceFile("translations.ts", readFileSync(resolve(root, "lib/translations.ts"), "utf8"), ts.ScriptTarget.Latest, true);
+const keys = [];
+function collect(node) { if (ts.isVariableDeclaration(node) && node.name.getText(ast) === "ENGLISH") for (const property of node.initializer.properties) keys.push(property.name.text); ts.forEachChild(node, collect); }
+collect(ast);
+check(new Set(keys).size === keys.length, "Translation catalog has no duplicate keys");
+
+const now = new Date().toISOString();
+const original = {
+  user: { id: "u", name: "Rekomendasi", phoneNumber: "081200000000", role: "admin", status: "Aktif" }, users: [], now,
+  ponds: [{ id: "p", name: "Peramalan", userId: "u", location: "Jepara", area: "1", owner: "Rekomendasi", monitoringEnabled: true, createdAt: now, doMin: 5, doMax: 9, phMin: 7, phMax: 8, temperatureMin: 27, temperatureMax: 31, qualityLimits: { ammonia: { min: 0, max: 0.5 }, nitrate: { min: 0, max: 20 }, nitrite: { min: 0, max: 0.5 }, alkali: { min: 50, max: 100 } } }],
+  devices: [{ id: "d", pondId: "p", name: "Meter lapangan", kind: "water", enabled: true, brushEnabled: false, lastMeasuredAt: now, lastReceivedAt: now, staleAfterSeconds: 120, offlineAfterSeconds: 600, nominalMinW: 0, nominalMaxW: 100, baselineW: 0, anomalySustainSeconds: 60, schedule: [], calibration: { do: { scale: 1, offset: 0, at: now }, ph: { scale: 1, offset: 0, at: now } } }],
+  readings: [{ id: "r", pondId: "p", deviceId: "d", source: "device", timestamp: now, receivedAt: now, values: { signalDbm: -65, temperature: 28.4, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08, do: 6, alkali: 60, acid: 0 }, note: "Catatan asli" }],
+  alarms: ["do", "alkali", "acid", "ph"].map((code) => ({ id: code, code, pondId: "p", active: true, severity: "warning", title: "Alarm " + code, updatedAt: now, startedAt: now })),
+  cycles: [], journals: [], maintenance: [], aiRuns: ["do", "alkali", "acid"].map((metric) => ({ metric })),
+  notifications: ["do", "ph"].map((alarmId) => ({ id: alarmId, alarmId, pondId: "p", status: "sent", channel: "telegram", attempts: 1 })),
+  settings: { tariffPerKwh: 1600, carbonFactor: null, carbonSource: "", carbonYear: "", carbonRegion: "", notificationCooldownMinutes: 30 },
+  channels: { telegram: false, whatsapp: false, iot: false }, totalReadings: 1,
+};
+const saved = JSON.stringify(original);
+snapshot = visibleSnapshot(original);
+check(snapshot.alarms.length === 1 && snapshot.alarms[0].code === "ph", "Legacy alarms are hidden while relevant alarms remain");
+check(snapshot.aiRuns.length === 0, "Legacy AI parameters are not exposed in the dashboard");
+check(snapshot.notifications.length === 1 && snapshot.notifications[0].alarmId === "ph", "Removed alarm notifications do not leave blank events or retry actions in the UI");
+check(snapshot.readings === original.readings && snapshot.ponds === original.ponds, "Measurement history and pond limits retain original data");
+original.users = [original.user];
+for (const page of ["app/page.tsx", "app/guest/page.tsx", "app/login/page.tsx"]) {
+  const Component = load(resolve(root, page)).default;
+  for (const theme of ["light", "dark"]) for (const language of ["id", "en"]) {
+    const html = render(Component, {}, language, theme);
+    check(html.includes("Logo - " + (theme === "light" ? "Light" : "Dark") + ".png"), page + " uses the original theme-specific logo");
+    check(html.includes('data-testid="preference-controls"'), page + " includes shared preference controls");
+    check(html.includes('aria-label="' + (language === "id" ? "Bahasa" : "Language") + '"'), page + " language selector is localized");
+    check(!deprecated.test(text(html)), page + " exposes no removed water parameters");
+    if (page === "app/login/page.tsx") check(html.includes(language === "id" ? "Selamat datang kembali" : "Welcome back"), "Login heading follows language");
+  }
+}
+const Workspace = load(resolve(root, "components/OperationalWorkspace.tsx")).default;
+const Sidebar = load(resolve(root, "components/Sidebar.tsx")).default;
+const Topbar = load(resolve(root, "components/Topbar.tsx")).default;
+const ConnectionGuide = load(resolve(root, "components/DeviceConnectionGuide.tsx")).default;
+for (const language of ["id", "en"]) {
+  const html = render(ConnectionGuide, { deviceId: "device-example-123" }, language);
+  check(html.includes(language === "id" ? "Panduan koneksi alat ke EBII" : "EBII Device Connection Guide"), "Connection guide is localized");
+  check((html.match(/<details/g) ?? []).length === 6, "Six connection guide steps");
+  for (const path of ["telemetry", "telemetry/ack", "brush/command", "brush/state", "brush/ack", "brush/report-ack"])
+    check(html.includes("ebii/v1/devices/device-example-123/" + path), "Guide topics use one consistent device identity: " + path);
+  for (const key of ["signalDbm", "temperature", "ph", "ammonia", "nitrate", "nitrite"])
+    check(html.includes(key), "Guide documents supported sensor: " + key);
+  check(html.includes("https://ebii.sivia.id/api/iot/telemetry"), "Guide uses realtime Go HTTP endpoint");
+  check(html.includes("acknowledgement&quot;:false") && html.includes("acknowledgement&quot;:true"), "HTTP brush examples explicitly distinguish state and command ACK");
+  check(html.includes("API_KEY_PERANGKAT") && !html.includes("Admin123"), "Guide has placeholders, not account secrets");
+  check(html.includes("/api/iot/certificate") && html.includes("8883"), "Guide includes TLS CA and MQTT endpoint");
+}
+const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "settings", "account"];
+for (const role of ["admin", "petambak"]) {
+  snapshot = visibleSnapshot({ ...original, user: { ...original.user, role }, users: [original.user] });
+  for (const language of ["id", "en"]) {
+    for (const mode of [...modes, ...(role === "admin" ? ["ponds", "users"] : [])]) {
+      const html = render(Workspace, { mode }, language);
+      check(!deprecated.test(text(html)), `${role}/${mode}/${language} does not expose removed parameter controls`);
+      check(html.includes("Peramalan") || mode === "account", "User pond names are not translated");
+      if (mode === "overview") {
+        check((html.match(/data-testid="sensor-card"/g) ?? []).length === 6, "Six measured sensor cards");
+        for (const label of ["Signal", "Temp", "pH", "Ammonia", "Nitrate", "Nitrite", "Status"]) check(text(html).includes(label), "Requested dashboard field: " + label);
+        check(text(html).includes("28,4") && text(html).includes("-65"), "Real values and dBm are preserved");
+      }
+      if (mode === "settings") check(html.includes(language === "id" ? "Temp minimum (°C)" : "Minimum Temp (°C)"), "Threshold form labels follow language");
+      if (mode === "devices") check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
+    }
+    const html = render(Sidebar, { role }, language);
+    check(!html.includes('/dashboard/do"'), "DO navigation is removed for " + role);
+    check(html.includes(language === "id" ? "Monitoring Sensor" : "Sensor Monitoring"), "Sidebar language follows preferences");
+    const header = render(Topbar, { role, pageTitle: "Monitoring Sensor", userName: "Rekomendasi", petambakMode: "simple" }, language, "dark");
+    check(header.includes("Logo - Dark.png") && header.includes("Rekomendasi"), "Header theme changes without translating the user's name");
+    check(header.includes('data-testid="preference-controls"'), "Dashboard preference controls are present");
+  }
+}
+check(JSON.stringify({ ...original, users: [] }) === saved, "Rendering and filtering never mutate stored source data");
+snapshot = { ...snapshot, readings: [], alarms: [] };
+const empty = render(Workspace, { mode: "overview" }, "en");
+check((empty.match(/No data yet/g) ?? []).length >= 6, "Missing sensor readings stay unavailable and are translated");
+check(!empty.includes(">Normal<"), "An empty pond is not falsely marked normal");
+view = "detail";
+check(render(Workspace, { mode: "overview" }, "en", "dark").includes("Water Quality Trend"), "Detailed dashboard renders in English and dark mode");
+const Layout = load(resolve(root, "app/layout.tsx")).default;
+for (const [cookies, language, theme] of [[{}, "id", "light"], [{ ebii_theme: "dark", ebii_language: "en" }, "en", "dark"], [{ ebii_theme: "unexpected", ebii_language: "unexpected" }, "id", "light"]]) {
+  cookieValues = cookies;
+  const html = renderToStaticMarkup(await Layout({ children: React.createElement("div") }));
+  check(html.includes(`lang="${language}"`) && html.includes(`data-theme="${theme}"`), "Server initialization validates saved preferences and defaults to light/Indonesian");
+}
+
+// Exercise the provider's event callbacks with only useState stubbed: no browser or persistence outside this object.
+const values = [];
+const states = [];
+const callbackLoad = loader({ react: { ...React, useState: (initial) => [initial, (next) => states.push(next)] } });
+const Callbacks = callbackLoad(resolve(root, "components/PreferencesProvider.tsx")).default;
+globalThis.document = { documentElement: { dataset: {}, lang: "id" }, set cookie(value) { values.push(value); } };
+globalThis.location = { protocol: "https:" };
+try {
+  const element = Callbacks({ children: null, initialTheme: "light", initialLanguage: "id" });
+  element.props.value.setTheme("dark");
+  element.props.value.setLanguage("en");
+  check(document.documentElement.dataset.theme === "dark" && document.documentElement.lang === "en", "Callbacks immediately update theme and language");
+  check(values.some((value) => value.startsWith("ebii_theme=dark;") && value.includes("SameSite=Lax; Secure")), "HTTPS theme preference is persisted securely");
+  check(values.some((value) => value.startsWith("ebii_language=en;")), "Language preference is persisted independently");
+  check(states.join(",") === "dark,en", "Both preferences update React state");
+  location.protocol = "http:";
+  element.props.value.setTheme("light");
+  check(!values.at(-1).includes("Secure"), "Loopback HTTP can save preferences without a Secure-cookie mismatch");
+} finally { delete globalThis.document; delete globalThis.location; }
+console.log(`PASS ${checks} non-visual preference/component checks: default light, cookie initialization, ID/EN, theme logos, both roles, six sensors plus Status, legacy filtering, and preserved source data.`);

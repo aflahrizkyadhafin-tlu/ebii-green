@@ -1,11 +1,15 @@
+"use client";
 import Image from "next/image";
+import { usePreferences } from "./PreferencesProvider";
 
 export default function BrandLogo({
-  tone = "light", className = "w-48",
+  tone, className = "w-48",
 }: { tone?: "light" | "dark"; className?: string }) {
+  const { theme } = usePreferences();
+  const effectiveTone = tone ?? theme;
   return (
     <Image
-      src={`/EBII Green System Logo - ${tone === "dark" ? "Dark" : "Light"}.png`}
+      src={`/EBII Green System Logo - ${effectiveTone === "dark" ? "Dark" : "Light"}.png`}
       alt="EBII Green System"
       width={1774}
       height={887}

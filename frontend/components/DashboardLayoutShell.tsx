@@ -23,7 +23,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/devices": "Perangkat & Integrasi IoT",
   "/dashboard/alerts": "Pusat Alarm",
   "/dashboard/aerators": "Aerator Intelligence",
-  "/dashboard/do": "Monitoring DO",
   "/dashboard/logbook": "Logbook & Siklus Budidaya",
   "/dashboard/costs": "Biaya Operasional",
   "/dashboard/maintenance": "Kalibrasi & Perawatan",

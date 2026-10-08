@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/PreferencesProvider";
 import { StatusLevel } from "@/lib/thresholds";
 import { getStatusBg } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
         status === "Danger" || status === "Poor" ? "bg-red-500" :
         "bg-gray-400"
       }`} />
-      {label}
+      <Text>{label}</Text>
     </span>
   );
 }

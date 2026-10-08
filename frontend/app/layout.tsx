@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SITE_CONFIG } from "@/lib/siteConfig";
+import { cookies } from "next/headers";
+import PreferencesProvider from "@/components/PreferencesProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -75,17 +77,21 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const preferences = await cookies();
+  const theme = preferences.get("ebii_theme")?.value === "dark" ? "dark" : "light";
+  const language = preferences.get("ebii_language")?.value === "en" ? "en" : "id";
   return (
     <html
-      lang={SITE_CONFIG.language}
+      lang={language}
+      data-theme={theme}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><PreferencesProvider initialTheme={theme} initialLanguage={language}>{children}</PreferencesProvider></body>
     </html>
   );
 }

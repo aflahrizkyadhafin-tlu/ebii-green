@@ -1,5 +1,6 @@
 "use client";
 
+import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface TablePaginationProps {
@@ -15,6 +16,7 @@ export default function TablePagination({
   totalItems,
   onPageChange,
 }: TablePaginationProps) {
+  const { t } = usePreferences();
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const activePage = Math.min(Math.max(1, page), totalPages);
   const startItem = totalItems === 0 ? 0 : (activePage - 1) * pageSize + 1;
@@ -26,12 +28,12 @@ export default function TablePagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-5 py-3">
       <p className="text-[11px] text-gray-400">
-        {startItem}-{endItem} dari {totalItems} data | Halaman {activePage} dari {totalPages}
+        {startItem}<Text>-</Text>{endItem}<Text> dari </Text>{totalItems}<Text> data | Halaman </Text>{activePage}<Text> dari </Text>{totalPages}
       </p>
       <div className="flex items-center gap-1">
         <button
           type="button"
-          aria-label="Halaman sebelumnya"
+          aria-label={t("Halaman sebelumnya")}
           onClick={() => onPageChange(activePage - 1)}
           disabled={activePage === 1}
           className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30"
@@ -54,7 +56,7 @@ export default function TablePagination({
         ))}
         <button
           type="button"
-          aria-label="Halaman berikutnya"
+          aria-label={t("Halaman berikutnya")}
           onClick={() => onPageChange(activePage + 1)}
           disabled={activePage === totalPages}
           className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-30"

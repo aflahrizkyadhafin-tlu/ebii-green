@@ -1,2 +1,2 @@
-import OperationalWorkspace from "@/components/OperationalWorkspace";
-export default function Page(){return <OperationalWorkspace mode="do"/>;}
+import { redirect } from "next/navigation";
+export default function Page() { redirect("/dashboard/sensors"); }

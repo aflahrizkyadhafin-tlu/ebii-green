@@ -19,7 +19,7 @@ const accounts = [
 ];
 assert(accounts.every((account) => account[2]), "Supply account passwords through environment variables.");
 const routes = ["sensors", "energy", "settings", "ai-recommendation", "ai-prediction", "ai-forecast",
-  "devices", "alerts", "aerators", "do", "logbook", "costs", "maintenance", "ai-evaluation", "account"];
+  "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai-evaluation", "account"];
 async function logo(scope, tone) {
   const image = scope.getByRole("img", { name: "EBII Green System", exact: true });
   check(await image.count() === 1, "One real logo in the scoped " + tone + " surface");
@@ -31,7 +31,24 @@ try {
   const anonymous = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const publicPage = await anonymous.newPage();
   check((await publicPage.goto(base + "/")).status() === 200, "Public website is reachable");
+  await logo(publicPage.locator("nav"), "Light");
+  check(await publicPage.locator("html").getAttribute("data-theme") === "light", "New visitors use light mode by default");
+  await publicPage.getByRole("button", { name: "Mode gelap", exact: true }).click();
   await logo(publicPage.locator("nav"), "Dark");
+  await publicPage.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  check(await publicPage.locator("html").getAttribute("lang") === "en", "Language selector updates the document");
+  await publicPage.reload();
+  await publicPage.getByRole("button", { name: "Light mode", exact: true }).waitFor();
+  check(await publicPage.locator("html").getAttribute("data-theme") === "dark", "Saved dark preference is initialized on reload");
+  await publicPage.screenshot({ path: output + "/landing-dark-en.png", fullPage: false, animations: "disabled" });
+  for (const width of [320, 390, 768]) {
+    await publicPage.setViewportSize({ width, height: 844 });
+    check(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Landing fits viewport " + width);
+  }
+  await publicPage.screenshot({ path: output + "/landing-mobile-dark-en.png", fullPage: false, animations: "disabled" });
+  await publicPage.setViewportSize({ width: 1440, height: 1000 });
+  await publicPage.getByRole("button", { name: "Light mode", exact: true }).click();
+  await publicPage.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
   await publicPage.screenshot({ path: output + "/landing.png", fullPage: false, animations: "disabled" });
   check((await publicPage.goto(base + "/guest")).status() === 200, "Guest demonstration remains separate");
   await logo(publicPage.locator("nav"), "Light");
@@ -80,9 +97,9 @@ try {
     const nav = page.getByRole("navigation", { name: "Navigasi dashboard", exact: true });
     check(await nav.locator("a:visible").count() === (role === "admin" ? 9 : 7), "Primary role menus remain concise");
     check(await nav.locator("summary").count() === 1, "Latest advanced modules are reachable");
-    await logo(page.locator("aside"), "Dark");
+    await logo(page.locator("aside"), "Light");
     await nav.locator("summary").click();
-    check(await nav.locator("a:visible").count() === (role === "admin" ? 18 : 16), "All operational modules remain accessible");
+    check(await nav.locator("a:visible").count() === (role === "admin" ? 17 : 15), "All operational modules except retired DO remain accessible");
     if (role === "admin") {
       for (const label of ["Tambak aktif", "Perangkat terhubung", "Peringatan aktif", "Pengukuran tersimpan"])
         check(await page.getByText(label, { exact: true }).isVisible(), "Latest admin summary: " + label);
@@ -102,7 +119,7 @@ try {
     await page.screenshot({ path: output + "/" + role + "-mobile.png", fullPage: false, animations: "disabled" });
     await page.locator("header details > summary").click();
     const mobile = page.locator("header nav");
-    check(await mobile.locator("a:visible").count() === (role === "admin" ? 18 : 16), "Mobile menu includes the latest modules with correct role scope");
+    check(await mobile.locator("a:visible").count() === (role === "admin" ? 17 : 15), "Mobile menu includes current modules with correct role scope");
     await mobile.getByRole("link", { name: "Monitoring Sensor", exact: true }).click();
     await page.getByRole("heading", { name: "Monitoring Sensor & Riwayat", exact: true }).waitFor();
     check(!(await mobile.isVisible()), "Mobile navigation closes after selection");
@@ -112,6 +129,48 @@ try {
       check((await page.goto(base + "/dashboard/" + route)).status() === 200, role + " route is reachable: " + route);
       check(await page.locator("main").getByRole("alert").count() === 0, "No application error on " + route);
     }
+    await page.goto(base + "/dashboard/do");
+    await page.waitForURL("**/dashboard/sensors");
+    check(true, "Legacy DO navigation redirects instead of displaying removed sensor fields");
+    await page.goto(base + "/dashboard/devices");
+    const guide = page.getByTestId("device-connection-guide");
+    await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
+    check(await guide.locator("details").count() === 6, role + " has all six connection guide steps");
+    await guide.getByText("3. Koneksi HTTPS / HTTP", { exact: true }).click();
+    check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");
+    await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
+    check(await guide.locator("pre").filter({ hasText: "Port: 8883 (TLS)" }).isVisible(), "MQTT TLS guide is readable");
+    check(await guide.getByRole("link", { name: "Unduh CA MQTT EBII →", exact: true }).getAttribute("href") === "/api/iot/certificate", "Guide links the current CA endpoint");
+    await guide.getByText("5. Brush ON/OFF dan pengaman firmware", { exact: true }).click();
+    check(await guide.locator("pre").filter({ hasText: "acknowledgement\":false" }).isVisible(), "Brush HTTP examples include state and ACK distinction");
+    if (role === "admin") await page.screenshot({ path: output + "/admin-device-guide.png", fullPage: true, animations: "disabled" });
+    for (const route of ["sensors", "settings", "maintenance", "ai-evaluation"]) {
+      await page.goto(base + "/dashboard/" + route);
+      const labels = await page.locator("main label, main option, main th").allTextContents();
+      check(labels.every((label) => !/Oksigen|Alkalinitas|Keasaman|\bDO\b|\bAcid\b/.test(label)), "No retired parameter controls on " + route);
+    }
+    await page.goto(base + "/dashboard");
+    await page.getByTestId("latest-dashboard").waitFor();
+    await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
+    await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+    await page.getByRole("heading", { name: "Pond Water Quality", exact: true }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: "Pond Water Quality", exact: true }).waitFor();
+    check(await page.locator("html").getAttribute("lang") === "en", role + " language survives reload");
+    check(await page.locator("html").getAttribute("data-theme") === "dark", role + " theme survives reload");
+    await logo(page.locator("header"), "Dark");
+    await page.screenshot({ path: output + "/" + role + "-mobile-dark-en.png", fullPage: false, animations: "disabled" });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: output + "/" + role + "-desktop-dark-en.png", fullPage: false, animations: "disabled" });
+    await page.goto(base + "/dashboard/devices");
+    await page.getByRole("heading", { name: "EBII Device Connection Guide", exact: true }).waitFor();
+    check(true, role + " connection guide follows the selected language");
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Device guide fits viewport " + width);
+    }
+    await page.getByRole("button", { name: "Light mode", exact: true }).click();
+    await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
     await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await page.waitForURL(base + "/");
     check((await context.request.get(base + "/api/operations")).status() === 401, "Logout ends server authorization");

@@ -9,6 +9,11 @@ Alur sensor: perangkat → MQTT TLS / HTTPS → Go → backend transaksi → SQL
 Alur web: event tersimpan → SSE per tambak → refresh dashboard Admin/Petambak.
 Alur brush: akun berwenang → antrean SQLite → Go → perangkat → ACK → status terlapor.
 
+Panduan firmware juga tersedia pada dashboard **Lanjutan → Perangkat & IoT →
+Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan dan
+payload, HTTPS, MQTT TLS/CA, brush beserta fallback HTTP, serta troubleshooting.
+Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
+
 ## Service dan alamat
 
 - MQTT TLS: `202.141.15.3:8883`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`.

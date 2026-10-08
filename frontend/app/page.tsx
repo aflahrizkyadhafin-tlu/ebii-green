@@ -1,5 +1,6 @@
 "use client";
 
+import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/siteConfig";
 import BrandLogo from "@/components/BrandLogo";
+import PreferenceControls from "@/components/PreferenceControls";
 
 /* ─── Scroll-reveal hook ─── */
 function useReveal() {
@@ -54,6 +56,7 @@ function Counter({ target, suffix = "" }: { target: number; suffix?: string }) {
 
 /* ─── Navbar ─── */
 function Navbar() {
+  const { t } = usePreferences();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 20);
@@ -61,18 +64,19 @@ function Navbar() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? "bg-gray-950/90 backdrop-blur-xl border-b border-white/5 shadow-2xl" : "bg-transparent"}`}>
-      <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-        <Link href="/" aria-label="EBII Green System · Beranda" className="shrink-0"><BrandLogo tone="dark" className="w-32 sm:w-48" /></Link>
-        <div className="flex items-center gap-4">
-          <Link href="/guest" className="text-sm text-gray-400 hover:text-white font-medium transition-colors duration-200 hidden sm:block">
+    <nav className={`fixed top-0 left-0 right-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-xl transition-all duration-500 ${scrolled ? "shadow-sm" : ""}`}>
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+        <Link href="/" aria-label={t("EBII Green System · Beranda")} className="shrink-0"><BrandLogo className="w-20 sm:w-48" /></Link>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <PreferenceControls />
+          <Link href="/guest" className="text-sm text-slate-600 hover:text-teal-700 font-medium transition-colors duration-200 hidden sm:block"><Text>
             Demo
-          </Link>
-          <Link href="/login" className="relative text-sm font-semibold px-5 py-2.5 rounded-xl overflow-hidden group">
+          </Text></Link>
+          <Link href="/login" aria-label={t("Masuk Dashboard")} className="relative text-sm font-semibold px-3 sm:px-5 py-2.5 rounded-xl overflow-hidden group">
             <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-500 group-hover:from-emerald-400 group-hover:to-teal-400 transition-all duration-300" />
             <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-500 blur-md opacity-0 group-hover:opacity-60 transition-opacity duration-300" />
             <span className="relative text-white flex items-center gap-1.5">
-              Masuk Dashboard
+              <span className="hidden sm:inline"><Text>Masuk Dashboard</Text></span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-200" />
             </span>
           </Link>
@@ -87,17 +91,17 @@ function FloatingSensorCard({ label, value, unit, status, delay = false }: {
   label: string; value: string; unit: string; status: "normal" | "warning"; delay?: boolean;
 }) {
   return (
-    <div className={`${delay ? "float-delay" : "float"} bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-4 py-3 min-w-[130px] shadow-xl`}>
+    <div className={`${delay ? "float-delay" : "float"} bg-white backdrop-blur-md border border-slate-200 rounded-2xl px-4 py-3 min-w-[130px] shadow-sm`}>
       <div className="flex items-center gap-1.5 mb-1">
         <div className={`w-1.5 h-1.5 rounded-full ${status === "normal" ? "bg-emerald-400" : "bg-amber-400"} dot-pulse`} />
-        <span className="text-[10px] text-white/60 font-medium uppercase tracking-wider">{label}</span>
+        <span className="text-[10px] text-slate-500 font-medium uppercase tracking-wider"><Text>{label}</Text></span>
       </div>
       <div className="flex items-baseline gap-1">
-        <span className="text-xl font-bold text-white">{value}</span>
-        <span className="text-xs text-white/50">{unit}</span>
+        <span className="text-xl font-bold text-slate-900">{value}</span>
+        <span className="text-xs text-slate-500">{unit}</span>
       </div>
       <div className={`text-[10px] font-semibold mt-1 ${status === "normal" ? "text-emerald-400" : "text-amber-400"}`}>
-        {status === "normal" ? "● Normal" : "● Waspada"}
+        <Text>{status === "normal" ? "● Normal" : "● Waspada"}</Text>
       </div>
     </div>
   );
@@ -122,12 +126,13 @@ const WORKFLOW = [
 ];
 
 const PARAMS = [
-  { label: "Ammonia (NH₃)", icon: <Droplets className="w-4 h-4" />, value: "0.42", unit: "mg/L", color: "text-blue-400", ring: "ring-blue-500/30" },
-  { label: "Nitrite (NO₂)", icon: <Activity className="w-4 h-4" />, value: "0.18", unit: "mg/L", color: "text-violet-400", ring: "ring-violet-500/30" },
-  { label: "Nitrate (NO₃)", icon: <Cpu className="w-4 h-4" />, value: "12.5", unit: "mg/L", color: "text-indigo-400", ring: "ring-indigo-500/30" },
-  { label: "Signal", icon: <Wifi className="w-4 h-4" />, value: "-65", unit: "dBm", color: "text-emerald-400", ring: "ring-emerald-500/30" },
-  { label: "Temp", icon: <Thermometer className="w-4 h-4" />, value: "29.4", unit: "°C", color: "text-orange-400", ring: "ring-orange-500/30" },
-  { label: "pH Air", icon: <Droplets className="w-4 h-4" />, value: "7.6", unit: "", color: "text-green-400", ring: "ring-green-500/30" },
+  { label: "Signal", icon: <Wifi className="w-4 h-4" />, value: "-65", unit: "dBm", color: "text-emerald-600", ring: "ring-emerald-500/30" },
+  { label: "Temp", icon: <Thermometer className="w-4 h-4" />, value: "29.4", unit: "°C", color: "text-orange-600", ring: "ring-orange-500/30" },
+  { label: "pH", icon: <Gauge className="w-4 h-4" />, value: "7.6", unit: "", color: "text-green-600", ring: "ring-green-500/30" },
+  { label: "Ammonia", icon: <Droplets className="w-4 h-4" />, value: "0.42", unit: "mg/L", color: "text-blue-600", ring: "ring-blue-500/30" },
+  { label: "Nitrate", icon: <Cpu className="w-4 h-4" />, value: "12.5", unit: "mg/L", color: "text-indigo-600", ring: "ring-indigo-500/30" },
+  { label: "Nitrite", icon: <Activity className="w-4 h-4" />, value: "0.18", unit: "mg/L", color: "text-violet-600", ring: "ring-violet-500/30" },
+  { label: "Status", icon: <Shield className="w-4 h-4" />, value: "Normal", unit: "", color: "text-teal-600", ring: "ring-teal-500/30" },
 ];
 
 const LANDING_STRUCTURED_DATA = {
@@ -157,7 +162,7 @@ export default function LandingPage() {
   const statsRef    = useReveal();
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white overflow-x-hidden">
+    <div className="landing-page min-h-screen bg-background text-slate-900 overflow-x-hidden">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(LANDING_STRUCTURED_DATA).replace(/</g, "\\u003c") }}
@@ -167,7 +172,7 @@ export default function LandingPage() {
       {/* ══ HERO ══ */}
       <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden pt-20">
         {/* Mesh gradient background */}
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-950 via-teal-950/40 to-gray-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-teal-50 to-background dark:via-teal-950/40" />
 
         {/* Animated blobs */}
         <div className="blob absolute top-20 left-1/4 w-96 h-96 bg-teal-600/20 rounded-full blur-3xl pointer-events-none" />
@@ -190,30 +195,30 @@ export default function LandingPage() {
             <div className="relative flex">
               <span className="w-2 h-2 bg-emerald-400 rounded-full" />
               <span className="ping-slow absolute inset-0 w-2 h-2 bg-emerald-400 rounded-full" />
-            </div>
+            </div><Text>
             Sustainable Smart Aquaculture Technology
-          </div>
+          </Text></div>
 
           {/* Headline */}
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-tight tracking-tight mb-6">
-            <span className="text-white">EBII </span>
+            <span className="text-slate-900"><Text>EBII </Text></span>
             <span
               className="animate-gradient-x text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400"
-            >
+            ><Text>
               Green System
-            </span>
+            </Text></span>
           </h1>
 
-          <p className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto mb-3 leading-relaxed">
-            Developing an Intelligent Technology for{" "}
-            <span className="text-teal-300 font-medium">Sustainable Wastewater Management</span>{" "}
-            and{" "}
-            <span className="text-emerald-300 font-medium">Carbon Emission Reduction</span>{" "}
+          <p className="text-gray-400 text-base sm:text-lg max-w-2xl mx-auto mb-3 leading-relaxed"><Text>
+            Developing an Intelligent Technology for</Text>{" "}
+            <span className="text-teal-300 font-medium"><Text>Sustainable Wastewater Management</Text></span>{" "}<Text>
+            and</Text>{" "}
+            <span className="text-emerald-300 font-medium"><Text>Carbon Emission Reduction</Text></span>{" "}<Text>
             in Aquaculture
-          </p>
-          <p className="text-gray-500 text-sm max-w-xl mx-auto mb-10">
+          </Text></p>
+          <p className="text-gray-500 text-sm max-w-xl mx-auto mb-10"><Text>
             Platform monitoring cerdas berbasis IoT & AI untuk memantau kualitas air tambak secara real-time, mengoptimalkan aerasi, dan mewujudkan tambak ramah lingkungan.
-          </p>
+          </Text></p>
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-16">
@@ -224,41 +229,39 @@ export default function LandingPage() {
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-500" />
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               <div className="absolute inset-0 blur-xl bg-gradient-to-r from-emerald-500 to-teal-500 opacity-0 group-hover:opacity-50 transition-opacity duration-300 scale-110" />
-              <span className="relative flex items-center gap-2 text-white">
+              <span className="relative flex items-center gap-2 text-white"><Text>
                 Masuk Dashboard
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                </Text><ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
               </span>
             </Link>
             <Link
               href="/guest"
               className="group inline-flex items-center justify-center gap-2 font-semibold px-8 py-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 text-white transition-all duration-300"
             >
-              <Globe className="w-4 h-4 text-gray-400 group-hover:text-white transition-colors" />
+              <Globe className="w-4 h-4 text-gray-400 group-hover:text-white transition-colors" /><Text>
               Lihat Demo Tamu
-            </Link>
+            </Text></Link>
           </div>
 
           {/* Floating sensor cards */}
-          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-            <FloatingSensorCard label="Ammonia" value="0.42" unit="mg/L" status="normal" />
-            <FloatingSensorCard label="pH Air" value="7.6" unit="" status="normal" delay />
-            <FloatingSensorCard label="Acid" value="7.1" unit="" status="normal" />
-            <FloatingSensorCard label="Suhu" value="29.4" unit="°C" status="normal" delay />
-            <FloatingSensorCard label="Nitrite" value="1.12" unit="mg/L" status="warning" />
+          <p className="mb-3 text-xs text-slate-500"><Text>Contoh Sensor · Data Demo</Text></p>
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4" data-testid="landing-sensors">
+            {PARAMS.map((parameter, index) => <FloatingSensorCard key={parameter.label} {...parameter} status="normal" delay={index % 2 === 1} />)}
           </div>
         </div>
 
         {/* Scroll cue */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-gray-600">
-          <span className="text-[11px] uppercase tracking-widest">Scroll</span>
+          <span className="text-[11px] uppercase tracking-widest"><Text>Scroll</Text></span>
           <ChevronDown className="w-4 h-4 animate-bounce" />
         </div>
       </section>
 
       {/* ══ STATS ══ */}
       <section className="py-20 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-950 to-teal-950/20" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background to-teal-50 dark:to-teal-950/20" />
         <div className="relative max-w-6xl mx-auto px-6">
+          <p className="mb-4 text-center text-xs text-slate-500"><Text>Angka pada halaman publik merupakan ilustrasi, bukan pembacaan kolam. Data operasional dan batas sesuai SOP tersedia setelah login dan integrasi perangkat.</Text></p>
           <div ref={statsRef} className="reveal stagger-children grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { num: 6, suffix: "", label: "Parameter Terukur", icon: <Droplets className="w-5 h-5" />, color: "from-blue-500 to-cyan-500" },
@@ -271,10 +274,10 @@ export default function LandingPage() {
                 <div className={`inline-flex w-12 h-12 rounded-xl bg-gradient-to-br ${s.color} items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
                   {s.icon}
                 </div>
-                <div className="text-4xl font-black text-white mb-1">
+                <div className="text-4xl font-black text-slate-900 mb-1">
                   <Counter target={s.num} suffix={s.suffix} />
                 </div>
-                <div className="text-sm text-gray-400">{s.label}</div>
+                <div className="text-sm text-gray-400"><Text>{s.label}</Text></div>
               </div>
             ))}
           </div>
@@ -287,15 +290,15 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6">
           <div ref={workflowRef} className="reveal text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-semibold px-4 py-2 rounded-full mb-5">
-              <Activity className="w-3.5 h-3.5" /> Alur Kerja Sistem
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-              Dari Sensor Hingga{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400">Kontrol Aerator</span>
+              <Activity className="w-3.5 h-3.5" /><Text> Alur Kerja Sistem
+            </Text></div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4"><Text>
+              Dari Sensor Hingga</Text>{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400"><Text>Kontrol Aerator</Text></span>
             </h2>
-            <p className="text-gray-400 text-sm max-w-lg mx-auto">
+            <p className="text-gray-400 text-sm max-w-lg mx-auto"><Text>
               Pipeline data terintegrasi yang menghubungkan sensor IoT, kecerdasan AI, hingga kontrol perangkat lapangan secara otomatis.
-            </p>
+            </Text></p>
           </div>
 
           {/* Steps */}
@@ -324,8 +327,8 @@ export default function LandingPage() {
                     {step.icon}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-white">{step.label}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{step.desc}</p>
+                    <p className="text-sm font-bold text-white"><Text>{step.label}</Text></p>
+                    <p className="text-xs text-gray-500 mt-0.5"><Text>{step.desc}</Text></p>
                   </div>
                 </div>
                 {/* Mobile arrow */}
@@ -346,17 +349,17 @@ export default function LandingPage() {
         <div className="max-w-6xl mx-auto px-6">
           <div ref={benefitsRef} className="reveal text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold px-4 py-2 rounded-full mb-5">
-              <Leaf className="w-3.5 h-3.5" /> Keunggulan Sistem
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-              Teknologi Terdepan untuk{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">
+              <Leaf className="w-3.5 h-3.5" /><Text> Keunggulan Sistem
+            </Text></div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4"><Text>
+              Teknologi Terdepan untuk</Text>{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400"><Text>
                 Tambak Modern
-              </span>
+              </Text></span>
             </h2>
-            <p className="text-gray-400 text-sm max-w-lg mx-auto">
+            <p className="text-gray-400 text-sm max-w-lg mx-auto"><Text>
               Solusi menyeluruh yang mengintegrasikan IoT, AI, dan sistem kontrol cerdas untuk hasil panen optimal.
-            </p>
+            </Text></p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 stagger-children">
@@ -368,11 +371,11 @@ export default function LandingPage() {
                 {/* Glow on hover */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${b.grad} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`} />
 
-                <div className={`inline-flex w-11 h-11 bg-gradient-to-br ${b.grad} rounded-xl items-center justify-center mb-4 shadow-lg ${b.glow} group-hover:scale-110 transition-transform duration-300`}>
+                <div className={`inline-flex w-11 h-11 bg-gradient-to-br ${b.grad} text-white rounded-xl items-center justify-center mb-4 shadow-lg ${b.glow} group-hover:scale-110 transition-transform duration-300`}>
                   {b.icon}
                 </div>
-                <h3 className="text-sm font-bold text-white mb-2">{b.title}</h3>
-                <p className="text-xs text-gray-400 leading-relaxed">{b.desc}</p>
+                <h3 className="text-sm font-bold text-white mb-2"><Text>{b.title}</Text></h3>
+                <p className="text-xs text-gray-400 leading-relaxed"><Text>{b.desc}</Text></p>
               </div>
             ))}
           </div>
@@ -382,25 +385,25 @@ export default function LandingPage() {
       {/* ══ LIVE PARAMETERS ══ */}
       <section className="py-24 relative overflow-hidden">
         {/* Dark glass BG */}
-        <div className="absolute inset-0 bg-gradient-to-b from-gray-950 via-teal-950/30 to-gray-950" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-teal-50 to-background dark:via-teal-950/30" />
         <div className="blob absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-teal-500/8 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative max-w-6xl mx-auto px-6">
           <div ref={paramsRef} className="reveal text-center mb-16">
             <div className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold px-4 py-2 rounded-full mb-5">
               <Activity className="w-3.5 h-3.5" />
-              <span className="dot-pulse inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 mr-1" />
+              <span className="dot-pulse inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 mr-1" /><Text>
               Contoh Sensor · Data Demo
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-              8 Parameter Kualitas Air{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-teal-400">
+            </Text></div>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4"><Text>
+              6 Parameter Sensor & Status</Text>{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-teal-400"><Text>
                 Dipantau Real-Time
-              </span>
+              </Text></span>
             </h2>
-            <p className="text-gray-400 text-sm max-w-lg mx-auto">
+            <p className="text-gray-400 text-sm max-w-lg mx-auto"><Text>
               Angka pada halaman publik merupakan ilustrasi, bukan pembacaan kolam. Data operasional dan batas sesuai SOP tersedia setelah login dan integrasi perangkat.
-            </p>
+            </Text></p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 stagger-children">
@@ -423,7 +426,7 @@ export default function LandingPage() {
                   <span className={`text-2xl font-black ${p.color}`}>{p.value}</span>
                   <span className="text-xs text-gray-500">{p.unit}</span>
                 </div>
-                <p className="text-[11px] text-gray-500 font-medium">{p.label}</p>
+                <p className="text-[11px] text-gray-500 font-medium"><Text>{p.label}</Text></p>
                 <div className="mt-2.5 h-1 bg-white/5 rounded-full overflow-hidden">
                   <div className={`h-full bg-gradient-to-r ${p.color.includes("blue") ? "from-blue-500 to-cyan-500" : p.color.includes("violet") ? "from-violet-500 to-purple-500" : p.color.includes("indigo") ? "from-indigo-500 to-blue-500" : p.color.includes("teal") ? "from-teal-500 to-emerald-500" : p.color.includes("cyan") ? "from-cyan-500 to-teal-500" : p.color.includes("emerald") ? "from-emerald-500 to-green-500" : p.color.includes("orange") ? "from-orange-500 to-amber-500" : "from-green-500 to-teal-500"} rounded-full transition-all duration-1000`}
                     style={{ width: "72%" }} />
@@ -448,15 +451,15 @@ export default function LandingPage() {
           <div className="inline-flex w-16 h-16 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl items-center justify-center mb-8 shadow-2xl shadow-emerald-500/30 mx-auto">
             <CheckCircle className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white mb-5 leading-tight">
-            Mulai Monitor Tambak{" "}
-            <span className="text-transparent bg-clip-text animate-gradient-x bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
+          <h2 className="text-3xl sm:text-5xl font-black text-white mb-5 leading-tight"><Text>
+            Mulai Monitor Tambak</Text>{" "}
+            <span className="text-transparent bg-clip-text animate-gradient-x bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400"><Text>
               Anda Sekarang
-            </span>
+            </Text></span>
           </h2>
-          <p className="text-gray-400 text-base mb-10 max-w-xl mx-auto leading-relaxed">
+          <p className="text-gray-400 text-base mb-10 max-w-xl mx-auto leading-relaxed"><Text>
             Bergabunglah dengan sistem monitoring cerdas EBII Green System. Pilih role Anda dan mulai pantau kualitas air tambak secara real-time.
-          </p>
+          </Text></p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/login"
@@ -464,17 +467,17 @@ export default function LandingPage() {
             >
               <div className="absolute inset-0 bg-gradient-to-r from-emerald-500 to-teal-500 group-hover:from-emerald-400 group-hover:to-teal-400 transition-all duration-300" />
               <div className="absolute inset-0 blur-xl bg-gradient-to-r from-emerald-500 to-teal-500 opacity-60 scale-110" />
-              <span className="relative flex items-center gap-2">
+              <span className="relative flex items-center gap-2"><Text>
                 Masuk Dashboard
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                </Text><ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
               </span>
             </Link>
             <Link
               href="/guest"
               className="inline-flex items-center justify-center gap-2 font-semibold px-8 py-4 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white transition-all duration-300"
-            >
+            ><Text>
               Demo Tamu
-            </Link>
+            </Text></Link>
           </div>
 
           {/* Trust badges */}
@@ -496,13 +499,13 @@ export default function LandingPage() {
       {/* ══ FOOTER ══ */}
       <footer className="border-t border-white/5 py-10">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-5">
-          <BrandLogo tone="dark" className="w-48" />
-          <p className="text-xs text-gray-600 text-center">
+          <BrandLogo className="w-48" />
+          <p className="text-xs text-gray-600 text-center"><Text>
             © 2026 EBII — Intelligent Technology for Sustainable Aquaculture
-          </p>
+          </Text></p>
           <div className="flex items-center gap-1.5 text-xs">
             <Leaf className="w-3 h-3 text-emerald-500" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400 font-semibold">Eco-Friendly Tech</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400 font-semibold"><Text>Eco-Friendly Tech</Text></span>
           </div>
         </div>
       </footer>

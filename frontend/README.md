@@ -5,15 +5,29 @@ Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari HTTPS
 ## Delapan modul
 
 1. **Perangkat & Integrasi IoT**: registrasi meter/sensor, API key per perangkat (hanya tampil sekali), rotasi, online/stale/offline, waktu pengukuran dan waktu diterima.
-2. **Pusat Alarm**: DO/pH/suhu dan batas kimia opsional, kehilangan telemetri, anomali daya, pemulihan, acknowledgement terpisah, penanggung jawab, catatan tindakan, antrean Telegram/WhatsApp dan retry. Worker memeriksa kondisi setiap 60 detik walaupun browser ditutup.
+2. **Pusat Alarm**: Temp/pH dan batas Ammonia, Nitrate, Nitrite, kehilangan telemetri, anomali daya, pemulihan, acknowledgement terpisah, penanggung jawab, catatan tindakan, antrean Telegram/WhatsApp dan retry. Worker memeriksa kondisi setiap 60 detik walaupun browser ditutup. Alarm parameter lama tidak ditampilkan, tanpa menghapus rekamannya.
 3. **Aerator Intelligence**: V/A/W/kWh/PF, status running, jam operasi terkonfirmasi, alarm beban rendah/tinggi/operasi di luar ekspektasi yang menetap selama durasi konfigurasi. expectedOn adalah ekspektasi, bukan perintah kendali atau scheduler otomatis.
-4. **DO & Aerasi**: pencatatan perangkat/manual, tren DO dan daya pada periode sama, pemisahan sumber, riwayat dan ekspor. Korelasi tidak membuktikan efektivitas transfer oksigen.
+4. **Monitoring Sensor**: Signal (dBm), Temp (°C), pH, Ammonia (mg/L), Nitrate (mg/L), Nitrite (mg/L), dan Status. Pencatatan perangkat/manual, pemisahan sumber, grafik, riwayat, dan ekspor. Parameter Alkali, Acid, dan DO tidak ada pada antarmuka aktif.
 5. **Logbook & Siklus**: tebar, pakan, pergantian air, kematian, sampling, panen, biaya/tindakan, tutup siklus, estimasi survival dan FCR berbasis catatan. Siklus ditutup tidak menerima catatan tambahan.
 6. **Biaya, Energi & Karbon**: selisih meter aktual, tarif terkonfigurasi, biaya logbook/perawatan, intensitas kWh/kg panen, perbandingan baseline estimasi, faktor emisi dengan sumber/tahun/wilayah. Tidak ada faktor emisi atau tarif universal yang dikarang.
 7. **Perawatan & Kalibrasi**: rencana/jatuh tempo, penyelesaian dan biaya, koefisien skala/offset sensor. Data mentah disimpan; koreksi hanya berlaku untuk pembacaan berikutnya, tidak menulis ulang sejarah.
 8. **Peramalan & Evaluasi**: regresi linier sederhana per sumber/parameter, holdout kronologis terakhir 25%, MAE dibanding baseline nilai terakhir, aktual yang cocok waktu/sumber, error aktual dan umpan balik petambak. Minimum 6 sampel dalam 24 jam, rentang minimal 5 menit dan sampel terakhir tidak lebih lama dari 30 menit; horizon 15–360 menit. Prediksi bukan diagnosis dan tidak memakai persentase confidence buatan.
 
 ## Menjalankan
+
+### Preferensi tampilan · pembaruan workspace 8 Oktober 2026
+
+Landing page, login, demo tamu, dan dashboard memakai light mode serta bahasa Indonesia secara bawaan, termasuk ketika tema perangkat pengguna gelap. Tombol bulan/matahari dan pemilih ID/EN tersedia di navigasi. Pilihan disimpan setahun pada cookie `ebii_theme` dan `ebii_language`; server memvalidasi nilainya dan menginisialisasi HTML sebelum halaman dirender. Tidak ada perubahan pada cookie autentikasi, akun, password, atau database.
+
+Logo tetap menggunakan aset asli `EBII Green System Logo - Light.png` dan `EBII Green System Logo - Dark.png`. Enam parameter sensor beserta Status berlaku pada kartu, riwayat, formulir manual, pilihan grafik/model, kalibrasi, dan batas kualitas air. URL lama `/dashboard/do` dialihkan ke `/dashboard/sensors`. Data/API legacy tetap kompatibel; menghapus parameter dari antarmuka tidak menghapus data historis atau mengubah batas DO yang tersimpan. Angka, nama tambak/perangkat, catatan pengguna, rupiah, dan waktu WIB tetap mempertahankan data asal.
+
+`npm run check:preferences` memeriksa render komponen kedua role, inisialisasi cookie, ID/EN, logo, parameter, data kosong, dan non-mutasi data tanpa membuka server atau database. Router/jaringan dan dimensi grafik menggunakan stub; ini bukan pemeriksaan visual browser. Pengujian Playwright pada `scripts/check-release.mjs` juga mencakup penggantian tema/bahasa dan persistensi setelah reload.
+
+Panduan koneksi alat kini tersedia pada **Lanjutan → Perangkat & IoT**, dalam enam langkah: registrasi Admin, parameter/payload, HTTPS, MQTT TLS/CA, brush dan fallback HTTP, serta verifikasi/troubleshooting. Bagian dapat dibuka satu per satu agar halaman tetap ringkas. Contoh angka hanya ilustrasi dan tidak mengirim data atau mengaktifkan relay. Device ID mengikuti perangkat yang sedang diedit atau baru diregistrasikan; API key tidak dimasukkan dalam contoh.
+
+Pengujian penulisan dilakukan pada database lokal terisolasi; pengujian rilis produksi hanya membaca data operasional. Build produksi normal membutuhkan akses Google Fonts dan harus dijalankan pada Linux untuk image server. Bagian rilis bertanggal sebelumnya di bawah merupakan riwayat, bukan penunjuk versi aktif.
+
+Verifikasi lokal pembaruan ini: lint, TypeScript, build webpack normal, 47 pemeriksaan perhitungan, 829 pemeriksaan komponen/preferensi, 90 pemeriksaan API, 83 interaksi UI, dan 196 pemeriksaan rilis baca-saja lulus. Browser memeriksa viewport 320/390/768/1440 piksel, persistensi tema/bahasa, panduan HTTP/MQTT/brush, serta cakupan akun. Tangkapan layar light/dark desktop dan ponsel diperiksa secara visual. Tidak memakai mock Google Fonts pada build rilis.
 
 Node.js **22.13+** diperlukan (node:sqlite). Tidak perlu broker/database tambahan untuk pilot ini. Dependensi dipin melalui lockfile. Next.js diperbarui ke 16.3.8; SheetJS 0.20.3 diambil dari [CDN resmi maintainer](https://docs.sheetjs.com/docs/getting-started/installation/nodejs/), karena paket registry lama tidak menerima pembaruan tersebut.
 
@@ -84,6 +98,7 @@ Terminal kedua:
     npm run lint
     npx tsc --noEmit
     npm run check:calculations
+    npm run check:preferences
     EBII_TEST_URL=http://127.0.0.1:3104 npm run check:operations
     EBII_TEST_URL=http://127.0.0.1:3104 EBII_PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs npm run check:ui
 

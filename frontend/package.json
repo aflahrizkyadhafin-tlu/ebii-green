@@ -9,6 +9,7 @@
     "lint": "eslint",
     "check:operations": "node scripts/check-operations.mjs",
     "check:calculations": "node scripts/check-calculations.mjs",
+    "check:preferences": "node scripts/check-preferences.mjs",
     "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {

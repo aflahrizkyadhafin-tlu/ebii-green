@@ -1,4 +1,5 @@
 "use client";
+import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -18,7 +19,6 @@ import Trend from "./MeasuredTrend";
 import { useOperations } from "@/lib/operations-context";
 import {
   METRICS,
-  OPTIONAL_QUALITY_METRICS,
   JOURNAL_LABELS,
   cycleSummary,
   deviceHealth,
@@ -33,6 +33,7 @@ import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
 import TablePagination from "./TablePagination";
 import SensorCard from "./SensorCard";
 import BrushControls from "./BrushControls";
+import DeviceConnectionGuide from "./DeviceConnectionGuide";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 
 export type OperationMode =
@@ -40,7 +41,6 @@ export type OperationMode =
   | "devices"
   | "alerts"
   | "aerators"
-  | "do"
   | "logbook"
   | "costs"
   | "maintenance"
@@ -63,10 +63,6 @@ const TITLES: Record<OperationMode, [string, string]> = {
   aerators: [
     "Aerator Intelligence",
     "Pantau beban listrik dan penyimpangan operasional dengan bukti pembacaan. Status jadwal bukan perintah untuk menyalakan perangkat.",
-  ],
-  do: [
-    "Oksigen Terlarut & Hasil Aerasi",
-    "Bandingkan DO terukur dengan daya aerator pada periode yang sama. Batas DO harus disesuaikan dengan spesies dan SOP mitra.",
   ],
   logbook: [
     "Logbook & Siklus Budidaya",
@@ -94,7 +90,7 @@ const TITLES: Record<OperationMode, [string, string]> = {
   ],
   settings: [
     "Threshold Kualitas Air",
-    "Atur batas DO, pH, dan suhu per tambak. Nilai awal adalah template yang perlu disesuaikan dengan SOP budidaya.",
+    "Atur batas Temp, pH, Ammonia, Nitrate, dan Nitrite per tambak sesuai SOP budidaya.",
   ],
   users: [
     "Pengguna & Cakupan Akses",
@@ -173,20 +169,20 @@ function Card({
 }) {
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="text-base font-bold text-slate-900">{title}</h2>
+      <h2 className="text-base font-bold text-slate-900"><Text>{title}</Text></h2>
       {description && (
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          {description}
+          <Text>{description}</Text>
         </p>
       )}
-      <div className="mt-4">{children}</div>
+      <div className="mt-4"><Text>{children}</Text></div>
     </section>
   );
 }
 function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm leading-relaxed text-slate-500">
-      {children}
+      <Text>{children}</Text>
     </div>
   );
 }
@@ -203,14 +199,14 @@ function Badge({
     <span
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${danger ? "bg-red-100 text-red-700" : good ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}
     >
-      {children}
+      <Text>{children}</Text>
     </span>
   );
 }
 function Stats({
   items,
 }: {
-  items: { label: string; value: ReactNode; note?: string; icon?: ReactNode }[];
+  items: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }[];
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -220,16 +216,16 @@ function Stats({
           className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            {item.label}
+            <Text>{item.label}</Text>
             <span className="text-teal-600">
               {item.icon ?? <Activity className="h-4 w-4" />}
             </span>
           </div>
           <p className="mt-3 break-words text-2xl font-bold text-slate-900">
-            {item.value}
+            <Text>{item.value}</Text>
           </p>
           {item.note && (
-            <p className="mt-1 text-xs text-slate-500">{item.note}</p>
+            <p className="mt-1 text-xs text-slate-500"><Text>{item.note}</Text></p>
           )}
         </section>
       ))}
@@ -247,6 +243,7 @@ function Form({
   submit?: string;
   reset?: boolean;
 }) {
+  const { t } = usePreferences();
   const [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
@@ -294,15 +291,15 @@ function Form({
             key={field.name}
           >
             <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              {field.label}
-              {field.required !== false && field.type !== "checkbox"
+              <Text>{field.label}</Text>
+              <Text>{field.required !== false && field.type !== "checkbox"
                 ? " *"
-                : ""}
+                : ""}</Text>
             </span>
             {field.type === "select" ? (
               <select
                 name={field.name}
-                aria-label={`${field.label}${field.required !== false ? " *" : ""}`}
+                aria-label={`${t(field.label)}${field.required !== false ? " *" : ""}`}
                 className={inputStyle}
                 required={field.required !== false}
                 defaultValue={String(
@@ -311,7 +308,7 @@ function Form({
               >
                 {field.options?.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {field.name.endsWith("Id") ? option.label : <Text>{option.label}</Text>}
                   </option>
                 ))}
               </select>
@@ -332,7 +329,7 @@ function Form({
                   defaultChecked={Boolean(field.value)}
                   className="h-4 w-4 accent-teal-700"
                 />
-                <span className="text-sm text-slate-500">Aktif</span>
+                <span className="text-sm text-slate-500"><Text>Aktif</Text></span>
               </span>
             ) : (
               <input
@@ -356,7 +353,7 @@ function Form({
             )}{" "}
             {field.help && (
               <span className="mt-1 block text-xs leading-relaxed text-slate-500">
-                {field.help}
+                <Text>{field.help}</Text>
               </span>
             )}
           </label>
@@ -367,7 +364,7 @@ function Form({
           role="alert"
           className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
         >
-          {error}
+          <Text>{error}</Text>
         </p>
       )}
       {success && (
@@ -375,11 +372,11 @@ function Form({
           role="status"
           className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700"
         >
-          {success}
+          <Text>{success}</Text>
         </p>
       )}
       <button className={buttonStyle} disabled={pending}>
-        {pending ? "Menyimpan…" : submit}
+        <Text>{pending ? "Menyimpan…" : submit}</Text>
       </button>
     </form>
   );
@@ -399,7 +396,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
                   key={h}
                   className="whitespace-nowrap px-3 py-3 text-xs font-semibold text-slate-500"
                 >
-                  {h}
+                  <Text>{h}</Text>
                 </th>
               ))}
             </tr>
@@ -428,7 +425,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
       />
     </>
   ) : (
-    <Empty>Belum ada data untuk tampilan ini.</Empty>
+    <Empty><Text>Belum ada data untuk tampilan ini.</Text></Empty>
   );
 }
 function PondSelect({
@@ -440,21 +437,22 @@ function PondSelect({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const { t } = usePreferences();
   return (
     <label className="block min-w-48">
-      <span className="mb-1 block text-xs font-semibold text-slate-500">
+      <span className="mb-1 block text-xs font-semibold text-slate-500"><Text>
         Tambak
-      </span>
+      </Text></span>
       <select
         className={inputStyle}
-        aria-label="Tambak"
+        aria-label={t("Tambak")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
         {data.ponds.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
-            {p.monitoringEnabled ? "" : " (monitoring nonaktif)"}
+            <Text>{p.monitoringEnabled ? "" : " (monitoring nonaktif)"}</Text>
           </option>
         ))}
       </select>
@@ -545,19 +543,20 @@ function DownloadReport({
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" />
-            {pending === format ? "Membuat…" : format}
+            <Text>{pending === format ? "Membuat…" : format}</Text>
           </button>
         ))}
       </div>
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-700">
-          {error}
+          <Text>{error}</Text>
         </p>
       )}
     </div>
   );
 }
 function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: string; connectionError: boolean }) {
+  const { t } = usePreferences();
   const { mode } = usePetambakMode();
   const [selectedSource, setSelectedSource] = useState("");
   const [metric, setMetric] = useState<Metric>("ph");
@@ -573,7 +572,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   if (!sources.length) sources.push("manual");
   const source = sources.includes(selectedSource) ? selectedSource : sources[0];
   const sourceDevice = devices.find((d) => d.id === source);
-  const sourceName = source === "manual" ? "Pengukuran manual" : sourceDevice?.name ?? source;
+  const sourceName = source === "manual" ? t("Pengukuran manual") : sourceDevice?.name ?? source;
   const active = data.alarms.filter((a) => a.active && a.pondId === pondId);
   const online = devices.filter((d) => deviceHealth(d, now) === "online");
   const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
@@ -585,7 +584,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
     (r.deviceId ?? "manual") === source &&
     DASHBOARD_QUALITY_METRICS.some((key) => key === r.metric))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  if (!pond) return <Empty>Belum ada tambak yang ditugaskan. Hubungi administrator.</Empty>;
+  if (!pond) return <Empty><Text>Belum ada tambak yang ditugaskan. Hubungi administrator.</Text></Empty>;
 
   const overall = connectionError ? "Koneksi terganggu" : dashboardSourceStatus(data, pondId, source, now);
   const cards = DASHBOARD_SENSOR_METRICS.map((key) => {
@@ -627,32 +626,32 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
       />}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <div aria-label="Kualitas Air Tambak"><Card title="Kualitas Air Tambak">
+          <div aria-label={t("Kualitas Air Tambak")}><Card title="Kualitas Air Tambak">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">{pond.name}</p>
-              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500">
+              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500"><Text>
                 Sumber data
-                <select aria-label="Sumber data kualitas air" value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
-                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? "Pengukuran manual" : devices.find((d) => d.id === id)?.name ?? id}</option>)}
+                </Text><select aria-label={t("Sumber data kualitas air")} value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
+                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : devices.find((d) => d.id === id)?.name ?? id}</option>)}
                 </select>
-              </label> : <span className="text-xs text-slate-500">{sourceName}</span>}
+              </label> : <span className="text-xs text-slate-500">{source === "manual" ? t("Pengukuran manual") : sourceName}</span>}
             </div>
             <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
               {cards.map(({ key, reading, value, status, label, range }) => (
                 <SensorCard key={key} label={label} value={value === undefined ? "—" : fmt(value, key === "ph" || key === "temperature" ? 1 : 3)}
                   unit={METRICS[key].unit} status={status}
                   icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : key === "signalDbm" ? <Wifi className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
-                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · Batas ${range.min}–${range.max}` : " · Batas belum diatur"}` : "Hubungkan sensor atau catat hasil ukur."} />
+                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · ${t("Batas")} ${range.min}–${range.max}` : ` · ${t("Batas belum diatur")}`}` : "Hubungkan sensor atau catat hasil ukur."} />
               ))}
             </div>
             <div data-testid="sensor-status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
-              <div><p className="text-xs font-semibold text-slate-500">Status</p><p className="mt-1 text-sm font-bold text-slate-800">{overall}</p></div>
+              <div><p className="text-xs font-semibold text-slate-500"><Text>Status</Text></p><p className="mt-1 text-sm font-bold text-slate-800"><Text>{overall}</Text></p></div>
               <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
-              <p className="w-full text-xs leading-relaxed text-slate-500">Status kualitas air mengikuti lima parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</p>
+              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti lima parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</Text></p>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="max-w-lg text-xs leading-relaxed text-slate-500">Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</p>
-              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700">Lihat riwayat pengukuran →</Link>
+              <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</Text></p>
+              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
           <Card title="Energi & Karbon · 24 Jam Terakhir">
@@ -662,16 +661,16 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
                 ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
                 ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
-              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
+              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500"><Text>{label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</p>
-            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets} interval reset meter tidak dihitung.</p>}
-            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat laporan energi →</Link>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</Text></p>
+            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets}<Text> interval reset meter tidak dihitung.</Text></p>}
+            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat laporan energi →</Text></Link>
           </Card>
           {mode === "detail" && <Card title="Tren Kualitas Air">
-            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">Parameter grafik
-              <select aria-label="Parameter grafik" className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
-                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}>{METRICS[key].label}</option>)}
+            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>Parameter grafik
+              </Text><select aria-label={t("Parameter grafik")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
+                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
               </select>
             </label>
             <Trend key={`${pondId}:${source}:${metric}`} data={data} pondId={pondId} metric={metric} sourceId={source} />
@@ -679,24 +678,24 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
         </div>
         <div className="min-w-0 space-y-5">
           <Card title="Peringatan Tambak">
-            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold">{a.title}</p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500">Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</p>}
-            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat semua peringatan →</Link>
+            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
+            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat semua peringatan →</Text></Link>
           </Card>
           <Card title="Status Aerator">
             {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
               const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
               const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
               const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
-              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</p></div>;
-            })}</div> : <p className="text-sm leading-relaxed text-slate-500">Belum ada aerator terdaftar pada tambak ini.</p>}
-            <p className="mt-3 text-xs text-slate-400">Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</p>
-            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700">Lihat detail aerator →</Link>
+              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text></p></div>;
+            })}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada aerator terdaftar pada tambak ini.</Text></p>}
+            <p className="mt-3 text-xs text-slate-400"><Text>Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</Text></p>
+            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat detail aerator →</Text></Link>
           </Card>
           <BrushControls pondId={pondId} />
           <Card title="Peramalan Kualitas Air">
             <Brain className="mb-3 h-5 w-5 text-violet-500" />
-            {forecast ? <><p className="text-xs text-slate-500">{METRICS[forecast.metric].label} · {sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500">Target {time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500">{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</p></> : <p className="text-sm leading-relaxed text-slate-500">Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</p>}
-            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700">Buka peramalan →</Link>
+            {forecast ? <><p className="text-xs text-slate-500"><Text>{METRICS[forecast.metric].label}</Text><Text> · </Text>{sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500"><Text>Target </Text>{time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500"><Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text></p></> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</Text></p>}
+            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Buka peramalan →</Text></Link>
           </Card>
         </div>
       </div>
@@ -836,9 +835,9 @@ function Devices({
               setEditing(d);
               setSecret(null);
             }}
-          >
+          ><Text>
             Edit
-          </button>
+          </Text></button>
           <button
             className="font-semibold text-amber-700"
             onClick={() => {
@@ -849,9 +848,9 @@ function Devices({
               )
                 void rotate(d);
             }}
-          >
+          ><Text>
             Ganti key
-          </button>
+          </Text></button>
         </div>
       ) : (
         "Akses baca"
@@ -903,9 +902,9 @@ function Devices({
             <button
               onClick={() => setEditing(undefined)}
               className="mt-3 text-sm font-semibold text-teal-700"
-            >
+            ><Text>
               Tambah perangkat baru
-            </button>
+            </Text></button>
           )}
         </Card>
       )}
@@ -915,8 +914,8 @@ function Devices({
           description="Simpan sekarang. Key tidak akan dikirim lagi pada pembacaan dashboard."
         >
           <div className="space-y-3">
-            <p className="break-all text-xs text-slate-500">
-              Device ID: {secret.id}
+            <p className="break-all text-xs text-slate-500"><Text>
+              Device ID: </Text>{secret.id}
             </p>
             <input
               aria-label="API key baru"
@@ -924,42 +923,24 @@ function Devices({
               readOnly
               value={secret.key}
             />
-            <button className={buttonStyle} onClick={() => setSecret(null)}>
+            <button className={buttonStyle} onClick={() => setSecret(null)}><Text>
               Saya sudah menyimpan key
-            </button>
+            </Text></button>
           </div>
         </Card>
       )}
-      <Card
-        title="Panduan pengiriman HTTPS"
-        description="Firmware dapat mengirim satu pembacaan atau batch maksimal 100 pembacaan. Gunakan key perangkat sebagai Bearer token."
-      >
-        <pre className="overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`POST ${typeof window !== "undefined" ? window.location.origin : "https://ebii.sivia.id"}/api/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json\n\n{\n  "deviceId": "${secret?.id ?? editing?.id ?? "DEVICE_ID"}",\n  "timestamp": "ISO_8601_DARI_JAM_PERANGKAT",\n  "values": {"voltage": 220, "current": 0.12, "power": 22, "energy": 1.25},\n  "running": true\n}\n\nSensor air: "values": {"signalDbm": -65, "temperature": 28.5, "ph": 7.4, "ammonia": 0.12, "nitrate": 15, "nitrite": 0.08}\nBatch: {"deviceId": "DEVICE_ID", "readings": [{"timestamp": "...", "values": {...}}]}`}</pre>
-        <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          energy adalah meter kWh kumulatif, bukan konsumsi per kiriman. running
-          adalah status terukur dari perangkat. Paket ganda diabaikan; paket
-          historis tetap disimpan dan tidak dianggap sebagai kondisi terkini.
-          Alkalinitas/keasaman menggunakan mg/L CaCO₃, bukan skala pH.
-          Signal memakai signalDbm dalam dBm; signalStrength lama tetap persen.
-          Status pada dashboard dihitung dari data, bukan perintah kendali.
-        </p>
+      <DeviceConnectionGuide deviceId={secret?.id ?? editing?.id} />
+      <Card title="Kanal notifikasi">
         <div className="mt-3 flex gap-2">
-          <Badge good={data.channels.telegram}>
-            Telegram{" "}
-            {data.channels.telegram ? "terkonfigurasi" : "belum diatur"}
+          <Badge good={data.channels.telegram}><Text>
+            Telegram</Text>{" "}
+            <Text>{data.channels.telegram ? "terkonfigurasi" : "belum diatur"}</Text>
           </Badge>
-          <Badge good={data.channels.whatsapp}>
-            WhatsApp{" "}
-            {data.channels.whatsapp ? "terkonfigurasi" : "belum diatur"}
+          <Badge good={data.channels.whatsapp}><Text>
+            WhatsApp</Text>{" "}
+            <Text>{data.channels.whatsapp ? "terkonfigurasi" : "belum diatur"}</Text>
           </Badge>
         </div>
-      </Card>
-      <Card title="MQTT, HTTP & Brush">
-        <p className="text-sm text-slate-600">HTTP Go: POST /api/iot/telemetry dengan Bearer API key perangkat. Payload sensor sama dengan contoh HTTPS di atas. Endpoint /api/telemetry lama tetap tersedia.</p>
-        <p className="mt-3 text-sm text-slate-600">MQTT TLS: 202.141.15.3:8883 (langsung ke server, bukan proxy web). Client ID dan username = Device ID; password = API key perangkat. Gunakan CA EBII dan verifikasi sertifikat alamat server.</p>
-        <Link href="/api/iot/certificate" className="mt-2 inline-block text-xs font-semibold text-teal-700">Unduh CA MQTT EBII →</Link>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-xs leading-relaxed text-teal-100">{`Publish: ebii/v1/devices/${secret?.id ?? editing?.id ?? "DEVICE_ID"}/telemetry\nSubscribe: ebii/v1/devices/${secret?.id ?? editing?.id ?? "DEVICE_ID"}/telemetry/ack\nBrush receive: ebii/v1/devices/DEVICE_ID/brush/command\nBrush publish: ebii/v1/devices/DEVICE_ID/brush/state atau brush/ack\nQoS 1, retain=false. Tunggu application ACK sebelum menghapus paket lokal.`}</pre>
-        <p className="mt-3 text-xs text-slate-500">Brush tidak otomatis aktif. Perangkat harus melaporkan kondisi dan mengonfirmasi commandId; broker PUBACK bukan bukti relay sudah berubah. HTTP fallback: GET /api/iot/commands?deviceId=... dan POST /api/iot/brush, memakai API key perangkat.</p>
       </Card>
       <BrushControls pondId={pondId} />
     </>
@@ -1013,16 +994,16 @@ function Alerts({
         ]}
       />
       <Card title="Riwayat kejadian">
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600"><Text>
           Tampilkan
-          <select
+          </Text><select
             className={`${inputStyle} mt-1`}
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           >
-            <option value="active">Kondisi aktif</option>
-            <option value="unacknowledged">Belum diterima petugas</option>
-            <option value="all">Semua kejadian</option>
+            <option value="active"><Text>Kondisi aktif</Text></option>
+            <option value="unacknowledged"><Text>Belum diterima petugas</Text></option>
+            <option value="all"><Text>Semua kejadian</Text></option>
           </select>
         </label>
         <Table
@@ -1037,7 +1018,7 @@ function Alerts({
           rows={alarms.map((a) => [
             a.title,
             <Badge key={a.id} danger={a.severity === "critical"}>
-              {a.severity === "critical" ? "Bahaya" : "Perhatian"}
+              <Text>{a.severity === "critical" ? "Bahaya" : "Perhatian"}</Text>
             </Badge>,
             `${a.active ? "Aktif" : "Pulih"} · ${a.acknowledgedAt ? "Sudah diterima" : "Belum diterima"}`,
             data.users.find((u) => u.id === a.assignedTo)?.name ??
@@ -1048,9 +1029,9 @@ function Alerts({
               key={a.id}
               className="font-semibold text-teal-700"
               onClick={() => setSelected(a.id)}
-            >
+            ><Text>
               Buka
-            </button>,
+            </Text></button>,
           ])}
         />
       </Card>
@@ -1099,7 +1080,7 @@ function Alerts({
             {entry.actions.map((a, i) => (
               <div key={i} className="rounded-xl bg-slate-50 p-3 text-sm">
                 <p className="text-xs text-slate-500">
-                  {time(a.at)} · {a.by}
+                  {time(a.at)}<Text> · </Text>{a.by}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap">{a.note}</p>
               </div>
@@ -1174,11 +1155,11 @@ function Retry({ onClick }: { onClick: () => Promise<unknown> }) {
           }
         }}
       >
-        {pending ? "Memproses…" : "Coba ulang"}
+        <Text>{pending ? "Memproses…" : "Coba ulang"}</Text>
       </button>
       {error && (
         <p role="alert" className="text-xs text-red-600">
-          {error}
+          <Text>{error}</Text>
         </p>
       )}
     </div>
@@ -1188,14 +1169,13 @@ function Sensors({
   data,
   execute,
   pondId,
-  doOnly = false,
 }: {
   data: Snapshot;
   execute: Execute;
   pondId: string;
-  doOnly?: boolean;
 }) {
-  const [metric, setMetric] = useState<Metric>(doOnly ? "do" : "ph"),
+  const { t } = usePreferences();
+  const [metric, setMetric] = useState<Metric>("ph"),
     [period, setPeriod] = useState("24");
   const pond = data.ponds.find((p) => p.id === pondId);
   const since = Date.parse(data.now) - Number(period) * 3600000;
@@ -1207,14 +1187,7 @@ function Sensors({
     .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   const latest = rows[0];
-  const numericFields = doOnly
-    ? (["do", "ph", "temperature"] as Metric[])
-    : ([
-        ...DASHBOARD_SENSOR_METRICS,
-        "do",
-        "alkali",
-        "acid",
-      ] as Metric[]);
+  const numericFields = DASHBOARD_SENSOR_METRICS;
   const sensorHead = ["Waktu ukur", "Sumber", "Signal (dBm)", "Temp (°C)", "pH", "Ammonia (mg/L)", "Nitrate (mg/L)", "Nitrite (mg/L)", "Status"];
   const sensorRows = subset.readings
     .filter((r) => r.pondId === pondId && DASHBOARD_SENSOR_METRICS.some((key) => r.values[key] !== undefined))
@@ -1245,19 +1218,17 @@ function Sensors({
                   ? "Manual"
                   : "Belum tersedia",
             note: latest?.deviceId
-              ? data.devices.find((d) => d.id === latest.deviceId)?.name
-              : latest?.note,
+              ? <span>{data.devices.find((d) => d.id === latest.deviceId)?.name}</span>
+              : <span>{latest?.note}</span>,
           },
           {
             label: "Jumlah pembacaan",
             value: rows.length,
-            note: `Dalam ${period} jam terakhir`,
+            note: `${t("Dalam")} ${period} ${t("jam terakhir")}`,
           },
           {
-            label: doOnly ? "Batas DO tambak" : "Kesegaran data",
-            value: doOnly
-              ? `${pond?.doMin}–${pond?.doMax} mg/L`
-              : latest &&
+            label: "Kesegaran data",
+            value: latest &&
                   Date.parse(data.now) - Date.parse(latest.timestamp) < 900000
                 ? "Terbaru"
                 : "Perlu diperbarui",
@@ -1265,52 +1236,42 @@ function Sensors({
           },
         ]}
       />
-      {!doOnly && <Card title="Data Sensor Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
+      <Card title="Data Sensor Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
         <div className="mb-4"><DownloadReport title="Data-Sensor-Tambak" head={sensorHead} rows={sensorRows} /></div>
-        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell) => typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
-      </Card>}
-      <Card title={doOnly ? "Tren DO terukur" : "Grafik riwayat sensor"}>
+        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
+      </Card>
+      <Card title="Grafik riwayat sensor">
         <div className="mb-4 flex flex-wrap gap-3">
-          {!doOnly && (
-            <label className="min-w-48 text-xs font-semibold text-slate-500">
+            <label className="min-w-48 text-xs font-semibold text-slate-500"><Text>
               Parameter
-              <select
+              </Text><select
                 className={`${inputStyle} mt-1`}
                 value={metric}
                 onChange={(event) => setMetric(event.target.value as Metric)}
               >
-                {Object.entries(METRICS).map(([key, conf]) => (
+                {DASHBOARD_SENSOR_METRICS.map((key) => (
                   <option key={key} value={key}>
-                    {conf.label}
+                    <Text>{METRICS[key].label}</Text>
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          <label className="text-xs font-semibold text-slate-500">
+          <label className="text-xs font-semibold text-slate-500"><Text>
             Periode
-            <select
+            </Text><select
               className={`${inputStyle} mt-1`}
               value={period}
               onChange={(event) => setPeriod(event.target.value)}
             >
-              <option value="24">24 jam</option>
-              <option value="168">7 hari</option>
-              <option value="720">30 hari</option>
-              <option value="8760">1 tahun</option>
+              <option value="24"><Text>24 jam</Text></option>
+              <option value="168"><Text>7 hari</Text></option>
+              <option value="720"><Text>30 hari</Text></option>
+              <option value="8760"><Text>1 tahun</Text></option>
             </select>
           </label>
         </div>
         <Trend data={subset} pondId={pondId} metric={metric} />
       </Card>
-      {doOnly && (
-        <Card
-          title="Daya aerator pada periode yang sama"
-          description="Pembandingan tren membantu pemeriksaan lapangan. Korelasi daya dan DO tidak membuktikan hubungan sebab akibat atau efisiensi transfer oksigen."
-        >
-          <Trend data={subset} pondId={pondId} metric="power" />
-        </Card>
-      )}
       <Card
         title="Catat hasil ukur manual"
         description="Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat."
@@ -1470,15 +1431,15 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
           })}
         />
         {!devices.length && (
-          <Link href="/dashboard/devices" className={`${buttonStyle} mt-4`}>
+          <Link href="/dashboard/devices" className={`${buttonStyle} mt-4`}><Text>
             Daftarkan meter aerator
-          </Link>
+          </Text></Link>
         )}
       </Card>
       <Card title="Tren listrik">
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
           Parameter
-          <select
+          </Text><select
             className={`${inputStyle} mt-1`}
             value={metric}
             onChange={(event) => setMetric(event.target.value as Metric)}
@@ -1486,7 +1447,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             {["power", "voltage", "current", "energy", "powerFactor"].map(
               (key) => (
                 <option key={key} value={key}>
-                  {METRICS[key as Metric].label}
+                  <Text>{METRICS[key as Metric].label}</Text>
                 </option>
               ),
             )}
@@ -1495,19 +1456,19 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
         <Trend data={data} pondId={pondId} metric={metric} />
       </Card>
       <Card title="Cara membaca anomali">
-        <p className="text-sm leading-relaxed text-slate-600">
+        <p className="text-sm leading-relaxed text-slate-600"><Text>
           Alarm beban rendah, beban tinggi, atau operasi di luar jadwal
           membutuhkan penyimpangan yang menetap sesuai durasi konfigurasi. Data
           lama dan paket duplikat tidak memicu alarm beban terkini. Perubahan
           listrik menunjukkan gejala operasional; pemeriksaan motor, diffuser,
-          dan DO diperlukan untuk menetapkan penyebabnya.
-        </p>
+          dan kondisi lapangan diperlukan untuk menetapkan penyebabnya.
+        </Text></p>
         <Link
           href="/dashboard/alerts"
           className="mt-3 inline-flex text-sm font-semibold text-teal-700"
-        >
+        ><Text>
           Periksa riwayat alarm →
-        </Link>
+        </Text></Link>
       </Card>
     </>
   );
@@ -1571,16 +1532,16 @@ function Logbook({
         />
       )}
       <Card title="Siklus budidaya">
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
           Pilih siklus
-          <select
+          </Text><select
             className={`${inputStyle} mt-1`}
             value={active?.id ?? ""}
             onChange={(event) => setSelected(event.target.value)}
           >
             {cycles.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} · {c.status === "active" ? "Aktif" : "Ditutup"}
+                {c.name}<Text> · </Text><Text>{c.status === "active" ? "Aktif" : "Ditutup"}</Text>
               </option>
             ))}
           </select>
@@ -1639,16 +1600,16 @@ function Logbook({
       )}
       {active?.status === "active" && (
         <Card title="Catat kegiatan">
-          <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500">
+          <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
             Jenis kegiatan
-            <select
+            </Text><select
               className={`${inputStyle} mt-1`}
               value={kind}
               onChange={(event) => setKind(event.target.value)}
             >
               {Object.entries(JOURNAL_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
-                  {label}
+                  <Text>{label}</Text>
                 </option>
               ))}
             </select>
@@ -1814,18 +1775,18 @@ function Costs({
   ]);
   return (
     <>
-      <label className="block max-w-sm text-xs font-semibold text-slate-500">
+      <label className="block max-w-sm text-xs font-semibold text-slate-500"><Text>
         Periode laporan
-        <select
+        </Text><select
           className={`${inputStyle} mt-1`}
           value={days}
           onChange={(event) => setDays(event.target.value)}
         >
-          <option value="1">24 jam</option>
-          <option value="7">7 hari</option>
-          <option value="30">30 hari</option>
-          <option value="90">90 hari</option>
-          <option value="365">1 tahun</option>
+          <option value="1"><Text>24 jam</Text></option>
+          <option value="7"><Text>7 hari</Text></option>
+          <option value="30"><Text>30 hari</Text></option>
+          <option value="90"><Text>90 hari</Text></option>
+          <option value="365"><Text>1 tahun</Text></option>
         </select>
       </label>
       <Stats
@@ -1904,42 +1865,42 @@ function Costs({
       <Card title="Perbandingan baseline dan estimasi karbon">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500"><Text>
               Baseline daya konfigurasi × cakupan waktu
-            </p>
+            </Text></p>
             <p className="mt-2 text-xl font-bold">
-              {fmt(summary.baselineKwh)} kWh
-            </p>
+              {fmt(summary.baselineKwh)}<Text> kWh
+            </Text></p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500"><Text>
               Selisih estimasi baseline terhadap meter
-            </p>
+            </Text></p>
             <p className="mt-2 text-xl font-bold">
-              {summary.baselineKwh > 0
+              <Text>{summary.baselineKwh > 0
                 ? `${fmt(summary.savingKwh)} kWh`
-                : "Baseline belum diisi"}
+                : "Baseline belum diisi"}</Text>
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500"><Text>
               Emisi penggunaan listrik terestimasi
-            </p>
+            </Text></p>
             <p className="mt-2 text-xl font-bold">
-              {settings.carbonFactor !== null
+              <Text>{settings.carbonFactor !== null
                 ? `${fmt(summary.kwh * settings.carbonFactor)} kg CO₂e`
-                : "Faktor belum diatur"}
+                : "Faktor belum diatur"}</Text>
             </p>
           </div>
         </div>
         <p className="mt-4 text-xs leading-relaxed text-slate-500">
-          {settings.carbonFactor !== null
+          <Text>{settings.carbonFactor !== null
             ? `Faktor ${settings.carbonFactor} kg CO₂e/kWh · ${settings.carbonSource} · ${settings.carbonYear} · ${settings.carbonRegion}. `
-            : ""}
+            : ""}</Text><Text>
           Perbandingan ini belum merupakan verifikasi penghematan atau kredit
           karbon. Total biaya adalah biaya yang tercatat; lengkapi semua
           pengeluaran untuk menilai biaya produksi.
-        </p>
+        </Text></p>
       </Card>
       <Card title="Kinerja per siklus">
         <Table
@@ -2122,18 +2083,18 @@ function MaintenanceView({
             money(m.cost),
             <span key={m.id} className="whitespace-pre-wrap">
               {m.note}
-              {m.metric
+              <Text>{m.metric && DASHBOARD_SENSOR_METRICS.some((metric) => metric === m.metric)
                 ? `\n${METRICS[m.metric].label}: raw × ${m.scale} + ${m.offset}`
-                : ""}
+                : ""}</Text>
             </span>,
             m.status === "planned" ? (
               <button
                 key={m.id}
                 onClick={() => setSelected(m.id)}
                 className="font-semibold text-teal-700"
-              >
+              ><Text>
                 Catat hasil
-              </button>
+              </Text></button>
             ) : (
               m.by
             ),
@@ -2199,18 +2160,7 @@ function MaintenanceView({
                       name: "metric",
                       label: "Sensor air yang dikalibrasi",
                       type: "select" as const,
-                      options: Object.entries(METRICS)
-                        .filter(
-                          ([key]) =>
-                            ![
-                              "energy",
-                              "power",
-                              "current",
-                              "voltage",
-                              "powerFactor",
-                            ].includes(key),
-                        )
-                        .map(([value, conf]) => ({ value, label: conf.label })),
+                      options: DASHBOARD_SENSOR_METRICS.map((value) => ({ value, label: METRICS[value].label })),
                     },
                     {
                       name: "scale",
@@ -2256,7 +2206,7 @@ function MaintenanceView({
             "Diterapkan sejak",
           ]}
           rows={devices.flatMap((d) =>
-            Object.entries(d.calibration).map(([metric, cal]) => [
+            Object.entries(d.calibration).filter(([metric]) => DASHBOARD_SENSOR_METRICS.some((key) => key === metric)).map(([metric, cal]) => [
               d.name,
               METRICS[metric as Metric].label,
               cal.scale,
@@ -2326,28 +2276,26 @@ function AIView({
                 key={a.id}
                 className="rounded-xl border border-amber-200 bg-amber-50 p-4"
               >
-                <p className="text-sm font-bold text-amber-900">{a.title}</p>
+                <p className="text-sm font-bold text-amber-900"><Text>{a.title}</Text></p>
                 <p className="mt-2 text-xs leading-relaxed text-amber-900">
-                  {a.code === "offline" || a.code === "stale"
+                  <Text>{a.code === "offline" || a.code === "stale"
                     ? "Periksa catu daya, jaringan, waktu perangkat, dan pembacaan terakhir sebelum menilai kondisi tambak."
-                    : a.code === "do"
-                      ? "Ulangi pengukuran DO dengan alat referensi; periksa aerator dan diffuser serta ikuti SOP mitra."
-                      : "Periksa pembacaan dengan alat referensi, kondisi perangkat, dan catat tindakan sesuai SOP."}
+                      : "Periksa pembacaan dengan alat referensi, kondisi perangkat, dan catat tindakan sesuai SOP."}</Text>
                 </p>
                 <Link
                   href="/dashboard/alerts"
                   className="mt-3 inline-flex text-xs font-bold text-teal-800"
-                >
+                ><Text>
                   Catat tindak lanjut →
-                </Link>
+                </Text></Link>
               </div>
             ))}
           </div>
         ) : (
-          <Empty>
+          <Empty><Text>
             Belum ada alarm aktif. Ketiadaan alarm tidak menyatakan tambak aman
             bila data belum tersedia atau tidak segar.
-          </Empty>
+          </Text></Empty>
         )}
       </Card>
       <Card
@@ -2366,11 +2314,9 @@ function AIView({
               name: "metric",
               label: "Parameter",
               type: "select",
-              options: Object.entries(METRICS)
-                .filter(([key]) => key !== "energy")
-                .map(([value, conf]) => ({
+              options: DASHBOARD_SENSOR_METRICS.map((value) => ({
                   value,
-                  label: `${conf.label} (${conf.unit || "tanpa satuan"})`,
+                  label: `${METRICS[value].label} (${METRICS[value].unit || "tanpa satuan"})`,
                 })),
             },
             {
@@ -2388,11 +2334,11 @@ function AIView({
         />
       </Card>
       <Card title="Validasi dan hasil peramalan">
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-slate-500"><Text>
           MAE adalah rata-rata kesalahan absolut dalam satuan parameter.
           Pembanding memakai nilai terakhir pada data latih. Kesalahan berbagai
           parameter tidak digabung menjadi satu angka.
-        </p>
+        </Text></p>
         <Table
           head={[
             "Dibuat",
@@ -2418,16 +2364,16 @@ function AIView({
               key={r.id}
               className="font-semibold text-teal-700"
               onClick={() => setSelected(r.id)}
-            >
+            ><Text>
               Evaluasi
-            </button>,
+            </Text></button>,
           ])}
         />
         {mae !== null && (
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-slate-500"><Text>
             Pengukuran target telah tersedia. Evaluasi setiap parameter melalui
             detail sebelum memakai model dalam keputusan operasional.
-          </p>
+          </Text></p>
         )}
       </Card>
       {run && <AIDetail run={run} execute={execute} />}
@@ -2438,32 +2384,32 @@ function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
   return (
     <Card title="Penjelasan dan umpan balik" description={run.model}>
       <div className="grid gap-3 sm:grid-cols-3 text-sm">
-        <p>
-          Nilai terakhir:{" "}
+        <p><Text>
+          Nilai terakhir:</Text>{" "}
           <strong>
             {fmt(run.latest, 3)} {METRICS[run.metric].unit}
           </strong>
         </p>
-        <p>
-          Tren per jam:{" "}
+        <p><Text>
+          Tren per jam:</Text>{" "}
           <strong>
             {fmt(run.slopePerHour, 3)} {METRICS[run.metric].unit}
           </strong>
         </p>
-        <p>
-          MAE validasi: <strong>{fmt(run.mae, 3)}</strong>
-          <br />
-          Pembanding: {fmt(run.baselineMae, 3)}
+        <p><Text>
+          MAE validasi: </Text><strong>{fmt(run.mae, 3)}</strong>
+          <br /><Text>
+          Pembanding: </Text>{fmt(run.baselineMae, 3)}
         </p>
       </div>
       <p className="my-4 text-xs leading-relaxed text-slate-500">
-        {run.mae < run.baselineMae
+        <Text>{run.mae < run.baselineMae
           ? "Model memiliki kesalahan validasi lebih kecil dari pembanding pada data ini."
-          : "Model belum mengungguli pembanding nilai terakhir pada data ini."}{" "}
+          : "Model belum mengungguli pembanding nilai terakhir pada data ini."}</Text>{" "}<Text>
         Regresi hanya memperpanjang tren lokal dan tidak memodelkan penyebab
         biologis. Hasil di luar batas fisik dibatasi. Evaluasi pengukuran target
         diperlukan untuk menilai penggunaan lapangan.
-      </p>
+      </Text></p>
       <Form
         key={run.id}
         reset={false}
@@ -2511,9 +2457,9 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
               key={p.id}
               className="font-semibold text-teal-700"
               onClick={() => setSelected(p.id)}
-            >
+            ><Text>
               Edit
-            </button>,
+            </Text></button>,
           ])}
         />
       </Card>
@@ -2560,9 +2506,9 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
             <button
               onClick={() => setSelected("")}
               className="mt-4 text-sm font-semibold text-teal-700"
-            >
+            ><Text>
               Tambah tambak baru
-            </button>
+            </Text></button>
           )}
         </Card>
       )}
@@ -2578,33 +2524,19 @@ function Thresholds({
   execute: Execute;
   pondId: string;
 }) {
+  const { t } = usePreferences();
   const pond = data.ponds.find((p) => p.id === pondId);
   if (!pond) return null;
+  const chemistryMetrics = DASHBOARD_QUALITY_METRICS.filter((metric) => metric !== "temperature" && metric !== "ph");
   return (
     <Card
-      title={`Batas kualitas air · ${pond.name}`}
+      title={`${t("Batas kualitas air")} · ${pond.name}`}
       description="Tetapkan berdasarkan spesies, fase budidaya, karakter kolam, dan SOP mitra. Template awal bukan standar universal. Batas kimia bersifat opsional: isi kedua batas untuk mengaktifkan alarm, atau kosongkan keduanya untuk menonaktifkan."
     >
       <Form
         key={pond.id}
         reset={false}
         fields={[
-          {
-            name: "doMin",
-            label: "DO minimum (mg/L)",
-            type: "number",
-            min: 0,
-            max: 30,
-            value: pond.doMin,
-          },
-          {
-            name: "doMax",
-            label: "DO maksimum (mg/L)",
-            type: "number",
-            min: 0,
-            max: 30,
-            value: pond.doMax,
-          },
           {
             name: "phMin",
             label: "pH minimum",
@@ -2623,7 +2555,7 @@ function Thresholds({
           },
           {
             name: "temperatureMin",
-            label: "Suhu minimum (°C)",
+            label: "Temp minimum (°C)",
             type: "number",
             min: -10,
             max: 60,
@@ -2631,13 +2563,13 @@ function Thresholds({
           },
           {
             name: "temperatureMax",
-            label: "Suhu maksimum (°C)",
+            label: "Temp maksimum (°C)",
             type: "number",
             min: -10,
             max: 60,
             value: pond.temperatureMax,
           },
-          ...OPTIONAL_QUALITY_METRICS.flatMap((metric) => [
+          ...chemistryMetrics.flatMap((metric) => [
             {
               name: `${metric}Min`,
               label: `${METRICS[metric].label} minimum (${METRICS[metric].unit}) · opsional`,
@@ -2660,13 +2592,15 @@ function Thresholds({
         ]}
         onSave={(values) => {
           const optional: Record<string, unknown> = {};
-          for (const metric of OPTIONAL_QUALITY_METRICS) {
+          for (const metric of chemistryMetrics) {
             optional[`${metric}Min`] = values[`${metric}Min`] ?? null;
             optional[`${metric}Max`] = values[`${metric}Max`] ?? null;
           }
           return execute({
             action: "pond.threshold",
             pondId,
+            doMin: pond.doMin,
+            doMax: pond.doMax,
             ...values,
             ...optional,
           });
@@ -2675,9 +2609,9 @@ function Thresholds({
       <Link
         href="/dashboard/devices"
         className="mt-5 inline-flex text-sm font-semibold text-teal-700"
-      >
+      ><Text>
         Atur batas daya dan kesehatan perangkat →
-      </Link>
+      </Text></Link>
     </Card>
   );
 }
@@ -2728,9 +2662,9 @@ export default function OperationalWorkspace({
         role="status"
         className="flex items-center gap-3 rounded-2xl bg-white p-8 text-slate-600"
       >
-        <RefreshCw className="h-5 w-5 animate-spin" />
+        <RefreshCw className="h-5 w-5 animate-spin" /><Text>
         Memuat data operasional dari server…
-      </div>
+      </Text></div>
     );
   if (!data)
     return (
@@ -2738,9 +2672,9 @@ export default function OperationalWorkspace({
         <p role="alert" className="mb-4 text-sm text-red-700">
           {error || "Server belum tersedia."}
         </p>
-        <button className={buttonStyle} onClick={() => void refresh()}>
+        <button className={buttonStyle} onClick={() => void refresh()}><Text>
           Coba lagi
-        </button>
+        </Text></button>
       </Card>
     );
   const pondId =
@@ -2754,9 +2688,9 @@ export default function OperationalWorkspace({
       <section className="px-1 py-1">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+            <h1 className="text-xl font-bold text-slate-900"><Text>{title}</Text></h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-500">
-              {description}
+              <Text>{description}</Text>
             </p>
           </div>
           <button
@@ -2764,37 +2698,37 @@ export default function OperationalWorkspace({
             onClick={() => void refresh()}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" /><Text>
             Perbarui
-          </button>
+          </Text></button>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">
-          Diperbarui {time(data.now)} · otomatis setiap 15 detik
-        </p>
+        <p className="mt-2 text-[11px] text-slate-400"><Text>
+          Diperbarui </Text>{time(data.now)}<Text> · otomatis setiap 15 detik
+        </Text></p>
       </section>
       {error && (
         <p
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {error} Data yang masih tampil adalah snapshot terakhir; kesegarannya
+          <Text>{error}</Text><Text> Data yang masih tampil adalah snapshot terakhir; kesegarannya
           perlu diperiksa.
-        </p>
+        </Text></p>
       )}
       {scoped && data.ponds.length > 0 && (
         <div className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
           <PondSelect data={data} value={pondId} onChange={setSelectedPond} />
           <div className="self-end text-xs text-slate-500">
-            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" />
-            Cakupan {data.user.role === "admin" ? "admin" : "tambak Anda"}
+            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" /><Text>
+            Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "tambak Anda"}</Text>
           </div>
         </div>
       )}
       {scoped && !pondId ? (
-        <Empty>
+        <Empty><Text>
           Belum ada tambak yang ditugaskan kepada akun ini. Hubungi
           administrator.
-        </Empty>
+        </Text></Empty>
       ) : (
         <div key={scoped ? pondId : mode} className="space-y-5">
           {mode === "overview" && <Overview data={data} pondId={pondId} connectionError={Boolean(error)} />}
@@ -2805,12 +2739,11 @@ export default function OperationalWorkspace({
             <Alerts data={data} execute={execute} pondId={pondId} />
           )}{" "}
           {mode === "aerators" && <Aerators data={data} pondId={pondId} />}{" "}
-          {(mode === "sensors" || mode === "do") && (
+          {mode === "sensors" && (
             <Sensors
               data={data}
               execute={execute}
               pondId={pondId}
-              doOnly={mode === "do"}
             />
           )}{" "}
           {mode === "logbook" && (
