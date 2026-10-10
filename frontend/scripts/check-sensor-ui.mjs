@@ -133,6 +133,8 @@ try {
   check(await page.getByRole("combobox", { name: "Chart type", exact: true }).isVisible(), "Chart controls follow English language");
   await page.getByRole("button", { name: "Manual input", exact: true }).click();
   await page.getByRole("dialog", { name: "Record a Manual Measurement", exact: true }).waitFor();
+  for (const label of ["Salinity (ppt)", "Voltage (V)", "Current (A)", "Active power (W)", "Cumulative meter (kWh)", "Power factor (unitless)"])
+    check(await page.getByLabel(label, { exact: true }).isVisible(), "Modal field is localized: " + label);
   await page.screenshot({ path: output + "/manual-dark-en.png", fullPage: false, animations: "disabled" });
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
   await page.locator("dialog").waitFor({ state: "detached" });

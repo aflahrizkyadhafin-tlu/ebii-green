@@ -1429,7 +1429,7 @@ function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"
     <p id="manual-reading-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat.</Text></p>
     <Form fields={[
       { name: "timestamp", label: "Waktu pengukuran (zona perangkat)", type: "datetime-local", value: localNow() },
-      ...TELEMETRY_METRICS.map((key) => ({ name: key, label: `${METRICS[key].label} (${METRICS[key].unit || "tanpa satuan"})`, type: "number" as const, min: METRICS[key].min, max: METRICS[key].max, required: false })),
+      ...TELEMETRY_METRICS.map((key) => ({ name: key, label: `${t(METRICS[key].label)} (${METRICS[key].unit || t("tanpa satuan")})`, type: "number" as const, min: METRICS[key].min, max: METRICS[key].max, required: false })),
       { name: "note", label: "Alat ukur, lokasi sampling, dan catatan", type: "textarea" },
     ]} onSave={async (values) => {
       setPending(true);
