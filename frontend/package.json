@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "generate:icons": "node scripts/generate-brand-icons.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
     "check:operations": "node scripts/check-operations.mjs",
     "check:calculations": "node scripts/check-calculations.mjs",
     "check:preferences": "node scripts/check-preferences.mjs",
