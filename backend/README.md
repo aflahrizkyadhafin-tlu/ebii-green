@@ -6,7 +6,8 @@ serta transaksi SQLite tetap memakai backend aplikasi yang sudah ada. Service in
 tidak menulis langsung blob state SQLite dan tidak membuat database sensor kedua.
 
 Alur sensor: perangkat → MQTT WSS / HTTPS → Go → backend transaksi → SQLite lama.
-Alur web: event tersimpan → SSE per tambak → refresh dashboard Admin/Petambak.
+Alur web: SQLite → snapshot sesuai sesi → MQTT WSS dashboard Admin/Petambak.
+Mode non-realtime: SQLite → HTTPS setiap 30 detik. SSE hanya untuk klien legacy.
 Alur brush: akun berwenang → antrean SQLite → Go → perangkat → ACK → status terlapor.
 
 Panduan firmware juga tersedia pada dashboard **Lanjutan → Perangkat & IoT →
@@ -43,6 +44,7 @@ Registrasi **Admin → Lanjutan → Perangkat & IoT** menerima Device ID, Client
 MQTT, username MQTT, dan password. Identitas unik; Device ID tidak dapat diubah
 setelah dibuat. Client ID/username default Device ID; password kosong pada
 registrasi dibuat acak, pada edit dipertahankan. Password khusus 12–128 karakter
+ASCII tanpa spasi awal/akhir agar dapat dipakai dalam header Bearer HTTPS,
 disimpan dengan salted scrypt; API key acak lama tetap valid tanpa rehash/reset.
 Password menjadi Bearer token HTTPS; hanya dikembalikan saat dibuat/direset,
 tidak dalam snapshot. Topik, payload, antrean brush dan riwayat tetap Device ID,
@@ -51,6 +53,16 @@ meskipun identitas koneksi berbeda. Rotasi/nonaktif menolak koneksi lama juga.
 Uji tulis hanya pada database QA: `frontend/scripts/check-mqtt-dashboard.mjs`,
 `check-iot-ui.mjs`, `check-operations.mjs`, serta Go test/race/vet. Jangan
 menjalankan pengiriman data simulasi atau brush untuk memverifikasi produksi.
+
+Rilis aktif frontend/Go `114e348` sudah diterapkan. Kedua layanan sehat; sidik
+state, akun/password dan device key identik sebelum/sesudah deploy serta setelah
+QA produksi. Candidate Linux lulus 85 MQTT/provisioning, 112 API dan 45 browser
+IoT; Go race/vet lulus. Integrasi lokal 48 + 36 pengiriman T+0/30/60 lulus, termasuk
+Client ID/username terpisah. Produksi lulus 266 browser baca-saja dan penolakan
+MQTT publik untuk identitas tak terdaftar; tidak ada telemetry/brush uji produksi.
+Backup SQLite konsisten dan image lama berada di
+`/home/sivia/ebii-releases/realtime-20261010.441bwb`; pemulihan hanya image, bukan
+menimpa database. Alat fisik belum diuji. Uraian migrasi berikut adalah riwayat.
 
 Project baru: `/home/sivia/sivia-ebii`. Domain HTTPS/WSS:
 `ebii.sivia.web.id`. Token integrasi, CA MQTT, dan API key perangkat lama
@@ -65,7 +77,7 @@ project/volume `ebii-green-system`. Install unit `ebii-cloudflared.service`
 untuk tunnel khusus EBII dan `ebii-mqtt-tls.service`/`.timer` untuk renewal.
 Kredensial tunnel tidak disimpan dalam source; frontend port 8094 hanya
 loopback, sedangkan HTTP Go dan WebSocket broker tetap Docker-internal.
-Migrasi selesai: frontend/penyimpanan `daa6847`, Go image `74fce91`; kedua
+Pada migrasi awal: frontend/penyimpanan `daa6847`, Go image `74fce91`; kedua
 container sehat. DNS dan tunnel khusus aktif, sertifikat domain baru terverifikasi,
 serta timer renewal aktif saat boot. Token/CA lama tetap identik. Salinan SQLite
 final dan sidik akun/hash password, API key, serta state operasional cocok

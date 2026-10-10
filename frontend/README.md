@@ -2,6 +2,51 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Rilis aktif · realtime dan registrasi perangkat · 10 Oktober 2026
+
+Frontend dan Go produksi memakai commit `114e348` pada
+`https://ebii.sivia.web.id`, di `/home/sivia/sivia-ebii`. Kedua container sehat;
+tunnel Cloudflare memiliki empat koneksi siap. HTTPS normal sudah dapat diakses
+dari workspace tanpa penggantian DNS; HTTP publik dialihkan 308 ke HTTPS.
+
+- Tombol **Realtime MQTT** aktif menerima snapshot database yang dibatasi per
+  sesi melalui MQTT WSS `/mqtt`. Snapshot diterima langsung sebagai pesan MQTT,
+  bukan event SSE yang memicu pengambilan data HTTPS. Status aktif baru muncul
+  setelah pesan valid diterima. Bootstrap dan Perbarui tetap HTTPS.
+- Tombol dimatikan menutup koneksi MQTT dan mengambil `/api/operations` melalui
+  HTTPS setiap 30 detik. Gangguan MQTT juga memakai polling cadangan dan mencoba
+  koneksi kembali. Pembaruan berhenti saat logout, termasuk fetch yang berjalan.
+- **Admin → Lanjutan → Perangkat & IoT** dapat mendaftarkan Device ID, Client ID
+  MQTT, username MQTT, dan password. Client ID/username boleh berbeda dari
+  Device ID; identitas unik dan Device ID tidak dapat diubah setelah dibuat.
+  Identitas kosong dibuat otomatis/default Device ID; password kosong saat
+  registrasi dibuat acak, saat edit berarti tidak diganti.
+- Password pilihan sendiri 12–128 karakter ASCII tanpa spasi awal/akhir, disimpan
+  sebagai salted scrypt. Password/API key hanya ditampilkan saat dibuat/reset;
+  tidak dikirim dalam snapshot. Browser memakai tiket MQTT baca-saja berumur
+  lima menit yang terpisah dari password alat. Topik/payload tetap Device ID.
+  Kredensial acak lama tetap diterima tanpa reset; rotasi dan nonaktif menolak
+  kredensial lama. Panduan web dan Markdown firmware sudah disesuaikan.
+- Linux candidate dengan SQLite sementara lulus 85 pemeriksaan MQTT/provisioning,
+  112 API, dan 45 browser IoT: payload 13 field, ACL perangkat/sesi, logout,
+  reset/rotasi, Client ID yang diganti, snapshot >100 KB, polling tepat 30 detik,
+  fallback, serta brush virtual dengan ACK. Go race/vet lulus di lokal dan Linux;
+  48 integrasi serta 36 pengiriman HTTP/MQTT nyata T+0/30/60 lulus di QA lokal.
+  TypeScript/lint/build Linux, 54 kalkulasi, dan 903 komponen juga lulus.
+- Produksi lulus 266 pemeriksaan browser baca-saja: MQTT WSS sebenarnya,
+  pergantian mode kedua role, akses akun, modul, sensor/meter, JSON panduan,
+  light/dark, ID/EN, logo dan viewport ponsel/desktop. WSS publik menolak
+  identitas tak terdaftar; audit dependency produksi melaporkan nol kerentanan.
+  Tidak ada publish sensor atau perintah brush uji ke produksi.
+- Volume `ebii-green-system_ebii_data` dipertahankan. Sidik state, akun/hash
+  password, serta device key identik sebelum/sesudah deploy dan QA browser.
+  Cadangan SQLite konsisten, image sebelumnya, bundle dan log build berada di
+  `/home/sivia/ebii-releases/realtime-20261010.441bwb`. Pemulihan image tidak
+  mengganti database. Perangkat sensor, meter, dan brush fisik belum diuji.
+- Snapshot penuh mempertahankan riwayat/grafik; untuk armada besar perlu delta
+  terindeks dan pengukuran beban. PDF revisi 4 tetap menjadi panduan sebelumnya;
+  pengaturan identitas MQTT khusus terbaru dijelaskan di web/Markdown.
+
 ## Migrasi domain dan server · 10 Oktober 2026
 
 Target project: `/home/sivia/sivia-ebii`; domain `https://ebii.sivia.web.id`.
@@ -18,7 +63,7 @@ docker compose --env-file /home/sivia/ebii-config/project.env ps
 systemctl status ebii-cloudflared.service ebii-mqtt-tls.timer
 ```
 
-Migrasi selesai: runtime frontend `daa6847`; image
+Pada migrasi awal: runtime frontend `daa6847`; image
 `ebii-green-system-frontend:migration-20261010-2BcgNa`. Image Go `74fce91`
 dipindahkan utuh; kode transport tidak berubah. Kedua container sehat, tunnel
 memiliki empat koneksi siap, serta unit tunnel/timer TLS aktif saat boot.
