@@ -94,7 +94,15 @@ try {
     check(response.ok(), "Authenticated snapshot API succeeds");
     const snapshot = await response.json();
     check(snapshot.user.role === role, "Role is determined by the server");
-    const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
+    check(Array.isArray(snapshot.partners) && snapshot.ponds.every((pond) => !pond.partnerId || snapshot.partners.some((partner) => partner.id === pond.partnerId)), "Visible ponds retain their owning partner");
+    check(role === "admin" || snapshot.partners.every((partner) => snapshot.ponds.some((pond) => pond.partnerId === partner.id)), "Farmer partner metadata follows assigned pond scope");
+    if (snapshot.partners.length) {
+      const scope = page.getByTestId("partner-pond-select");
+      check(await scope.getByRole("combobox", { name: "Mitra", exact: true }).isVisible(), "Partner selector is visible");
+      const selectedPartner = await scope.getByRole("combobox", { name: "Mitra", exact: true }).inputValue();
+      check(await scope.getByRole("combobox", { name: "Kolam/Tambak", exact: true }).locator("option").count() === snapshot.ponds.filter((pond) => pond.partnerId === selectedPartner).length, "Unit selector is restricted to the selected partner");
+    }
+    const quality = page.locator('[aria-label="Kualitas Air Kolam/Tambak"]');
     check(await quality.getByTestId("sensor-card").count() === 8, "Exactly eight measured sensor cards");
     for (const label of ["Signal", "Temp", "pH", "Ammonia", "Nitrate", "Nitrite", "DO", "Salinitas", "Status"])
       check(await quality.getByText(label, { exact: true }).isVisible(), "Required field is visible: " + label);
@@ -123,7 +131,7 @@ try {
     await nav.locator("summary").click();
     check(await nav.locator("a:visible").count() === (role === "admin" ? 17 : 15), "All operational modules except retired DO remain accessible");
     if (role === "admin") {
-      for (const label of ["Tambak aktif", "Perangkat terhubung", "Peringatan aktif", "Pengukuran tersimpan"])
+      for (const label of ["Kolam/Tambak aktif", "Perangkat terhubung", "Peringatan aktif", "Pengukuran tersimpan"])
         check(await page.getByText(label, { exact: true }).isVisible(), "Latest admin summary: " + label);
     } else
       check(await nav.getByRole("link", { name: "Manajemen User", exact: true }).count() === 0, "Farmer has no admin tools");
@@ -145,7 +153,7 @@ try {
     await mobile.getByRole("link", { name: "Monitoring Sensor", exact: true }).click();
     await page.getByRole("heading", { name: "Monitoring Sensor & Riwayat", exact: true }).waitFor();
     check(!(await mobile.isVisible()), "Mobile navigation closes after selection");
-    await page.getByRole("heading", { name: "Data Sensor Tambak", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Data Sensor Kolam/Tambak", exact: true }).waitFor();
     check(await page.getByText("Signal (dBm)", { exact: true }).count() > 0, "History lists the required signal column");
     for (const route of [...routes, ...(role === "admin" ? ["ponds", "users"] : [])]) {
       check((await page.goto(base + "/dashboard/" + route)).status() === 200, role + " route is reachable: " + route);
@@ -155,6 +163,15 @@ try {
     await page.waitForURL("**/dashboard/sensors");
     check(true, "Legacy DO navigation redirects instead of displaying removed sensor fields");
     await page.goto(base + "/dashboard/devices");
+    if (role === "admin") {
+      await page.goto(base + "/dashboard/ponds");
+      await page.getByRole("heading", { name: "Manajemen Mitra & Kolam/Tambak", exact: true }).waitFor();
+      check(await page.getByRole("heading", { name: "Daftar mitra", exact: true }).isVisible(), "Admin manages partner identities");
+      check(await page.getByRole("combobox", { name: "Mitra pemilik *", exact: true }).isVisible(), "New units select an owning partner");
+      check(await page.getByRole("combobox", { name: "Jenis unit *", exact: true }).locator("option").count() === 2, "Unit type supports kolam and tambak");
+      await page.screenshot({ path: output + "/admin-partners.png", fullPage: true, animations: "disabled" });
+      await page.goto(base + "/dashboard/devices");
+    }
     const guide = page.getByTestId("device-connection-guide");
     await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
     check(await guide.locator("details").count() === 6, role + " has all six connection guide steps");

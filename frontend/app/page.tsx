@@ -109,11 +109,11 @@ function FloatingSensorCard({ label, value, unit, status, delay = false }: {
 
 /* ─── Data ─── */
 const BENEFITS = [
-  { icon: <Activity className="w-5 h-5" />, title: "Real-Time Monitoring", desc: "Pantau kualitas air tambak 24/7 melalui sensor IoT terintegrasi secara langsung.", grad: "from-blue-500 to-cyan-500", glow: "shadow-blue-500/20" },
+  { icon: <Activity className="w-5 h-5" />, title: "Real-Time Monitoring", desc: "Pantau kualitas air kolam/tambak 24/7 melalui sensor IoT terintegrasi secara langsung.", grad: "from-blue-500 to-cyan-500", glow: "shadow-blue-500/20" },
   { icon: <Brain className="w-5 h-5" />, title: "AI Prediction & Forecast", desc: "Prediksi kondisi saat ini dan forecast time-series untuk merencanakan tindakan lebih dini.", grad: "from-violet-500 to-purple-500", glow: "shadow-violet-500/20" },
   { icon: <Zap className="w-5 h-5" />, title: "Energy Saving", desc: "Optimalkan penggunaan aerator secara cerdas dan hemat energi hingga 40%.", grad: "from-amber-500 to-orange-500", glow: "shadow-amber-500/20" },
-  { icon: <Leaf className="w-5 h-5" />, title: "Carbon Reduction", desc: "Kurangi emisi karbon tambak melalui manajemen limbah air yang efisien dan berkelanjutan.", grad: "from-emerald-500 to-green-500", glow: "shadow-emerald-500/20" },
-  { icon: <Shield className="w-5 h-5" />, title: "Green Aquaculture", desc: "Wujudkan tambak ramah lingkungan yang produktif dengan standar budidaya modern.", grad: "from-teal-500 to-cyan-600", glow: "shadow-teal-500/20" },
+  { icon: <Leaf className="w-5 h-5" />, title: "Carbon Reduction", desc: "Kurangi emisi karbon kolam/tambak melalui manajemen limbah air yang efisien dan berkelanjutan.", grad: "from-emerald-500 to-green-500", glow: "shadow-emerald-500/20" },
+  { icon: <Shield className="w-5 h-5" />, title: "Green Aquaculture", desc: "Wujudkan kolam/tambak ramah lingkungan yang produktif dengan standar budidaya modern.", grad: "from-teal-500 to-cyan-600", glow: "shadow-teal-500/20" },
   { icon: <Wifi className="w-5 h-5" />, title: "IoT Connected", desc: "Semua sensor terhubung melalui jaringan IoT andal dengan pemantauan kekuatan sinyal real-time.", grad: "from-indigo-500 to-blue-600", glow: "shadow-indigo-500/20" },
 ];
 
@@ -148,11 +148,11 @@ const LANDING_STRUCTURED_DATA = {
   url: SITE_CONFIG.url,
   inLanguage: "id-ID",
   featureList: [
-    "Monitoring kualitas air tambak berbasis sensor IoT",
+    "Monitoring kualitas air kolam/tambak berbasis sensor IoT",
     "Prediksi nilai sensor saat ini dengan AI",
-    "Peramalan time-series kondisi tambak",
+    "Peramalan time-series kondisi kolam/tambak",
     "Analisis energi aerator dan estimasi reduksi karbon",
-    "Manajemen threshold sensor per tambak",
+    "Manajemen threshold sensor per kolam/tambak",
   ],
 };
 
@@ -220,7 +220,7 @@ export default function LandingPage() {
             in Aquaculture
           </Text></p>
           <p className="text-gray-500 text-sm max-w-xl mx-auto mb-10"><Text>
-            Platform monitoring cerdas berbasis IoT & AI untuk memantau kualitas air tambak secara real-time, mengoptimalkan aerasi, dan mewujudkan tambak ramah lingkungan.
+            Platform monitoring cerdas berbasis IoT & AI untuk memantau kualitas air kolam/tambak secara real-time, mengoptimalkan aerasi, dan mewujudkan kolam/tambak ramah lingkungan.
           </Text></p>
 
           {/* CTA Buttons */}
@@ -267,8 +267,8 @@ export default function LandingPage() {
           <p className="mb-4 text-center text-xs text-slate-500"><Text>Angka pada halaman publik merupakan ilustrasi, bukan pembacaan kolam. Data operasional dan batas sesuai SOP tersedia setelah login dan integrasi perangkat.</Text></p>
           <div ref={statsRef} className="reveal stagger-children grid grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { num: 6, suffix: "", label: "Parameter Terukur", icon: <Droplets className="w-5 h-5" />, color: "from-blue-500 to-cyan-500" },
-              { num: 3, suffix: "+", label: "Tambak Terintegrasi", icon: <Fish className="w-5 h-5" />, color: "from-teal-500 to-emerald-500" },
+              { num: 8, suffix: "", label: "Parameter Terukur", icon: <Droplets className="w-5 h-5" />, color: "from-blue-500 to-cyan-500" },
+              { num: 1, suffix: "+", label: "Kolam/Tambak per Mitra", icon: <Fish className="w-5 h-5" />, color: "from-teal-500 to-emerald-500" },
               { num: 40, suffix: "%", label: "Hemat Energi", icon: <Zap className="w-5 h-5" />, color: "from-amber-500 to-orange-500" },
               { num: 38, suffix: "%", label: "Reduksi Emisi CO₂", icon: <Leaf className="w-5 h-5" />, color: "from-emerald-500 to-green-500" },
             ].map((s) => (
@@ -357,7 +357,7 @@ export default function LandingPage() {
             <h2 className="text-3xl sm:text-4xl font-black text-white mb-4"><Text>
               Teknologi Terdepan untuk</Text>{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400"><Text>
-                Tambak Modern
+                Kolam/Tambak Modern
               </Text></span>
             </h2>
             <p className="text-gray-400 text-sm max-w-lg mx-auto"><Text>
@@ -455,13 +455,13 @@ export default function LandingPage() {
             <CheckCircle className="w-8 h-8 text-white" />
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-white mb-5 leading-tight"><Text>
-            Mulai Monitor Tambak</Text>{" "}
+            Mulai Monitor Kolam/Tambak</Text>{" "}
             <span className="text-transparent bg-clip-text animate-gradient-x bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400"><Text>
               Anda Sekarang
             </Text></span>
           </h2>
           <p className="text-gray-400 text-base mb-10 max-w-xl mx-auto leading-relaxed"><Text>
-            Bergabunglah dengan sistem monitoring cerdas EBII Green System. Pilih role Anda dan mulai pantau kualitas air tambak secara real-time.
+            Bergabunglah dengan sistem monitoring cerdas EBII Green System. Pilih role Anda dan mulai pantau kualitas air kolam/tambak secara real-time.
           </Text></p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link

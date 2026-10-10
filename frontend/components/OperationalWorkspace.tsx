@@ -53,7 +53,7 @@ export type OperationMode =
   | "users"
   | "account";
 const TITLES: Record<OperationMode, [string, string]> = {
-  overview: ["Dashboard Tambak", "Pantau kualitas air termasuk DO dan salinitas, sinyal perangkat, serta pembacaan energy meter berdasarkan data server."],
+  overview: ["Dashboard Kolam/Tambak", "Pantau kualitas air termasuk DO dan salinitas, sinyal perangkat, serta pembacaan energy meter berdasarkan data server."],
   devices: [
     "Perangkat & Integrasi IoT",
     "Daftarkan perangkat, atur interval kesehatan, lalu kirim telemetri melalui HTTPS dengan API key khusus perangkat.",
@@ -87,16 +87,16 @@ const TITLES: Record<OperationMode, [string, string]> = {
     "Nilai terukur, sumber pengukuran, waktu pengambilan, dan waktu diterima server ditampilkan bersama.",
   ],
   ponds: [
-    "Manajemen Tambak",
-    "Tambak dan penugasan pemilik disimpan di server serta digunakan bersama oleh seluruh modul.",
+    "Manajemen Mitra & Kolam/Tambak",
+    "Satu mitra dapat memiliki beberapa kolam atau tambak. Penanggung jawab dan akses data tetap ditetapkan per kolam/tambak.",
   ],
   settings: [
     "Threshold Kualitas Air",
-    "Atur batas Temp, pH, Ammonia, Nitrate, Nitrite, DO, dan Salinitas per tambak sesuai SOP budidaya.",
+    "Atur batas Temp, pH, Ammonia, Nitrate, Nitrite, DO, dan Salinitas per kolam/tambak sesuai SOP budidaya.",
   ],
   users: [
     "Pengguna & Cakupan Akses",
-    "Otorisasi API diperiksa di server. Petambak hanya dapat membaca dan mengubah data tambak yang ditugaskan kepadanya.",
+    "Otorisasi API diperiksa di server. Petambak hanya dapat membaca dan mengubah data kolam/tambak yang ditugaskan kepadanya.",
   ],
   account: [
     "Keamanan Akun",
@@ -442,18 +442,30 @@ function PondSelect({
   onChange: (value: string) => void;
 }) {
   const { t } = usePreferences();
+  const partnerId = data.ponds.find((p) => p.id === value)?.partnerId ?? "";
+  const partners = (data.partners ?? []).filter((partner) => data.ponds.some((p) => p.partnerId === partner.id));
+  const ponds = partners.length ? data.ponds.filter((p) => (p.partnerId ?? "") === partnerId) : data.ponds;
   return (
+    <div className="flex min-w-0 flex-wrap gap-4" data-testid="partner-pond-select">
+    {partners.length > 0 && <label className="block min-w-48">
+      <span className="mb-1 block text-xs font-semibold text-slate-500"><Text>Mitra</Text></span>
+      <select className={inputStyle} aria-label={t("Mitra")} value={partnerId}
+        onChange={(event) => onChange(data.ponds.find((p) => (p.partnerId ?? "") === event.target.value)?.id ?? "")}>
+        {data.ponds.some((p) => !p.partnerId) && <option value=""><Text>Belum terhubung mitra</Text></option>}
+        {partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.name}</option>)}
+      </select>
+    </label>}
     <label className="block min-w-48">
       <span className="mb-1 block text-xs font-semibold text-slate-500"><Text>
-        Tambak
+        Kolam/Tambak
       </Text></span>
       <select
         className={inputStyle}
-        aria-label={t("Tambak")}
+        aria-label={t("Kolam/Tambak")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        {data.ponds.map((p) => (
+        {ponds.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}
             <Text>{p.monitoringEnabled ? "" : " (monitoring nonaktif)"}</Text>
@@ -461,6 +473,7 @@ function PondSelect({
         ))}
       </select>
     </label>
+    </div>
   );
 }
 function DownloadReport({
@@ -592,7 +605,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
     (r.deviceId ?? "manual") === source &&
     DASHBOARD_QUALITY_METRICS.some((key) => key === r.metric))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  if (!pond) return <Empty><Text>Belum ada tambak yang ditugaskan. Hubungi administrator.</Text></Empty>;
+  if (!pond) return <Empty><Text>Belum ada kolam/tambak yang ditugaskan. Hubungi administrator.</Text></Empty>;
 
   const overall = connectionError ? "Koneksi terganggu" : dashboardSourceStatus(data, pondId, source, now);
   const cards = DASHBOARD_SENSOR_METRICS.map((key) => {
@@ -611,31 +624,31 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
       {data.user.role === "admin" && <Stats
         items={[
           {
-            label: "Tambak aktif",
+            label: "Kolam/Tambak aktif",
             value: data.ponds.filter((p) => p.monitoringEnabled).length,
             note: "Dalam cakupan akun Anda",
           },
           {
             label: "Perangkat terhubung",
             value: `${online.length} / ${devices.length}`,
-            note: "Pada tambak yang dipilih",
+            note: "Pada kolam/tambak yang dipilih",
           },
           {
             label: "Peringatan aktif",
             value: active.length,
-            note: "Pada tambak yang dipilih",
+            note: "Pada kolam/tambak yang dipilih",
             icon: <AlertTriangle className="h-4 w-4" />,
           },
           {
             label: "Pengukuran tersimpan",
             value: data.readings.filter((r) => r.pondId === pondId).length,
-            note: "Riwayat tambak yang dipilih",
+            note: "Riwayat kolam/tambak yang dipilih",
           },
         ]}
       />}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <div aria-label={t("Kualitas Air Tambak")}><Card title="Kualitas Air Tambak">
+          <div aria-label={t("Kualitas Air Kolam/Tambak")}><Card title="Kualitas Air Kolam/Tambak">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">{pond.name}</p>
               {sources.length > 1 ? <label className="text-xs font-medium text-slate-500"><Text>
@@ -656,10 +669,10 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <div data-testid="sensor-status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
               <div><p className="text-xs font-semibold text-slate-500"><Text>Status</Text></p><p className="mt-1 text-sm font-bold text-slate-800"><Text>{overall}</Text></p></div>
               <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
-              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti tujuh parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</Text></p>
+              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti tujuh parameter terukur, kesegaran data, dan batas kolam/tambak; bukan status kendali aerator.</Text></p>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</Text></p>
+              <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan kolam/tambak.</Text></p>
               <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
@@ -686,7 +699,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
               ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500"><Text>{label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Dihitung dari interval meter terukur pada tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</Text></p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Dihitung dari interval meter terukur pada kolam/tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</Text></p>
             {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets}<Text> interval reset meter tidak dihitung.</Text></p>}
             <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat laporan energi →</Text></Link>
           </Card>
@@ -700,7 +713,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
           </Card>}
         </div>
         <div className="min-w-0 space-y-5">
-          <Card title="Peringatan Tambak">
+          <Card title="Peringatan Kolam/Tambak">
             {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
             <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat semua peringatan →</Text></Link>
           </Card>
@@ -710,7 +723,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
               const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
               const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
               return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text></p></div>;
-            })}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada aerator terdaftar pada tambak ini.</Text></p>}
+            })}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada aerator terdaftar pada kolam/tambak ini.</Text></p>}
             <p className="mt-3 text-xs text-slate-400"><Text>Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</Text></p>
             <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat detail aerator →</Text></Link>
           </Card>
@@ -752,10 +765,10 @@ function Devices({
         : "Isi 12–128 karakter atau kosongkan untuk password acak. Password juga digunakan sebagai Bearer token HTTPS perangkat." },
     {
       name: "pondId",
-      label: "Tambak",
+      label: "Kolam/Tambak",
       type: "select",
       value: editing?.pondId ?? pondId,
-      options: data.ponds.map((p) => ({ value: p.id, label: p.name })),
+      options: data.ponds.map((p) => ({ value: p.id, label: `${data.partners?.find((partner) => partner.id === p.partnerId)?.name ?? ""} · ${p.name}` })),
     },
     {
       name: "kind",
@@ -1280,8 +1293,8 @@ function Sensors({
           },
         ]}
       />
-      <Card title="Data Sensor Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
-        <div className="mb-4"><DownloadReport title="Data-Sensor-Tambak" head={sensorHead} rows={sensorRows} /></div>
+      <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
+        <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rows={sensorRows} /></div>
         <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
       </Card>
       <Card title="Grafik riwayat sensor">
@@ -1362,7 +1375,7 @@ function Sensors({
           <DownloadReport
             title={METRICS[metric].label}
             head={[
-              "Tambak",
+              "Kolam/Tambak",
               "Waktu ukur",
               "Diterima server",
               "Sumber",
@@ -1994,7 +2007,7 @@ function Costs({
       {data.user.role === "admin" && (
         <Card
           title="Pengaturan tarif dan sumber faktor karbon"
-          description="Pengaturan berlaku untuk seluruh tambak. Isi faktor hanya jika tersedia sumber yang sesuai wilayah dan tahun."
+          description="Pengaturan berlaku untuk seluruh kolam/tambak. Isi faktor hanya jika tersedia sumber yang sesuai wilayah dan tahun."
         >
           <Form
             reset={false}
@@ -2321,7 +2334,7 @@ function AIView({
                 <p className="text-sm font-bold text-amber-900"><Text>{a.title}</Text></p>
                 <p className="mt-2 text-xs leading-relaxed text-amber-900">
                   <Text>{a.code === "offline" || a.code === "stale"
-                    ? "Periksa catu daya, jaringan, waktu perangkat, dan pembacaan terakhir sebelum menilai kondisi tambak."
+                    ? "Periksa catu daya, jaringan, waktu perangkat, dan pembacaan terakhir sebelum menilai kondisi kolam/tambak."
                       : "Periksa pembacaan dengan alat referensi, kondisi perangkat, dan catat tindakan sesuai SOP."}</Text>
                 </p>
                 <Link
@@ -2335,7 +2348,7 @@ function AIView({
           </div>
         ) : (
           <Empty><Text>
-            Belum ada alarm aktif. Ketiadaan alarm tidak menyatakan tambak aman
+            Belum ada alarm aktif. Ketiadaan alarm tidak menyatakan kolam/tambak aman
             bila data belum tersedia atau tidak segar.
           </Text></Empty>
         )}
@@ -2482,17 +2495,35 @@ function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
   );
 }
 function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
-  const [selected, setSelected] = useState(""),
-    pond = data.ponds.find((p) => p.id === selected);
+  const [selected, setSelected] = useState(""), [selectedPartner, setSelectedPartner] = useState("");
+  const pond = data.ponds.find((p) => p.id === selected), partners = data.partners ?? [];
+  const partner = partners.find((p) => p.id === selectedPartner);
+  const partnerKinds = [{ value: "bumdes", label: "BUMDes" }, { value: "company", label: "Perusahaan" }, { value: "other", label: "Mitra lainnya" }];
   return (
     <>
-      <Card title="Daftar tambak">
+      <Card title="Daftar mitra" description="Setiap mitra dapat memiliki lebih dari satu kolam atau tambak; akses pengguna tetap mengikuti penugasan per kolam/tambak.">
+        <Table head={["Mitra", "Jenis mitra", "Alamat mitra", "Kolam/Tambak", "Aksi"]}
+          rows={partners.map((entry) => [entry.name, partnerKinds.find((kind) => kind.value === entry.kind)?.label ?? entry.kind,
+            entry.address || "Belum diisi", data.ponds.filter((p) => p.partnerId === entry.id).length,
+            <button key={entry.id} className="font-semibold text-teal-700" onClick={() => setSelectedPartner(entry.id)}><Text>Edit mitra</Text></button>])} />
+      </Card>
+      {data.user.role === "admin" && <Card title={partner ? `Edit ${partner.name}` : "Tambah mitra"}>
+        <Form key={partner?.id ?? "new-partner"} reset={!partner}
+          fields={[{ name: "name", label: "Nama mitra", value: partner?.name },
+            { name: "kind", label: "Jenis mitra", type: "select", value: partner?.kind, options: partnerKinds },
+            { name: "address", label: "Alamat mitra", value: partner?.address, required: false }]}
+          onSave={(values) => execute({ action: "partner.save", id: partner?.id, ...values })} />
+        {partner && <button className="mt-4 text-sm font-semibold text-teal-700" onClick={() => setSelectedPartner("")}><Text>Tambah mitra baru</Text></button>}
+      </Card>}
+      <Card title="Daftar kolam/tambak">
         <Table
-          head={["Tambak", "Lokasi", "Luas", "Petambak", "Monitoring", "Aksi"]}
+          head={["Mitra", "Kolam/Tambak", "Jenis unit", "Lokasi", "Luas", "Penanggung jawab", "Monitoring", "Aksi"]}
           rows={data.ponds.map((p) => [
+            partners.find((entry) => entry.id === p.partnerId)?.name ?? "Belum terhubung mitra",
             p.name,
+            p.kind === "kolam" ? "Kolam" : "Tambak",
             p.location,
-            p.area,
+            p.area || "Belum diisi",
             p.owner,
             p.monitoringEnabled ? "Aktif" : "Nonaktif",
             <button
@@ -2506,12 +2537,17 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
         />
       </Card>
       {data.user.role === "admin" && (
-        <Card title={pond ? `Edit ${pond.name}` : "Tambah tambak"}>
+        <Card title={pond ? `Edit ${pond.name}` : "Tambah kolam/tambak"}>
           <Form
             key={pond?.id ?? "new"}
             reset={!pond}
             fields={[
-              { name: "name", label: "Nama tambak", value: pond?.name },
+              { name: "partnerId", label: "Mitra pemilik", type: "select", value: pond?.partnerId,
+                options: partners.filter((entry) => !pond?.partnerId || entry.id === pond.partnerId).map((entry) => ({ value: entry.id, label: entry.name })),
+                help: "Kolam/tambak yang sudah terkait mitra tidak dapat dipindah mitra; riwayat tetap terkait identitas asal." },
+              { name: "name", label: "Nama kolam/tambak", value: pond?.name },
+              { name: "kind", label: "Jenis unit", type: "select", value: pond?.kind ?? (pond ? "tambak" : "kolam"),
+                options: [{ value: "kolam", label: "Kolam" }, { value: "tambak", label: "Tambak" }] },
               {
                 name: "location",
                 label: "Lokasi / alamat",
@@ -2522,7 +2558,9 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
                 label: "Luas (ha)",
                 type: "number",
                 min: 0.0001,
-                value: pond ? parseFloat(pond.area) : undefined,
+                required: false,
+                value: pond?.area ? parseFloat(pond.area) : undefined,
+                help: "Isi luas yang sudah diketahui; kosongkan jika belum dikonfirmasi.",
               },
               {
                 name: "userId",
@@ -2535,13 +2573,13 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
               },
               {
                 name: "monitoringEnabled",
-                label: "Monitoring tambak",
+                label: "Monitoring kolam/tambak",
                 type: "checkbox",
                 value: pond?.monitoringEnabled ?? true,
               },
             ]}
             onSave={(values) =>
-              execute({ action: "pond.save", id: pond?.id, ...values })
+              execute({ action: "pond.save", id: pond?.id, ...values, area: values.area ?? null })
             }
           />
           {pond && (
@@ -2549,7 +2587,7 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
               onClick={() => setSelected("")}
               className="mt-4 text-sm font-semibold text-teal-700"
             ><Text>
-              Tambah tambak baru
+              Tambah kolam/tambak baru
             </Text></button>
           )}
         </Card>
@@ -2778,13 +2816,13 @@ export default function OperationalWorkspace({
           <PondSelect data={data} value={pondId} onChange={setSelectedPond} />
           <div className="self-end text-xs text-slate-500">
             <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" /><Text>
-            Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "tambak Anda"}</Text>
+            Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "kolam/tambak Anda"}</Text>
           </div>
         </div>
       )}
       {scoped && !pondId ? (
         <Empty><Text>
-          Belum ada tambak yang ditugaskan kepada akun ini. Hubungi
+          Belum ada kolam/tambak yang ditugaskan kepada akun ini. Hubungi
           administrator.
         </Text></Empty>
       ) : (
@@ -2823,7 +2861,7 @@ export default function OperationalWorkspace({
           {mode === "users" && (
             <Card title="Pengguna terdaftar">
               <Table
-                head={["Nama", "Kontak", "Peran", "Status", "Tambak"]}
+                head={["Nama", "Kontak", "Peran", "Status", "Kolam/Tambak"]}
                 rows={data.users.map((u) => [
                   u.name,
                   u.phoneNumber,
@@ -2832,7 +2870,7 @@ export default function OperationalWorkspace({
                   data.ponds
                     .filter((p) => p.userId === u.id)
                     .map((p) => p.name)
-                    .join(", ") || "Semua tambak (admin)",
+                    .join(", ") || (u.role === "admin" ? "Semua kolam/tambak (admin)" : "Belum ada penugasan"),
                 ])}
               />
             </Card>

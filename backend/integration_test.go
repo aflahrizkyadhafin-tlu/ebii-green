@@ -71,6 +71,7 @@ func TestIntegration(t *testing.T) {
 		return client
 	}
 	admin, farmer := session("081234560001", "Admin123!"), session("081234560002", "Budi123!")
+	partnerID := lookup(call(admin, "GET", "/api/operations", "", nil, 200)["ponds"], "pond-001")["partnerId"]
 	tag := time.Now().Format("20060102150405.000000000")
 	device := call(admin, "POST", "/api/operations", "", map[string]any{"action": "device.save", "pondId": "pond-001", "kind": "water", "name": "Virtual MQTT + HTTP + Brush QA", "enabled": true, "brushEnabled": true,
 		"mqttClientId": "logger_" + tag, "mqttUsername": "field." + tag, "password": "FieldLogger123!"}, 200)["result"].(map[string]any)
@@ -213,7 +214,8 @@ func TestIntegration(t *testing.T) {
 	call(admin, "POST", "/api/iot/brush", key, offReport, 200)
 	old := time.Now().Add(-30 * time.Second).UTC().Format(time.RFC3339Nano)
 	call(admin, "POST", "/api/iot/brush", key, map[string]any{"deviceId": id, "state": "ON", "timestamp": old, "acknowledgement": false}, 409)
-	foreign := call(admin, "POST", "/api/operations", "", map[string]any{"action": "device.save", "pondId": "pond-002", "kind": "water", "name": "Foreign virtual QA", "brushEnabled": true}, 200)["result"].(map[string]any)
+	foreignPond := call(admin, "POST", "/api/operations", "", map[string]any{"action": "pond.save", "partnerId": partnerID, "name": "Foreign virtual QA " + tag, "location": "Isolated QA", "userId": "user-003"}, 200)["result"].(map[string]any)
+	foreign := call(admin, "POST", "/api/operations", "", map[string]any{"action": "device.save", "pondId": foreignPond["id"], "kind": "water", "name": "Foreign virtual QA", "brushEnabled": true}, 200)["result"].(map[string]any)
 	call(farmer, "POST", "/api/brush", "", map[string]any{"deviceId": foreign["id"], "desired": "OFF"}, 403)
 	// SSE is authenticated and only forwards events from the farmer's assigned pond.
 	ctx, cancel := context.WithTimeout(context.Background(), 7*time.Second)

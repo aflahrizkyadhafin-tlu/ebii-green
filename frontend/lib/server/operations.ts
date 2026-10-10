@@ -113,9 +113,9 @@ function admin(user: AppUser) {
 }
 export function pondAccess(state: OperationsState, user: AppUser, id: string) {
   const pond = state.ponds.find((p) => p.id === id);
-  if (!pond) throw new InputError("Tambak tidak ditemukan.", 404);
+  if (!pond) throw new InputError("Kolam/Tambak tidak ditemukan.", 404);
   if (user.role !== "admin" && pond.userId !== user.id)
-    throw new InputError("Anda tidak memiliki akses tambak ini.", 403);
+    throw new InputError("Anda tidak memiliki akses kolam/tambak ini.", 403);
   return pond;
 }
 export function deviceAccess(state: OperationsState, user: AppUser, id: string) {
@@ -544,7 +544,7 @@ function forecast(
     horizon = number(input, "horizonMinutes", 15, 360);
   const deviceId = text(input, "deviceId", false) || undefined;
   if (deviceId && deviceAccess(state, user, deviceId).pondId !== pondId)
-    throw new InputError("Perangkat dan tambak tidak sesuai.");
+    throw new InputError("Perangkat dan kolam/tambak tidak sesuai.");
   const rows = state.readings
     .filter(
       (r) =>
@@ -621,6 +621,20 @@ export function execute(user: AppUser, payload: unknown) {
   return mutateState((state) => {
     const now = new Date().toISOString();
     switch (action) {
+      case "partner.save": {
+        admin(user);
+        const id = text(input, "id", false), existing = state.partners.find((p) => p.id === id);
+        if (id && !existing) throw new InputError("Mitra tidak ditemukan.", 404);
+        const name = text(input, "name", true, 100);
+        if (state.partners.some((p) => p.id !== id && p.name.toLowerCase() === name.toLowerCase()))
+          throw new InputError("Nama mitra sudah digunakan.", 409);
+        const partner = { id: existing?.id ?? newId("partner"), name,
+          kind: choice(input, "kind", ["bumdes", "company", "other"]),
+          address: text(input, "address", false, 200), createdAt: existing?.createdAt ?? now };
+        if (existing) Object.assign(existing, partner);
+        else state.partners.push(partner);
+        return { id: partner.id };
+      }
       case "pond.save": {
         admin(user);
         const id = text(input, "id", false),
@@ -631,15 +645,25 @@ export function execute(user: AppUser, payload: unknown) {
               u.id === userId && u.role === "petambak" && u.status === "Aktif",
           );
         if (id && !existing)
-          throw new InputError("Tambak tidak ditemukan.", 404);
+          throw new InputError("Kolam/Tambak tidak ditemukan.", 404);
         if (!owner) throw new InputError("Pilih petambak aktif.");
-        const area = number(input, "area", 0.0001, 100000);
+        const partnerId = text(input, "partnerId", false) || existing?.partnerId ||
+          (state.partners.length === 1 ? state.partners[0].id : "");
+        if (!state.partners.some((p) => p.id === partnerId)) throw new InputError("Pilih mitra yang terdaftar.");
+        if (existing?.partnerId && existing.partnerId !== partnerId)
+          throw new InputError("Kolam/tambak tidak dapat dipindah mitra. Daftarkan kolam/tambak baru agar riwayat tetap terkait mitra asal.");
+        const name = text(input, "name", true, 100);
+        if (state.ponds.some((p) => p.id !== id && p.partnerId === partnerId && p.name.toLowerCase() === name.toLowerCase()))
+          throw new InputError("Nama kolam/tambak pada mitra ini sudah digunakan.", 409);
+        const area = input.area === null ? "" : input.area === undefined ? existing?.area ?? "" : `${number(input, "area", 0.0001, 100000)} ha`;
         const pond = {
           ...existing,
           id: existing?.id ?? newId("pond"),
-          name: text(input, "name", true, 100),
+          name,
+          partnerId,
+          kind: input.kind === undefined ? existing?.kind ?? (existing ? "tambak" : "kolam") : choice(input, "kind", ["kolam", "tambak"]),
           location: text(input, "location", true, 200),
-          area: `${area} ha`,
+          area,
           userId,
           owner: owner.name,
           createdAt: existing?.createdAt ?? now,
@@ -759,7 +783,7 @@ export function execute(user: AppUser, payload: unknown) {
         const password = devicePassword(input);
         if (existing && existing.pondId !== pondId)
           throw new InputError(
-            "Perangkat dengan riwayat tidak dapat dipindah tambak. Daftarkan perangkat baru.",
+            "Perangkat dengan riwayat tidak dapat dipindah kolam/tambak. Daftarkan perangkat baru.",
           );
         const device: Device = {
           ...existing,
@@ -848,7 +872,7 @@ export function execute(user: AppUser, payload: unknown) {
             )
           )
             throw new InputError(
-              "Penanggung jawab harus admin atau pemilik tambak.",
+              "Penanggung jawab harus admin atau pemilik kolam/tambak.",
             );
           entry.assignedTo = target.id;
         }
@@ -862,7 +886,7 @@ export function execute(user: AppUser, payload: unknown) {
           state.cycles.some((c) => c.pondId === pondId && c.status === "active")
         )
           throw new InputError(
-            "Tambak masih memiliki siklus aktif. Tutup siklus lama terlebih dahulu.",
+            "Kolam/Tambak masih memiliki siklus aktif. Tutup siklus lama terlebih dahulu.",
           );
         const stockedCount = number(input, "stockedCount", 1, 100000000);
         if (!Number.isInteger(stockedCount))
@@ -1070,6 +1094,8 @@ export function snapshot(user: AppUser): Snapshot {
         .map((p) => p.id),
     );
   const filtered = {
+    partners: state.partners.filter((partner) => user.role === "admin" ||
+      state.ponds.some((pond) => ids.has(pond.id) && pond.partnerId === partner.id)),
     ponds: state.ponds.filter((p) => ids.has(p.id)),
     devices: state.devices.filter((d) => ids.has(d.pondId)),
     readings: state.readings.filter((r) => ids.has(r.pondId)),

@@ -46,10 +46,10 @@ try {
   const sidebar = page.getByRole("navigation", { name: "Navigasi dashboard", exact: true });
   check(await sidebar.locator("a:visible").count() === 9, "Admin navigation initially shows nine primary items");
   check(await sidebar.locator("summary").count() === 1, "Latest operational modules remain in the advanced menu");
-  for (const label of ["Tambak aktif", "Perangkat terhubung", "Peringatan aktif", "Pengukuran tersimpan"]) {
+  for (const label of ["Kolam/Tambak aktif", "Perangkat terhubung", "Peringatan aktif", "Pengukuran tersimpan"]) {
     check(await page.getByText(label, { exact: true }).isVisible(), `Latest admin summary is visible: ${label}`);
   }
-  const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
+  const quality = page.locator('[aria-label="Kualitas Air Kolam/Tambak"]');
   check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Missing measurements stay unavailable in all eight sensor cards");
   check(await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).count() === 0, "Latest simple view is the default");
   await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
@@ -59,9 +59,12 @@ try {
   await page.getByRole("button", { name: "Ringkas navigasi", exact: true }).click();
   check(await page.getByRole("button", { name: "Perluas navigasi", exact: true }).isVisible(), "Original collapsible sidebar works");
   await page.getByRole("button", { name: "Perluas navigasi", exact: true }).click();
-  await page.getByRole("heading", { name: "Kualitas Air Tambak", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Kualitas Air Kolam/Tambak", exact: true }).waitFor();
   const snapshot = await (await page.request.get(base + "/api/operations")).json();
-  const measuredPond = snapshot.ponds.find((pond) => pond.id === "pond-002");
+  const measuredPond = (await (await page.request.post(base + "/api/operations", { data: {
+    action: "pond.save", partnerId: snapshot.partners[0].id, name: "Measured UI " + Date.now(), kind: "tambak",
+    location: "Isolated QA", area: null, userId: "user-003",
+  } })).json()).snapshot.ponds.at(-1);
   assert(measuredPond, "Isolated seed pond is required for measured-data UI checks.");
   const measured = await page.request.post(base + "/api/operations", { data: {
     action: "reading.manual", pondId: measuredPond.id, timestamp: new Date().toISOString(),
@@ -70,7 +73,7 @@ try {
   } });
   check(measured.ok(), "Measured-data fixture is written only to the isolated test database");
   await page.getByRole("button", { name: "Perbarui", exact: true }).click();
-  await page.getByLabel("Tambak", { exact: true }).selectOption(measuredPond.id);
+  await page.getByLabel("Kolam/Tambak", { exact: true }).selectOption(measuredPond.id);
   for (const value of ["-65", "28,4", "7,4", "0,12", "15", "0,08", "6,2", "16"])
     await quality.getByText(value, { exact: true }).waitFor();
   check(true, "All eight measured fields reach the latest cards without demo fallback");
@@ -91,15 +94,15 @@ try {
   check(await quality.getByText("7,4", { exact: true }).isVisible(), "Delayed packet does not overwrite the latest card");
   await page.screenshot({ path: output + "/overview-measured.png", fullPage: false });
   await page.goto(base + "/dashboard/sensors");
-  await page.getByRole("heading", { name: "Data Sensor Tambak", exact: true }).waitFor();
-  await page.getByLabel("Tambak", { exact: true }).selectOption(measuredPond.id);
-  const sensorTable = page.locator("section").filter({ has: page.getByRole("heading", { name: "Data Sensor Tambak", exact: true }) });
+  await page.getByRole("heading", { name: "Data Sensor Kolam/Tambak", exact: true }).waitFor();
+  await page.getByLabel("Kolam/Tambak", { exact: true }).selectOption(measuredPond.id);
+  const sensorTable = page.locator("section").filter({ has: page.getByRole("heading", { name: "Data Sensor Kolam/Tambak", exact: true }) });
   for (const format of ["CSV", "Excel", "PDF"]) {
     const pendingDownload = page.waitForEvent("download");
     await sensorTable.getByRole("button", { name: format, exact: true }).click();
     const download = await pendingDownload;
     const bytes = await readFile(await download.path());
-    check(download.suggestedFilename().startsWith("EBII-Data-Sensor-Tambak-"), `${format} exports the sensor and meter table`);
+    check(download.suggestedFilename().startsWith("EBII-Data-Sensor-Kolam-Tambak-"), `${format} exports the sensor and meter table`);
     check(bytes.length > 100, `${format} sensor report is nonempty`);
     if (format === "CSV") {
       const csv = bytes.toString("utf8");
@@ -109,7 +112,7 @@ try {
   }
   await page.goto(base + "/dashboard");
   await page.getByTestId("latest-dashboard").waitFor();
-  await page.getByLabel("Tambak", { exact: true }).selectOption("pond-001");
+  await page.getByLabel("Kolam/Tambak", { exact: true }).selectOption("pond-001");
   check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Switching ponds never carries measurements into a different pond");
   await page.screenshot({
     path: output + "/overview-desktop.png",
@@ -125,7 +128,7 @@ try {
     ["ai-evaluation", "Peramalan, Rekomendasi & Evaluasi Model"],
     ["sensors", "Monitoring Sensor & Riwayat"],
     ["settings", "Threshold Kualitas Air"],
-    ["ponds", "Manajemen Tambak"],
+    ["ponds", "Manajemen Mitra & Kolam/Tambak"],
     ["users", "Pengguna & Cakupan Akses"],
     ["account", "Keamanan Akun"],
   ];
@@ -133,7 +136,7 @@ try {
     const response = await page.goto(base + "/dashboard/" + route);
     check(response.status() === 200, `${route} responds successfully`);
     await page.getByRole("heading", { name: heading, exact: true }).waitFor();
-    const selector = page.getByLabel("Tambak", { exact: true });
+    const selector = page.getByLabel("Kolam/Tambak", { exact: true });
     if (await selector.count()) {
       const options = await selector.locator("option").allTextContents();
       const fixture = options
@@ -160,7 +163,7 @@ try {
       exact: true,
     })
     .waitFor();
-  const ponds = page.getByLabel("Tambak", { exact: true });
+  const ponds = page.getByLabel("Kolam/Tambak", { exact: true });
   const fixture = (await ponds.locator("option").allTextContents())
     .filter((name) => name.startsWith("Uji integrasi "))
     .at(-1);

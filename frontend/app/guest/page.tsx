@@ -78,7 +78,7 @@ const TOUR_ITEMS: {
 
 const WORKFLOW = [
   { title: "Sensor membaca air", desc: "Tujuh parameter air, Signal, dan meter energi dicatat; status air dihitung sistem.", icon: <Droplets className="h-5 w-5" /> },
-  { title: "Data terkirim aman", desc: "Gateway IoT menghubungkan tambak ke platform.", icon: <Wifi className="h-5 w-5" /> },
+  { title: "Data terkirim aman", desc: "Gateway IoT menghubungkan kolam/tambak ke platform.", icon: <Wifi className="h-5 w-5" /> },
   { title: "AI memberi insight", desc: "Prediction dan forecast mendukung keputusan.", icon: <Brain className="h-5 w-5" /> },
   { title: "Tindakan lebih tepat", desc: "Aerasi dan energi dapat dioptimalkan.", icon: <Zap className="h-5 w-5" /> },
 ];
@@ -105,7 +105,7 @@ const ACCESS_INFO = [
   },
   {
     title: "Data tetap aman",
-    desc: "Mode tamu tidak menampilkan data tambak nyata atau informasi operasional pengguna.",
+    desc: "Mode tamu tidak menampilkan data kolam/tambak nyata atau informasi operasional pengguna.",
     icon: <ShieldCheck className="h-5 w-5" />,
     style: "bg-emerald-50 border-emerald-100 text-emerald-700",
   },
@@ -122,7 +122,7 @@ function LivePreview() {
     <div className="relative rounded-[28px] border border-white/70 bg-white p-4 shadow-2xl shadow-teal-900/10 sm:p-5">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400"><Text>Demo Tambak Sekuro A</Text></p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400"><Text>Demo Kolam/Tambak · data ilustrasi</Text></p>
           <p className="mt-1 text-sm font-semibold text-gray-800"><Text>Ringkasan Kondisi Air</Text></p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
@@ -268,7 +268,7 @@ export default function GuestPage() {
               Mode Tamu - jelajahi demo dengan nyaman
             </Text></div>
             <h1 className="max-w-xl text-4xl font-bold leading-[1.12] tracking-tight text-gray-950 sm:text-5xl"><Text>
-              Kenali tambak cerdas dengan cara yang lebih
+              Kenali kolam/tambak cerdas dengan cara yang lebih
               </Text><span className="bg-linear-to-r from-teal-600 to-emerald-500 bg-clip-text text-transparent"><Text> sederhana dan hijau.</Text></span>
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-gray-600 sm:text-base"><Text>
@@ -366,7 +366,7 @@ export default function GuestPage() {
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-600"><Text>Cara Kerja</Text></p>
-              <h2 className="mt-2 text-2xl font-bold text-gray-900"><Text>Dari air tambak menjadi keputusan</Text></h2>
+              <h2 className="mt-2 text-2xl font-bold text-gray-900"><Text>Dari air kolam/tambak menjadi keputusan</Text></h2>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-gray-500"><Text>
               Alur yang sederhana untuk pengguna, ditopang monitoring, model AI, dan kontrol operasional.
@@ -395,7 +395,7 @@ export default function GuestPage() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700"><Text>Parameter Air</Text></p>
             <h2 className="mt-3 text-2xl font-bold"><Text>6 Parameter Sensor & Status</Text></h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-600"><Text>
-              EBII menyatukan data kualitas air dan konektivitas perangkat agar kondisi tambak lebih mudah dipahami.
+              EBII menyatukan data kualitas air dan konektivitas perangkat agar kondisi kolam/tambak lebih mudah dipahami.
             </Text></p>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

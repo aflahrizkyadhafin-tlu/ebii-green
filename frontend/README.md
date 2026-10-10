@@ -2,6 +2,38 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Mitra dan Kolam/Tambak
+
+Struktur operasional: **mitra → banyak kolam/tambak → perangkat dan riwayat**.
+Mitra bertipe BUMDes, Perusahaan, atau Mitra lainnya. Admin mengelola mitra dan
+unit pada **Mitra & Kolam/Tambak**; pemilih Mitra membatasi pilihan unit pada
+semua modul operasional. `partnerId` menghubungkan unit dengan mitra;
+`kind` membedakan `kolam`/`tambak`. `pondId`, URL/API lama dan kontrak MQTT/HTTPS
+perangkat tetap dipertahankan. Bukan satu perangkat/database baru per mitra.
+
+Akses Petambak tetap berdasarkan `userId` setiap unit: memiliki akses satu
+kolam tidak otomatis memberi akses semua kolam mitra. Metadata mitra pada
+snapshot HTTPS/MQTT juga difilter berdasarkan unit yang dapat diakses.
+Mitra yang sudah terkait unit tidak dapat diganti pada unit tersebut; penambahan
+kolam/tambak pada mitra yang sama dilakukan melalui formulir unit baru.
+Nama unit unik dalam satu mitra, namun boleh sama pada mitra yang berbeda.
+Luas opsional: kosong/null berarti belum diketahui, bukan angka contoh/nol.
+
+Database baru dimulai dari **BUMDes Amanah → Kolam 1 (`pond-001`)**.
+Database lama tidak otomatis dihapus/diubah menjadi BUMDes saat startup.
+`scripts/configure-bumdes.mjs` menyediakan dry-run dan koreksi eksplisit
+`--apply --backup PATH` khusus tiga unit contoh Sekuro yang masih kosong.
+Script menolak data perangkat, pembacaan, alarm, siklus, logbook, perawatan,
+AI, notifikasi, kredensial atau brush yang sudah ada. Backup SQLite wajib
+dibuat sebelum koreksi; identitas unit pertama, akun penanggung jawab,
+threshold, akun/password dan tabel operasional lain dipertahankan.
+Pengulangan setelah mitra mempunyai tambahan kolam tidak menghapusnya.
+
+Pengujian tulis hanya pada QA loopback: `scripts/check-partners.mjs`
+(hirarki, RBAC, koreksi/backup SQLite), `scripts/check-partners-ui.mjs`
+(formulir nyata dan tampilan), serta suite MQTT/API/browser sebelumnya.
+Jangan menjalankan suite penulisan terhadap database produksi.
+
 ## Rilis aktif · realtime dan registrasi perangkat · 10 Oktober 2026
 
 Frontend dan Go produksi memakai commit `114e348` pada

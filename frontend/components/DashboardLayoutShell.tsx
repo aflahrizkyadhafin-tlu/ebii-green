@@ -17,7 +17,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/ai-prediction": "AI - Prediksi Saat Ini",
   "/dashboard/ai-forecast": "AI - Peramalan",
   "/dashboard/energy": "Energi & Karbon",
-  "/dashboard/ponds": "Manajemen Tambak",
+  "/dashboard/ponds": "Mitra & Kolam/Tambak",
   "/dashboard/users": "Manajemen User",
   "/dashboard/settings": "Manajemen Threshold Sensor",
   "/dashboard/devices": "Perangkat & Integrasi IoT",

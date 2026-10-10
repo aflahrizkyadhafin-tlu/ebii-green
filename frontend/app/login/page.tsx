@@ -66,10 +66,10 @@ export default function LoginPage() {
           <div className="mt-16 max-w-md">
             <span className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-700">
               <ShieldCheck className="h-4 w-4" /><Text>
-              Akses aman sesuai tambak
+              Akses aman sesuai kolam/tambak
             </Text></span>
             <h1 className="mt-5 text-4xl font-bold leading-tight"><Text>
-              Pantau tambak dengan keputusan yang lebih tepat.
+              Pantau kolam/tambak dengan keputusan yang lebih tepat.
             </Text></h1>
             <p className="mt-4 text-sm leading-relaxed text-slate-600"><Text>
               Setiap petambak masuk ke data tambaknya sendiri, termasuk sensor, energi, rekomendasi AI,
@@ -93,7 +93,7 @@ export default function LoginPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-600"><Text>Selamat datang kembali</Text></p>
             <h2 className="mt-3 text-3xl font-bold text-slate-900"><Text>Masuk ke dashboard</Text></h2>
             <p className="mt-2 text-sm leading-relaxed text-gray-500"><Text>
-              Gunakan nomor HP terdaftar dan password untuk mengakses monitoring tambak Anda.
+              Gunakan nomor HP terdaftar dan password untuk mengakses monitoring kolam/tambak Anda.
             </Text></p>
 
             <form className="mt-8 space-y-5" onSubmit={handleLogin}>

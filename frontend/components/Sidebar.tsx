@@ -35,7 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/ai-recommendation", label: "Rekomendasi",      icon: <Brain className="w-5 h-5" />,          roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-prediction",     label: "Prediksi Saat Ini", icon: <Target className="w-5 h-5" />,        roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-forecast",       label: "Peramalan",        icon: <CalendarDays className="w-5 h-5" />,   roles: ["admin", "petambak"], group: "ai"    },
-  { href: "/dashboard/ponds",             label: "Manajemen Tambak", icon: <Droplets className="w-5 h-5" />,       roles: ["admin"],             group: "admin" },
+  { href: "/dashboard/ponds",             label: "Mitra & Kolam/Tambak", icon: <Droplets className="w-5 h-5" />,       roles: ["admin"],             group: "admin" },
   { href: "/dashboard/users",             label: "Manajemen User",   icon: <Users className="w-5 h-5" />,          roles: ["admin"],             group: "admin" },
 ];
 
@@ -149,7 +149,7 @@ export default function Sidebar({ role }: { role: UserRole }) {
             <span className="text-xs font-semibold text-emerald-700"><Text>Eco Smart</Text></span>
             <span className="ml-auto w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
           </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed"><Text>Tambak cerdas berbasis IoT & AI</Text></p>
+          <p className="text-[11px] text-slate-500 leading-relaxed"><Text>Kolam/Tambak cerdas berbasis IoT & AI</Text></p>
         </div>
       )}
 

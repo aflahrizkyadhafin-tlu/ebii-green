@@ -62,7 +62,7 @@ function text(html) { return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const deprecated = { test: (value) => /Alkalinitas|Alkali|Keasaman|\bAcid\b/i.test(value) };
 check(translate("  Monitoring Sensor\n", "en") === "  Sensor Monitoring\n", "Translations preserve surrounding whitespace");
 check(translate("Nomor HP", "id") === "Nomor HP", "Default Indonesian labels stay unchanged");
-check(translate("Nama tambak pengguna XYZ", "en") === "Nama tambak pengguna XYZ", "Unknown and user-provided text is not guessed");
+check(translate("Nama kolam/tambak pengguna XYZ", "en") === "Nama kolam/tambak pengguna XYZ", "Unknown and user-provided text is not guessed");
 for (const [key, value] of Object.entries(ENGLISH)) check(key.trim() === key && value.trim().length > 0, "Valid translation entry: " + key);
 const ast = ts.createSourceFile("translations.ts", readFileSync(resolve(root, "lib/translations.ts"), "utf8"), ts.ScriptTarget.Latest, true);
 const keys = [];

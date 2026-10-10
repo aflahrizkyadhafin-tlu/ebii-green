@@ -21,7 +21,7 @@ MQTT melalui domain ini memerlukan client yang mendukung **WSS**, bukan socket
 MQTT TCP biasa. Jika logger tidak mendukung WSS tetapi mendukung HTTPS, gunakan
 endpoint HTTPS. Tidak menggunakan alamat IP atau menonaktifkan TLS.
 
-Admin: **Lanjutan → Perangkat & IoT → pilih tambak → isi Device ID, Client ID MQTT,
+Admin: **Lanjutan → Perangkat & IoT → pilih mitra dan kolam/tambak → isi Device ID, Client ID MQTT,
 Username MQTT dan password perangkat → Simpan**. Identitas boleh berbeda.
 Device ID memakai huruf/angka/tanda hubung; Client ID/username juga boleh titik
 atau underscore. Ketiganya unik; satu Client ID untuk satu koneksi alat.
@@ -207,11 +207,11 @@ Tugas kirim:
 - Jangan memberi timestamp baru untuk hasil sensor lama/cache.
 - Retry jaringan: 5/10/20/30 detik dengan jitter; timeout ACK awal 10 detik.
 - Paket terlambat menjadi riwayat, bukan bukti kondisi terkini. Deduplikasi
-  berdasarkan sumber, tambak, dan timestamp hingga milidetik.
+  berdasarkan sumber, kolam/tambak, dan timestamp hingga milidetik.
 - Maksimum body 100000 byte dan 100 frame per batch. Untuk alur sederhana, kirim
   satu frame per giliran. ACK batch tidak menyediakan korelasi tiap timestamp.
 - Kirim tiga pengukuran nyata T+0/30/60, periksa ACK dan Monitoring Sensor pada
-  tambak yang sama. Retry satu frame: duplicates=1, riwayat tidak bertambah.
+  kolam/tambak yang sama. Retry satu frame: duplicates=1, riwayat tidak bertambah.
 - Stale/offline default 120/600 detik. Polling HTTPS web 30 detik bukan interval alat.
 - Riwayat dibatasi 50000 pembacaan **global**. Satu logger: 2880 frame/hari,
   sekitar 17,36 hari ekuivalen kapasitas; bukan jaminan retensi. Siapkan backup.
@@ -227,7 +227,7 @@ Tugas kirim:
 | 413 | Kurangi ukuran body/batch |
 | 5xx / timeout | Simpan buffer; retry bertahap dengan waktu asli |
 | TLS / WSS gagal | Periksa NTP, CA publik, domain, path /mqtt, subprotocol mqtt |
-| Stale / offline | Periksa pengiriman, waktu ukur, waktu terima, dan tambak pilihan |
+| Stale / offline | Periksa pengiriman, waktu ukur, waktu terima, dan kolam/tambak pilihan |
 
 Waktu lebih dari 2 menit ke depan atau lebih lama dari 366 hari ditolak.
 Validasi perangkat lunak tidak membuktikan kalibrasi atau pemasangan fisik sensor.

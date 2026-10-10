@@ -9,7 +9,6 @@ import {
   randomUUID,
 } from "node:crypto";
 import { MOCK_USERS } from "@/data/mockUsers";
-import { PONDS } from "@/data/mockSensors";
 import type { AppUser } from "@/data/mockUsers";
 import type { OperationsState } from "@/lib/operations-types";
 
@@ -37,8 +36,12 @@ export function db() {
   );
   if (!database.prepare("SELECT id FROM state WHERE id=1").get()) {
     const state: OperationsState = {
-      ponds: PONDS.map((p) => ({
-        ...p,
+      partners: [{ id: "partner-bumdes-amanah", name: "BUMDes Amanah", kind: "bumdes",
+        address: "Desa Pecangaan Kulon, Kabupaten Jepara, Jawa Tengah", createdAt: new Date().toISOString() }],
+      ponds: [{
+        id: "pond-001", name: "Kolam 1", kind: "kolam", partnerId: "partner-bumdes-amanah",
+        location: "Desa Pecangaan Kulon, Kabupaten Jepara, Jawa Tengah", area: "",
+        owner: "Budi Santoso", userId: "user-002",
         monitoringEnabled: true,
         createdAt: new Date().toISOString(),
         doMin: 4,
@@ -47,7 +50,7 @@ export function db() {
         phMax: 8.2,
         temperatureMin: 26,
         temperatureMax: 32,
-      })),
+      }],
       devices: [],
       readings: [],
       alarms: [],
@@ -92,9 +95,12 @@ export function db() {
   return database;
 }
 export function readState(): OperationsState {
-  return JSON.parse(
+  const state = JSON.parse(
     db().prepare("SELECT body FROM state WHERE id=1").get()!.body as string,
   );
+  // Existing installations stay unassigned until explicitly linked by an admin.
+  state.partners ??= [];
+  return state;
 }
 export function mutateState<T>(fn: (state: OperationsState) => T): T {
   const database = db();

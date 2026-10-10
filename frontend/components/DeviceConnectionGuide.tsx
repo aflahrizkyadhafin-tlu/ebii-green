@@ -28,7 +28,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
-          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih tambak → daftarkan Device ID, Client ID MQTT, Username MQTT dan password perangkat. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
+          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih kolam/tambak → daftarkan Device ID, Client ID MQTT, Username MQTT dan password perangkat. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
           <pre className={codeStyle}>{"Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: 120 / 600 detik (default)\nSatu koneksi MQTT per Device ID"}</pre>
         </details>
         <details className={sectionStyle}>
@@ -80,7 +80,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>6. Verifikasi dan pemecahan masalah</Text></summary>
-          <p className="mt-3"><Text>Kirim tiga pengukuran nyata di T+0/30/60 detik; periksa ACK dan Monitoring Sensor pada tambak yang sama. Ulang satu frame: duplicates=1 tanpa tambahan riwayat. Simpan buffer persisten; satu frame menunggu ACK.</Text></p>
+          <p className="mt-3"><Text>Kirim tiga pengukuran nyata di T+0/30/60 detik; periksa ACK dan Monitoring Sensor pada kolam/tambak yang sama. Ulang satu frame: duplicates=1 tanpa tambahan riwayat. Simpan buffer persisten; satu frame menunggu ACK.</Text></p>
           <pre className={codeStyle}>{"400: JSON, angka, timestamp atau deviceId tidak valid\n401: Device ID/API key salah; 409: perangkat nonaktif\n413: body >100000 byte; maksimum 100 frame per batch\n5xx/timeout: simpan buffer, retry bertahap dengan waktu asli\nWaktu: maksimum +2 menit; riwayat maksimum 366 hari\nRetensi: 50000 pembacaan global; siapkan ekspor/backup"}</pre>
           <p className="mt-2"><Text>Data terlambat masuk riwayat, bukan kondisi terkini. Realtime dashboard memakai MQTT WSS dengan sesi baca-saja, bukan password alat. Saat realtime dimatikan atau MQTT terputus, dashboard mengambil database lewat HTTPS setiap 30 detik. Interval kirim alat tetap diatur pada logger.</Text></p>
         </details>

@@ -47,8 +47,17 @@ export const OPTIONAL_QUALITY_METRICS = [
   "alkali",
   "acid",
 ] as const;
+export interface Partner {
+  id: string;
+  name: string;
+  kind: "bumdes" | "company" | "other";
+  address: string;
+  createdAt: string;
+}
 export interface Pond {
   id: string;
+  partnerId?: string;
+  kind?: "kolam" | "tambak";
   name: string;
   location: string;
   area: string;
@@ -214,6 +223,7 @@ export interface Settings {
   notificationCooldownMinutes: number;
 }
 export interface OperationsState {
+  partners: Partner[];
   ponds: Pond[];
   devices: Device[];
   readings: Reading[];

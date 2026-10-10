@@ -60,10 +60,14 @@ await request("/api/operations", {
   status: 403,
 });
 const tag = Date.now();
+const initial = (await request("/api/operations", { cookie: admin })).result;
+const { result: { id: foreignPondId } } = await act({ action: "pond.save", partnerId: initial.partners[0].id,
+  name: `Foreign QA ${tag}`, location: "Isolated QA", userId: "user-003", kind: "tambak", area: null });
 const {
   result: { id: pondId },
 } = await act({
   action: "pond.save",
+  partnerId: initial.partners[0].id,
   name: `Uji integrasi ${tag}`,
   location: "Database pengujian lokal",
   area: 0.01,
@@ -198,7 +202,7 @@ await act(
 await act(
   {
     action: "reading.manual",
-    pondId: "pond-002",
+    pondId: foreignPondId,
     timestamp: iso(0),
     values: { do: 5 },
     note: "Akses tidak boleh",

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "EBII Green System - Monitoring tambak cerdas berbasis IoT dan AI";
+export const alt = "EBII Green System - Monitoring kolam/tambak cerdas berbasis IoT dan AI";
 export const size = {
   width: 1200,
   height: 630,
