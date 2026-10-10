@@ -2,11 +2,12 @@ import { failure, requireUser } from "@/lib/server/http";
 import { readState } from "@/lib/server/database";
 import { integrationHeaders, iotURL } from "@/lib/server/iot";
 import { InputError } from "@/lib/server/operations";
+import { canAccessPond } from "@/lib/pond-access";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const user = await requireUser(), target = iotURL("/v1/events");
-    const ids = readState().ponds.filter((pond) => user.role === "admin" || pond.userId === user.id).map((pond) => pond.id);
+    const ids = readState().ponds.filter((pond) => canAccessPond(user, pond)).map((pond) => pond.id);
     target.searchParams.set("ponds", ids.join(","));
     const response = await fetch(target, { headers: integrationHeaders(), cache: "no-store",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(50000)]) });

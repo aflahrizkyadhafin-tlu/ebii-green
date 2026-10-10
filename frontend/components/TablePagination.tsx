@@ -43,6 +43,7 @@ export default function TablePagination({
         {Array.from({ length: lastVisiblePage - firstVisiblePage + 1 }, (_, index) => firstVisiblePage + index).map((itemPage) => (
           <button
             key={itemPage}
+            aria-current={itemPage === activePage ? "page" : undefined}
             type="button"
             onClick={() => onPageChange(itemPage)}
             className={`h-7 w-7 rounded-lg text-[11px] font-semibold transition-colors ${

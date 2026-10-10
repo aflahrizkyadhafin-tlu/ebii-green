@@ -134,14 +134,15 @@ for (const role of ["admin", "petambak"]) {
     for (const mode of [...modes, ...(role === "admin" ? ["ponds", "users"] : [])]) {
       const html = render(Workspace, { mode }, language);
       check(!deprecated.test(text(html)), `${role}/${mode}/${language} does not expose removed parameter controls`);
-      check(html.includes("Peramalan") || mode === "account", "User pond names are not translated");
+      check(html.includes("Peramalan") || mode === "account" || mode === "users", `User pond names are not translated: ${role}/${mode}/${language}`);
       if (mode === "overview") {
         check((html.match(/data-testid="sensor-card"/g) ?? []).length === 8, "Eight measured sensor cards");
         for (const label of ["Signal", "Temp", "pH", "Ammonia", "Nitrate", "Nitrite", "DO", language === "en" ? "Salinity" : "Salinitas", "Status"]) check(text(html).includes(label), "Requested dashboard field: " + label);
         check(html.includes('data-testid="energy-meter-readings"'), "Separate meter readings keep the water dashboard simple");
         check(text(html).includes("28,4") && text(html).includes("-65"), "Real values and dBm are preserved");
       }
-      if (mode === "settings") check(html.includes(language === "id" ? "Temp minimum (°C)" : "Minimum Temp (°C)"), "Threshold form labels follow language");
+      check(!html.includes("<form"), "Workspace write forms stay hidden until a modal is opened");
+      if (mode === "settings") check(html.includes(language === "id" ? "Edit batas kualitas air" : "Edit water-quality limits") && html.includes("Temp"), "Threshold summary and modal action follow language");
       if (mode === "devices") {
         check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
         check(!html.includes("<form"), "Device forms stay hidden until a modal is opened");

@@ -1,6 +1,45 @@
 # EBII Green System · Operasional 2026
 
-Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
+Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
+
+## Periode, modal dan manajemen pengguna · 10 Oktober 2026
+
+Filter laporan dashboard, monitoring sensor, aerator, alarm/notifikasi, logbook,
+perawatan dan hasil peramalan memakai preset serta **Custom**. Rentang custom
+inklusif dari 00:00:00 tanggal awal sampai 23:59:59,999 tanggal akhir, dalam WIB,
+terlepas dari zona browser. Rentang kosong/tidak valid/terbalik tidak menampilkan
+data atau menghasilkan ekspor. Filter sensor berlaku pada grafik, ringkasan,
+riwayat dan ekspor; laporan biaya juga memfilter energi, logbook dan perawatan.
+Energi tetap hanya menghitung interval meter yang kedua ujungnya berada dalam
+periode, tanpa prorata. Kinerja seluruh siklus diberi label terpisah. Kartu
+kondisi terkini, alarm aktif dan rekomendasi operasional tidak berubah menjadi
+status historis ketika pengguna mengganti periode laporan.
+
+Semua formulir tambah/edit, detail alarm/peramalan, pengaturan dan penghapusan
+pengguna memakai dialog dengan penguncian fokus/scroll dan penutupan yang
+diblokir saat menyimpan. Tabel aktif dashboard, termasuk parameter panduan IoT,
+memakai pagination delapan baris, jumlah data dan tombol navigasi. Ekspor tetap
+mencakup seluruh baris yang sesuai filter, bukan hanya halaman tabel aktif.
+
+Admin dapat tambah/edit/hapus akun melalui **Manajemen User**. Nomor HP unik;
+password baru minimal 10 karakter; password kosong saat edit mempertahankan
+password. Role Petambak wajib memilih satu mitra dan boleh berbagi mitra dengan
+akun lain. Semua kolam/tambak mitra tersebut dapat diakses melalui HTTPS,
+snapshot realtime MQTT dan kontrol brush yang sudah diaktifkan. Petambak tidak
+dapat melihat daftar kontak akun lain. Akun lama tanpa `partnerId` tetap memakai
+`pond.userId` sampai admin menautkannya; tidak ada migrasi penugasan otomatis.
+
+Perubahan role/status/mitra/password mencabut sesi akun terkait. Akun sendiri
+tidak dapat dihapus/dinonaktifkan/diturunkan role-nya; admin aktif terakhir
+dipertahankan. Penanggung jawab kolam/tambak harus dialihkan sebelum akun
+dihapus, dinonaktifkan atau dipindahkan mitra. Penghapusan akun adalah pengarsipan
+nonaktif dengan `deletedAt`: akses dicabut dan akun disembunyikan, tetapi
+referensi riwayat serta nomor HP dipertahankan, termasuk saat server restart.
+Password dan konfigurasi logger yang sudah ada tidak diubah oleh rilis ini.
+
+Pengujian baru: `scripts/check-date-ranges.mjs`, `scripts/check-users.mjs` dan
+`scripts/check-workspace-ui.mjs`. Pengujian tulis wajib memakai QA loopback dan
+SQLite terisolasi, tidak pernah database produksi.
 
 ## Panduan koneksi perangkat · revisi 5 · 10 Oktober 2026
 
@@ -29,9 +68,10 @@ semua modul operasional. `partnerId` menghubungkan unit dengan mitra;
 `kind` membedakan `kolam`/`tambak`. `pondId`, URL/API lama dan kontrak MQTT/HTTPS
 perangkat tetap dipertahankan. Bukan satu perangkat/database baru per mitra.
 
-Akses Petambak tetap berdasarkan `userId` setiap unit: memiliki akses satu
-kolam tidak otomatis memberi akses semua kolam mitra. Metadata mitra pada
-snapshot HTTPS/MQTT juga difilter berdasarkan unit yang dapat diakses.
+Akses Petambak yang sudah ditautkan berdasarkan `user.partnerId`; beberapa
+akun dapat mengakses kolam/tambak mitra yang sama. Akun lama tanpa tautan tetap
+memakai `userId` per unit. Metadata mitra pada snapshot HTTPS/MQTT difilter
+berdasarkan mitra akun dan unit yang dapat diakses.
 Mitra yang sudah terkait unit tidak dapat diganti pada unit tersebut; penambahan
 kolam/tambak pada mitra yang sama dilakukan melalui formulir unit baru.
 Nama unit unik dalam satu mitra, namun boleh sama pada mitra yang berbeda.

@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+const base = process.env.EBII_TEST_URL || "http://127.0.0.1:3127";
+assert(["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname), "User writes require isolated loopback QA.");
+let checks = 0;
+const check = (value, label) => { assert(value, label); checks++; };
+async function request(path, { method = "GET", body, cookie = "", status = 200 } = {}) {
+  const response = await fetch(base + path, { method, headers: { Cookie: cookie, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(30000) });
+  const result = await response.json();
+  assert.equal(response.status, status, JSON.stringify(result)); checks++;
+  return { result, cookie: response.headers.get("set-cookie")?.split(";")[0] };
+}
+const login = (phoneNumber, password, status = 200) => request("/api/auth", { method: "POST", body: { phoneNumber, password }, status });
+const admin = (await login("081234560001", process.env.EBII_TEST_ADMIN_PASSWORD || "Admin123!")).cookie;
+const farmer = (await login("081234560002", "Budi123!")).cookie;
+const act = async (body, cookie = admin, status = 200) => (await request("/api/operations", { method: "POST", body, cookie, status })).result;
+const snapshot = async (cookie = admin, status = 200) => (await request("/api/operations", { cookie, status })).result;
+const tag = Date.now(), initial = await snapshot();
+const partnerA = (await act({ action: "partner.save", name: "Users QA A " + tag, kind: "company", address: "QA" })).result.id;
+const partnerB = (await act({ action: "partner.save", name: "Users QA B " + tag, kind: "other", address: "QA" })).result.id;
+const input = { action: "user.save", name: "Operator QA", email: "operator@example.test", phoneNumber: "089" + String(tag).slice(-10),
+  role: "petambak", status: "Aktif", partnerId: partnerA, password: "User-QA-12345!" };
+await act(input, farmer, 403);
+await act({ ...input, role: "tamu" }, admin, 400);
+await act({ ...input, partnerId: "missing" }, admin, 400);
+await act({ ...input, password: "short" }, admin, 400);
+await act({ ...input, phoneNumber: "bad" }, admin, 400);
+await act({ ...input, email: "bad" }, admin, 400);
+const first = (await act(input)).result.id;
+const secondInput = { ...input, name: "Operator QA 2", phoneNumber: String(BigInt(input.phoneNumber) + 1n).padStart(input.phoneNumber.length, "0") };
+const second = (await act(secondInput)).result.id;
+await act({ ...input, name: "Duplicate" }, admin, 409);
+const firstCookie = (await login(input.phoneNumber, input.password)).cookie;
+const secondCookie = (await login(secondInput.phoneNumber, input.password)).cookie;
+const pondInput = { action: "pond.save", name: "Kolam Akun QA " + tag, kind: "kolam", location: "QA", area: null, userId: first, partnerId: partnerA };
+const pond = (await act(pondInput)).result.id;
+const pond2 = (await act({ ...pondInput, name: "Tambak Akun QA " + tag, kind: "tambak", userId: second })).result.id;
+await act({ ...pondInput, partnerId: partnerB }, admin, 400);
+const foreign = (await act({ ...pondInput, name: "Foreign QA " + tag, userId: "user-003", partnerId: partnerB })).result.id;
+for (const cookie of [firstCookie, secondCookie]) {
+  const data = await snapshot(cookie);
+  check(data.ponds.length === 2 && data.ponds.some((p) => p.id === pond) && data.ponds.some((p) => p.id === pond2), "Two accounts share every pond of their partner");
+  check(data.partners.length === 1 && data.partners[0].id === partnerA, "Partner metadata isolated");
+  check(data.users.length === 1, "Farmer cannot read other accounts' contact details");
+  await act({ action: "reading.manual", pondId: foreign, timestamp: new Date().toISOString(), values: { ph: 7 }, note: "Denied" }, cookie, 403);
+}
+await act({ action: "user.delete", id: first }, farmer, 403);
+await act({ action: "user.delete", id: first }, admin, 409);
+await act({ ...input, id: first, status: "Nonaktif", password: "" }, admin, 409);
+await act({ ...input, id: first, partnerId: partnerB, password: "" }, admin, 409);
+await act({ action: "user.delete", id: "user-001" }, admin, 409);
+await act({ action: "user.save", id: "user-001", name: "Admin", phoneNumber: "081234560001", email: "", role: "admin", status: "Nonaktif" }, admin, 409);
+await act({ ...input, id: first, name: "Updated Operator QA", password: "" });
+check((await snapshot()).ponds.find((p) => p.id === pond).owner === "Updated Operator QA", "Responsible operator name updated without changing pond identity");
+await login(input.phoneNumber, input.password);
+const replacement = "User-QA-Replaced123!";
+await act({ ...input, id: first, password: replacement });
+await snapshot(firstCookie, 401);
+await login(input.phoneNumber, input.password, 401);
+await login(input.phoneNumber, replacement);
+await act({ ...pondInput, id: pond, userId: second });
+await act({ ...input, id: first, status: "Nonaktif", password: "" });
+await login(input.phoneNumber, replacement, 403);
+await act({ ...input, id: first, partnerId: partnerB, password: "" });
+const movedCookie = (await login(input.phoneNumber, replacement)).cookie;
+check((await snapshot(movedCookie)).ponds.every((p) => p.partnerId === partnerB), "Moving membership cannot retain former partner access");
+await act({ action: "user.delete", id: first });
+await snapshot(movedCookie, 401);
+await login(input.phoneNumber, replacement, 403);
+check(!(await snapshot()).users.some((user) => user.id === first), "Deleted account hidden from management");
+await act({ ...input, id: first }, admin, 404);
+await act(input, admin, 409);
+check((await snapshot()).ponds.some((p) => p.id === pond), "Deleting an account preserves pond history");
+check(!(JSON.stringify(await snapshot()).includes("User-QA-12345") || JSON.stringify(await snapshot()).includes("password")), "Snapshot never exposes account passwords");
+const final = await snapshot();
+check(initial.users.every((user) => JSON.stringify(final.users.find((entry) => entry.id === user.id)) === JSON.stringify(user)), "Original users and memberships are unchanged");
+console.log(`PASS ${checks} user CRUD, shared partner scope, session revocation, validation and deletion safeguards.`);

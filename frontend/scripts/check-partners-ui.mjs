@@ -16,18 +16,20 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(base + "/dashboard/ponds");
   await page.getByRole("heading", { name: "Manajemen Mitra & Kolam/Tambak", exact: true }).waitFor();
-  const partnerForm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tambah mitra", exact: true }) });
+  await page.getByRole("button", { name: "Tambah mitra", exact: true }).click();
+  const partnerForm = page.getByRole("dialog", { name: "Tambah mitra", exact: true });
   const name = "UI Company " + Date.now();
   await partnerForm.locator('[name="name"]').fill(name);
   await partnerForm.locator('[name="kind"]').selectOption("company");
   await partnerForm.locator('[name="address"]').fill("Isolated browser QA");
   await partnerForm.getByRole("button", { name: "Simpan", exact: true }).click();
-  await partnerForm.getByRole("status").waitFor();
+  await partnerForm.waitFor({ state: "hidden" });
   const snapshot = await (await context.request.get(base + "/api/operations")).json();
   const partner = snapshot.partners.find((entry) => entry.name === name);
   check(partner?.kind === "company", "Admin creates a company partner through the actual form");
-  const pondForm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Tambah kolam/tambak", exact: true }) });
+  const pondForm = page.getByRole("dialog", { name: "Tambah kolam/tambak", exact: true });
   for (const [name, kind] of [["Kolam UI 1", "kolam"], ["Tambak UI 2", "tambak"]]) {
+    await page.getByRole("button", { name: "Tambah kolam/tambak", exact: true }).click();
     await pondForm.locator('[name="partnerId"]').selectOption(partner.id);
     await pondForm.locator('[name="name"]').fill(name);
     await pondForm.locator('[name="kind"]').selectOption(kind);
@@ -60,7 +62,7 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Partner and pond forms fit mobile viewport");
   await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
   await page.getByRole("heading", { name: "Partner & Pond Management", exact: true }).waitFor();
-  check(await page.getByRole("heading", { name: "Add partner", exact: true }).isVisible(), "Partner controls support English");
+  check(await page.getByRole("button", { name: "Add partner", exact: true }).isVisible(), "Partner controls support English");
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   await page.screenshot({ path: directory + "/partners-mobile-dark-en.png", fullPage: true, animations: "disabled" });
   check(errors.length === 0, "No browser runtime errors: " + errors.join("; "));

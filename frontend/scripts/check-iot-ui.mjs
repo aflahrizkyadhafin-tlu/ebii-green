@@ -46,7 +46,7 @@ try {
   const waterSource = page.getByLabel("Sumber data kualitas air", { exact: true });
   if (await waterSource.count()) await waterSource.selectOption(device.id);
   const quality = page.locator('[aria-label="Kualitas Air Kolam/Tambak"]');
-  const energySummary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Energi & Karbon · 24 Jam Terakhir", exact: true }) });
+  const energySummary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Energi & Karbon", exact: true }) });
   const beforeText = await energySummary.getByText("Konsumsi listrik", { exact: true }).locator("..").locator("p").last().textContent();
   const beforeKwh = Number(beforeText.replaceAll(".", "").replace(",", ".").replace(" kWh", "")) || 0;
   const beforeMqttGets = operationsGets;

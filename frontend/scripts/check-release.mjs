@@ -119,7 +119,7 @@ try {
     }
     await logo(page.locator("header"), "Light");
     if (role === "petambak")
-      check(snapshot.ponds.every((pond) => pond.userId === snapshot.user.id), "Farmer sees only assigned ponds");
+      check(snapshot.ponds.every((pond) => snapshot.user.partnerId ? pond.partnerId === snapshot.user.partnerId : pond.userId === snapshot.user.id), "Farmer sees only assigned partner or legacy ponds");
     check(await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).count() === 0, "Latest simple view is the initial preference");
     await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
     await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).waitFor();
@@ -188,8 +188,10 @@ try {
       await page.goto(base + "/dashboard/ponds");
       await page.getByRole("heading", { name: "Manajemen Mitra & Kolam/Tambak", exact: true }).waitFor();
       check(await page.getByRole("heading", { name: "Daftar mitra", exact: true }).isVisible(), "Admin manages partner identities");
+      await page.getByRole("button", { name: "Tambah kolam/tambak", exact: true }).click();
       check(await page.getByRole("combobox", { name: "Mitra pemilik *", exact: true }).isVisible(), "New units select an owning partner");
       check(await page.getByRole("combobox", { name: "Jenis unit *", exact: true }).locator("option").count() === 2, "Unit type supports kolam and tambak");
+      await page.getByRole("dialog").getByRole("button", { name: "Tutup", exact: true }).last().click();
       await page.screenshot({ path: output + "/admin-partners.png", fullPage: true, animations: "disabled" });
       await page.goto(base + "/dashboard/devices");
     }

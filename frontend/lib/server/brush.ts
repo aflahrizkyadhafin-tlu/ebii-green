@@ -1,6 +1,7 @@
 import { db, newId, readState } from "./database";
 import { authenticateDevice, deviceAccess, InputError, object } from "./operations";
 import type { AppUser } from "@/data/mockUsers";
+import { canAccessPond } from "@/lib/pond-access";
 
 export interface BrushCommand {
   sequence: number; id: string; deviceId: string; pondId: string;
@@ -51,7 +52,7 @@ export function brushSnapshot(user: AppUser) {
   expire();
   const state = readState();
   const devices = state.devices.filter((device) => device.brushEnabled &&
-    (user.role === "admin" || state.ponds.some((pond) => pond.id === device.pondId && pond.userId === user.id)));
+    state.ponds.some((pond) => pond.id === device.pondId && canAccessPond(user, pond)));
   const ids = new Set(devices.map((device) => device.id));
   return {
     devices: devices.map((device) => {

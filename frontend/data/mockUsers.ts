@@ -10,6 +10,8 @@ export interface AppUser {
   pondId: string | null;
   pondName: string | null;
   joinDate: string;
+  partnerId?: string | null;
+  deletedAt?: string;
 }
 
 export const MOCK_USERS: AppUser[] = [

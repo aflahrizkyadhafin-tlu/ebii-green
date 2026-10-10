@@ -2,6 +2,7 @@
 
 import { Text } from "./PreferencesProvider";
 import { TELEMETRY_METRICS, METRICS } from "@/lib/operations-types";
+import DataTable from "./DataTable";
 
 const codeStyle = "mt-3 overflow-x-auto rounded-lg bg-slate-950 p-4 font-[inherit] text-sm leading-relaxed text-teal-100";
 
@@ -45,10 +46,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>2. Parameter dan contoh payload</Text></summary>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead><tr className="border-b border-slate-200"><th className="py-2"><Text>Parameter</Text></th><th>JSON key</th><th><Text>Satuan</Text></th></tr></thead>
-              <tbody>{TELEMETRY_METRICS.map((key) => <tr key={key} className="border-b border-slate-100"><td className="py-2"><Text>{METRICS[key].label}</Text></td><td><code>{key}</code></td><td><Text>{METRICS[key].unit || "tanpa satuan"}</Text></td></tr>)}</tbody>
-            </table>
+            <DataTable head={["Parameter", "JSON key", "Satuan"]} rows={TELEMETRY_METRICS.map((key) => [<Text key="label">{METRICS[key].label}</Text>, <code key="key">{key}</code>, <Text key="unit">{METRICS[key].unit || "tanpa satuan"}</Text>])} />
           </div>
           <JsonExample value={payload} />
           <p className="mt-3"><Text>Isi angka dan timestamp dengan hasil pembacaan terbaru. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>

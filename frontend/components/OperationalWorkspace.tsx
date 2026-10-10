@@ -20,6 +20,7 @@ import {
   KeyRound,
   Eye,
   ClipboardPenLine,
+  Trash2,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
 import type { MeasuredChartType } from "./MeasuredTrend";
@@ -39,7 +40,10 @@ import {
   dashboardSourceStatus,
 } from "@/lib/operations-types";
 import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
-import TablePagination from "./TablePagination";
+import Table from "./DataTable";
+import DateRangeFilter, { useDateRange } from "./DateRangeFilter";
+import { canAccessPond } from "@/lib/pond-access";
+import type { AppUser } from "@/data/mockUsers";
 import SensorCard from "./SensorCard";
 import BrushControls from "./BrushControls";
 import DeviceConnectionGuide from "./DeviceConnectionGuide";
@@ -95,7 +99,7 @@ const TITLES: Record<OperationMode, [string, string]> = {
   ],
   ponds: [
     "Manajemen Mitra & Kolam/Tambak",
-    "Satu mitra dapat memiliki beberapa kolam atau tambak. Penanggung jawab dan akses data tetap ditetapkan per kolam/tambak.",
+    "Satu mitra dapat memiliki beberapa kolam/tambak dan beberapa akun Petambak. Akun yang terhubung mitra dapat mengakses unit mitra tersebut.",
   ],
   settings: [
     "Threshold Kualitas Air",
@@ -103,7 +107,7 @@ const TITLES: Record<OperationMode, [string, string]> = {
   ],
   users: [
     "Pengguna & Cakupan Akses",
-    "Otorisasi API diperiksa di server. Petambak hanya dapat membaca dan mengubah data kolam/tambak yang ditugaskan kepadanya.",
+    "Kelola akun dan mitra pengguna. Satu mitra dapat memiliki beberapa akun Petambak dengan akses ke kolam/tambak mitra tersebut.",
   ],
   account: [
     "Keamanan Akun",
@@ -164,6 +168,7 @@ type Field = {
   step?: number;
   help?: string;
   readOnly?: boolean;
+  onChange?: (value: string) => void;
 };
 type Execute = (
   input: Record<string, unknown>,
@@ -353,6 +358,7 @@ function Form({
                 aria-label={`${t(field.label)}${field.required !== false ? " *" : ""}`}
                 className={inputStyle}
                 required={field.required !== false}
+                onChange={(event) => field.onChange?.(event.target.value)}
                 defaultValue={String(
                   field.value ?? field.options?.[0]?.value ?? "",
                 )}
@@ -433,52 +439,17 @@ function Form({
     </form>
   );
 }
-function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  const [page, setPage] = useState(1);
-  const size = 8,
-    active = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
-  return rows.length ? (
-    <>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 bg-slate-50">
-              {head.map((h) => (
-                <th
-                  key={h}
-                  className="whitespace-nowrap px-3 py-3 text-xs font-semibold text-slate-500"
-                >
-                  <Text>{h}</Text>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.slice((active - 1) * size, active * size).map((row, i) => (
-              <tr
-                key={(active - 1) * size + i}
-                className="border-b border-slate-100 align-top"
-              >
-                {row.map((cell, j) => (
-                  <td className="min-w-24 px-3 py-3 text-slate-700" key={j}>
-                    {cell}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <TablePagination
-        page={active}
-        pageSize={size}
-        totalItems={rows.length}
-        onPageChange={setPage}
-      />
-    </>
-  ) : (
-    <Empty><Text>Belum ada data untuk tampilan ini.</Text></Empty>
-  );
+function ModalForm({ title, description, beforeForm, formKey, ...props }: {
+  title: string; description?: string; beforeForm?: ReactNode; formKey?: string;
+} & Parameters<typeof Form>[0]) {
+  const [open, setOpen] = useState(false), [pending, setPending] = useState(false);
+  return <>
+    <button type="button" className={buttonStyle} aria-haspopup="dialog" onClick={() => setOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" /><Text>{title}</Text></button>
+    {open && <WorkspaceModal title={title} description={description} pending={pending} onClose={() => setOpen(false)}>
+      {beforeForm}
+      <Form {...props} key={formKey} onPendingChange={setPending} onSave={async (values) => { await props.onSave(values); setOpen(false); }} />
+    </WorkspaceModal>}
+  </>;
 }
 function PondSelect({
   data,
@@ -628,6 +599,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const [metric, setMetric] = useState<Metric>("ph");
   const pond = data.ponds.find((p) => p.id === pondId);
   const now = Date.parse(data.now);
+  const range = useDateRange(data.now);
   const devices = data.devices.filter((d) => d.pondId === pondId);
   const waterDevices = devices.filter((d) => d.kind === "water");
   const qualityRows = data.readings.filter((r) => r.pondId === pondId &&
@@ -641,7 +613,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const sourceName = source === "manual" ? t("Pengukuran manual") : sourceDevice?.name ?? source;
   const active = data.alarms.filter((a) => a.active && a.pondId === pondId);
   const online = devices.filter((d) => deviceHealth(d, now) === "online");
-  const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
+  const energy = energySummary(data.readings, devices, range.from, range.to);
   const hasEnergy = energy.coveredHours > 0;
   const meters = devices.filter((d) => d.kind === "aerator" || data.readings.some((r) =>
     r.deviceId === d.id && r.pondId === pondId && ENERGY_METRICS.some((key) => r.values[key] !== undefined)));
@@ -738,7 +710,8 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Meter kWh adalah angka kumulatif, bukan konsumsi per kiriman. Data logger gabungan dapat mengirim sensor air dan meter dalam satu payload.</Text></p>
           </Card>
-          <Card title="Energi & Karbon · 24 Jam Terakhir">
+          <Card title="Energi & Karbon">
+            <div className="mb-4"><DateRangeFilter range={range} label="Periode laporan" /></div>
             <div className="grid grid-cols-2 gap-3">
               {[
                 ["Konsumsi listrik", hasEnergy ? `${fmt(energy.kwh, 3)} kWh` : "Belum tersedia"],
@@ -757,7 +730,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
               </select>
             </label>
-            <Trend key={`${pondId}:${source}:${metric}`} data={data} pondId={pondId} metric={metric} sourceId={source} />
+            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} />
           </Card>}
         </div>
         <div className="min-w-0 space-y-5">
@@ -1033,11 +1006,12 @@ function Alerts({
   pondId: string;
 }) {
   const [filter, setFilter] = useState("active"),
-    [selected, setSelected] = useState("");
+    [selected, setSelected] = useState(""), [pending, setPending] = useState(false);
+  const range = useDateRange(data.now, "all");
   const alarms = data.alarms
     .filter(
       (a) =>
-        a.pondId === pondId &&
+        a.pondId === pondId && range.contains(a.createdAt) &&
         (filter === "all" ||
           (filter === "active" && a.active) ||
           (filter === "unacknowledged" && !a.acknowledgedAt)),
@@ -1054,23 +1028,24 @@ function Alerts({
           {
             label: "Belum diterima",
             value: data.alarms.filter(
-              (a) => a.pondId === pondId && !a.acknowledgedAt,
+              (a) => a.pondId === pondId && range.contains(a.createdAt) && !a.acknowledgedAt,
             ).length,
           },
           {
             label: "Pulih",
-            value: data.alarms.filter((a) => a.pondId === pondId && !a.active)
+            value: data.alarms.filter((a) => a.pondId === pondId && range.contains(a.createdAt) && !a.active)
               .length,
           },
           {
             label: "Diterima penyedia notifikasi",
             value: data.notifications.filter(
-              (n) => n.pondId === pondId && n.status === "sent",
+              (n) => n.pondId === pondId && range.contains(n.createdAt) && n.status === "sent",
             ).length,
           },
         ]}
       />
       <Card title="Riwayat kejadian">
+        <div className="mb-4"><DateRangeFilter range={range} /></div>
         <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600"><Text>
           Tampilkan
           </Text><select
@@ -1084,6 +1059,7 @@ function Alerts({
           </select>
         </label>
         <Table
+          resetKey={`${range.key}:${filter}`}
           head={[
             "Kejadian",
             "Urgensi",
@@ -1102,17 +1078,18 @@ function Alerts({
               a.acknowledgedBy ??
               "Belum ditugaskan",
             time(a.createdAt),
-            <IconAction key={a.id} label="Buka" onClick={() => setSelected(a.id)}><Eye className="h-4 w-4" aria-hidden="true" /></IconAction>,
+            <IconAction key={a.id} label="Buka" dialog onClick={() => setSelected(a.id)}><Eye className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
       </Card>
       {entry && (
-        <Card
+        <WorkspaceModal pending={pending} onClose={() => setSelected("")}
           title={entry.title}
           description={`Pulih: ${time(entry.clearedAt)}. Diterima petugas: ${time(entry.acknowledgedAt)}.`}
         >
           <Form
             key={entry.id}
+            onPendingChange={setPending}
             reset={false}
             fields={[
               {
@@ -1130,10 +1107,7 @@ function Alerts({
                   .filter(
                     (u) =>
                       u.status === "Aktif" &&
-                      (u.role === "admin" ||
-                        data.ponds.some(
-                          (p) => p.id === pondId && p.userId === u.id,
-                        )),
+                      data.ponds.some((p) => p.id === pondId && canAccessPond(u, p)),
                   )
                   .map((u) => ({ value: u.id, label: u.name })),
               },
@@ -1143,27 +1117,17 @@ function Alerts({
                 type: "textarea",
               },
             ]}
-            onSave={(values) =>
-              execute({ action: "alarm.update", id: entry.id, ...values })
-            }
+            onSave={async (values) => { await execute({ action: "alarm.update", id: entry.id, ...values }); setSelected(""); }}
           />
-          <div className="mt-5 space-y-2">
-            {entry.actions.map((a, i) => (
-              <div key={i} className="rounded-xl bg-slate-50 p-3 text-sm">
-                <p className="text-xs text-slate-500">
-                  {time(a.at)}<Text> · </Text>{a.by}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap">{a.note}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
+          <div className="mt-5"><Table head={["Waktu", "Petugas", "Tindakan"]} rows={entry.actions.map((a) => [time(a.at), a.by, a.note])} /></div>
+        </WorkspaceModal>
       )}
       <Card
         title="Pengiriman notifikasi"
         description="Telegram/WhatsApp membutuhkan kredensial server dan penerima. Status diterima penyedia berarti API menerima permintaan, bukan bukti pesan sampai atau dibaca. Alarm tetap tercatat meskipun pengiriman gagal."
       >
         <Table
+          resetKey={range.key}
           head={[
             "Kejadian",
             "Kanal",
@@ -1173,7 +1137,7 @@ function Alerts({
             "Aksi",
           ]}
           rows={data.notifications
-            .filter((n) => n.pondId === pondId)
+            .filter((n) => n.pondId === pondId && range.contains(n.createdAt))
             .slice()
             .reverse()
             .map((n) => [
@@ -1245,15 +1209,14 @@ function Sensors({
 }) {
   const { t } = usePreferences();
   const [metric, setMetric] = useState<Metric>("ph"),
-    [period, setPeriod] = useState("24"),
     [chartType, setChartType] = useState<MeasuredChartType>("line"),
     [selectedSource, setSelectedSource] = useState(""),
     [manualOpen, setManualOpen] = useState(false);
   const pond = data.ponds.find((p) => p.id === pondId);
-  const since = Date.parse(data.now) - Number(period) * 3600000;
+  const range = useDateRange(data.now);
   const subset = {
     ...data,
-    readings: data.readings.filter((r) => Date.parse(r.timestamp) >= since),
+    readings: data.readings.filter((r) => range.contains(r.timestamp)),
   };
   const available = subset.readings
     .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
@@ -1302,7 +1265,7 @@ function Sensors({
           {
             label: "Jumlah pembacaan",
             value: rows.length,
-            note: `${t("Dalam")} ${period} ${t("jam terakhir")}`,
+            note: "Sesuai periode yang dipilih",
           },
           {
             label: "Kesegaran data",
@@ -1343,20 +1306,7 @@ function Sensors({
               {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : data.devices.find((d) => d.id === id)?.name ?? id}</option>)}
             </select>
           </label>
-          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
-            Periode
-            </Text><select
-              className={`${inputStyle} mt-1`}
-              aria-label={t("Periode")}
-              value={period}
-              onChange={(event) => setPeriod(event.target.value)}
-            >
-              <option value="24"><Text>24 jam</Text></option>
-              <option value="168"><Text>7 hari</Text></option>
-              <option value="720"><Text>30 hari</Text></option>
-              <option value="8760"><Text>1 tahun</Text></option>
-            </select>
-          </label>
+          <div className={range.selection.period === "custom" ? "sm:col-span-2 xl:col-span-4" : ""}><DateRangeFilter range={range} /></div>
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-slate-700"><Text>{METRICS[metric].label}</Text>{METRICS[metric].unit ? ` (${METRICS[metric].unit})` : ""}</p>
@@ -1366,7 +1316,7 @@ function Sensors({
       </Card>
       <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
         <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rows={sensorRows} /></div>
-        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
+        <Table resetKey={range.key} head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
       </Card>
       {manualOpen && <ManualReadingModal pond={pond!} execute={execute} onClose={() => setManualOpen(false)} />}
       <Card title="Riwayat & ekspor">
@@ -1399,6 +1349,7 @@ function Sensors({
         </div>
         <Table
           head={["Waktu ukur", "Nilai", "Sumber", "Diterima server", "Catatan"]}
+          resetKey={`${range.key}:${source}:${metric}`}
           rows={rows.map((r) => [
             time(r.timestamp),
             `${fmt(r.values[metric])} ${METRICS[metric].unit}`,
@@ -1434,6 +1385,7 @@ function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"
   </WorkspaceModal>;
 }
 function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
+  const range = useDateRange(data.now);
   const devices = data.devices.filter(
       (d) => d.pondId === pondId && d.kind === "aerator",
     ),
@@ -1441,8 +1393,8 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
     summary = energySummary(
       data.readings,
       devices,
-      Date.parse(data.now) - 86400000,
-      Date.parse(data.now),
+      range.from,
+      range.to,
     );
   return (
     <>
@@ -1454,7 +1406,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             icon: <BatteryCharging className="h-4 w-4" />,
           },
           {
-            label: "Energi tercatat · 24 jam",
+            label: "Energi tercatat periode ini",
             value: summary.coveredHours > 0 ? `${fmt(summary.kwh, 4)} kWh` : "Belum tersedia",
             note: `${fmt(summary.coveredHours)} jam-perangkat terukur`,
           },
@@ -1512,6 +1464,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
         )}
       </Card>
       <Card title="Tren listrik">
+        <div className="mb-4"><DateRangeFilter range={range} label="Periode laporan" /></div>
         <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
           Parameter
           </Text><select
@@ -1528,7 +1481,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             )}
           </select>
         </label>
-        <Trend data={data} pondId={pondId} metric={metric} />
+        <Trend data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} />
       </Card>
       <Card title="Cara membaca anomali">
         <p className="text-sm leading-relaxed text-slate-600"><Text>
@@ -1557,6 +1510,7 @@ function Logbook({
   execute: Execute;
   pondId: string;
 }) {
+  const range = useDateRange(data.now, "all");
   const cycles = data.cycles.filter((c) => c.pondId === pondId),
     [selected, setSelected] = useState(""),
     [kind, setKind] = useState("feed"),
@@ -1575,7 +1529,7 @@ function Logbook({
     action: "jumlah (opsional)",
   };
   const rows = data.journals
-    .filter((j) => j.cycleId === active?.id)
+    .filter((j) => j.cycleId === active?.id && range.contains(j.timestamp))
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   return (
     <>
@@ -1641,8 +1595,7 @@ function Logbook({
         />
       </Card>
       {!cycles.some((c) => c.status === "active") && (
-        <Card title="Mulai siklus baru">
-          <Form
+          <ModalForm title="Mulai siklus baru"
             fields={[
               { name: "name", label: "Nama siklus" },
               { name: "species", label: "Spesies / komoditas" },
@@ -1671,10 +1624,9 @@ function Logbook({
               execute({ action: "cycle.create", pondId, ...values })
             }
           />
-        </Card>
       )}
       {active?.status === "active" && (
-        <Card title="Catat kegiatan">
+        <ModalForm title="Catat kegiatan" formKey={kind + active.id} beforeForm={
           <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
             Jenis kegiatan
             </Text><select
@@ -1688,9 +1640,7 @@ function Logbook({
                 </option>
               ))}
             </select>
-          </label>
-          <Form
-            key={kind + active.id}
+          </label>}
             fields={[
               {
                 name: "timestamp",
@@ -1730,9 +1680,9 @@ function Logbook({
               })
             }
           />
-        </Card>
       )}
       <Card title="Catatan kegiatan & laporan">
+        <div className="mb-4"><DateRangeFilter range={range} /></div>
         <div className="mb-4">
           <DownloadReport
             title="Logbook"
@@ -1760,6 +1710,7 @@ function Logbook({
         </div>
         <Table
           head={["Waktu", "Kegiatan", "Jumlah", "Biaya", "Petugas", "Catatan"]}
+          resetKey={`${range.key}:${active?.id}`}
           rows={rows.map((j) => [
             time(j.timestamp),
             JOURNAL_LABELS[j.kind],
@@ -1771,12 +1722,10 @@ function Logbook({
         />
       </Card>
       {active?.status === "active" && (
-        <Card
+        <ModalForm
           title="Tutup siklus"
           description="Lengkapi catatan panen dan biaya sebelum menutup siklus. Setelah ditutup, catatan siklus tidak dapat ditambah."
-        >
-          <Form
-            key={active.id}
+            formKey={active.id}
             fields={[
               {
                 name: "endAt",
@@ -1787,12 +1736,6 @@ function Logbook({
             ]}
             submit="Tutup siklus budidaya"
             onSave={(values) => {
-              if (
-                !window.confirm(
-                  "Tutup siklus ini? Pastikan seluruh catatan telah lengkap.",
-                )
-              )
-                throw new Error("Penutupan dibatalkan.");
               return execute({
                 action: "cycle.close",
                 id: active.id,
@@ -1800,7 +1743,6 @@ function Logbook({
               });
             }}
           />
-        </Card>
       )}
     </>
   );
@@ -1814,9 +1756,9 @@ function Costs({
   execute: Execute;
   pondId: string;
 }) {
-  const [days, setDays] = useState("30");
-  const to = Date.parse(data.now),
-    from = to - Number(days) * 86400000,
+  const range = useDateRange(data.now, "720");
+  const { from, to } = range;
+  const
     devices = data.devices.filter((d) => d.pondId === pondId),
     summary = energySummary(data.readings, devices, from, to),
     settings = data.settings,
@@ -1824,8 +1766,7 @@ function Costs({
   const journals = data.journals.filter(
       (j) =>
         j.pondId === pondId &&
-        Date.parse(j.timestamp) >= from &&
-        Date.parse(j.timestamp) <= to,
+        range.contains(j.timestamp),
     ),
     otherCost = journals.reduce((sum, j) => sum + j.cost, 0),
     maintenanceCost = data.maintenance
@@ -1833,8 +1774,7 @@ function Costs({
         (m) =>
           m.pondId === pondId &&
           m.status === "done" &&
-          Date.parse(m.completedAt!) >= from &&
-          Date.parse(m.completedAt!) <= to,
+          range.contains(m.completedAt!),
       )
       .reduce((sum, m) => sum + m.cost, 0),
     harvestKg = journals
@@ -1850,20 +1790,7 @@ function Costs({
   ]);
   return (
     <>
-      <label className="block max-w-sm text-xs font-semibold text-slate-500"><Text>
-        Periode laporan
-        </Text><select
-          className={`${inputStyle} mt-1`}
-          value={days}
-          onChange={(event) => setDays(event.target.value)}
-        >
-          <option value="1"><Text>24 jam</Text></option>
-          <option value="7"><Text>7 hari</Text></option>
-          <option value="30"><Text>30 hari</Text></option>
-          <option value="90"><Text>90 hari</Text></option>
-          <option value="365"><Text>1 tahun</Text></option>
-        </select>
-      </label>
+      <DateRangeFilter range={range} label="Periode laporan" />
       <Stats
         items={[
           {
@@ -1896,7 +1823,7 @@ function Costs({
       />
       <Card
         title="Laporan perangkat"
-        description={`Periode ${time(new Date(from).toISOString())} sampai ${time(data.now)}. Hanya interval meter dengan kedua titik berada dalam periode yang dihitung.`}
+        description={range.valid ? `${range.selection.period === "all" ? "Semua waktu" : `Periode ${time(new Date(from).toISOString())} sampai ${time(new Date(to).toISOString())}`}. Hanya interval meter dengan kedua titik berada dalam periode yang dihitung.` : range.error}
       >
         <div className="mb-4">
           <DownloadReport
@@ -1975,7 +1902,7 @@ function Costs({
           pengeluaran untuk menilai biaya produksi.
         </Text></p>
       </Card>
-      <Card title="Kinerja per siklus">
+      <Card title="Kinerja per siklus" description="Ringkasan ini memakai seluruh durasi setiap siklus, bukan filter periode laporan di atas.">
         <Table
           head={[
             "Siklus",
@@ -2023,11 +1950,9 @@ function Costs({
         />
       </Card>
       {data.user.role === "admin" && (
-        <Card
+        <ModalForm
           title="Pengaturan tarif dan sumber faktor karbon"
           description="Pengaturan berlaku untuk seluruh kolam/tambak. Isi faktor hanya jika tersedia sumber yang sesuai wilayah dan tahun."
-        >
-          <Form
             reset={false}
             fields={[
               {
@@ -2081,7 +2006,6 @@ function Costs({
               })
             }
           />
-        </Card>
       )}
     </>
   );
@@ -2095,10 +2019,12 @@ function MaintenanceView({
   execute: Execute;
   pondId: string;
 }) {
+  const range = useDateRange(data.now, "all");
+  const [pending, setPending] = useState(false);
   const [selected, setSelected] = useState(""),
     devices = data.devices.filter((d) => d.pondId === pondId),
     rows = data.maintenance
-      .filter((m) => m.pondId === pondId)
+      .filter((m) => m.pondId === pondId && range.contains(m.dueAt))
       .sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
     entry = rows.find((m) => m.id === selected);
   return (
@@ -2130,7 +2056,9 @@ function MaintenanceView({
         ]}
       />
       <Card title="Jadwal dan hasil pekerjaan">
+        <div className="mb-4"><DateRangeFilter range={range} /></div>
         <Table
+          resetKey={range.key}
           head={[
             "Perangkat",
             "Pekerjaan",
@@ -2162,7 +2090,7 @@ function MaintenanceView({
                 : ""}</Text>
             </span>,
             m.status === "planned" ? (
-              <IconAction key={m.id} label="Catat hasil" onClick={() => setSelected(m.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>
+              <IconAction key={m.id} label="Catat hasil" dialog onClick={() => setSelected(m.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>
             ) : (
               "—"
             ),
@@ -2170,8 +2098,7 @@ function MaintenanceView({
         />
       </Card>
       {devices.length > 0 && (
-        <Card title="Jadwalkan pekerjaan">
-          <Form
+          <ModalForm title="Jadwalkan pekerjaan"
             fields={[
               {
                 name: "deviceId",
@@ -2212,15 +2139,15 @@ function MaintenanceView({
               execute({ action: "maintenance.create", ...values })
             }
           />
-        </Card>
       )}
       {entry?.status === "planned" && (
-        <Card
+        <WorkspaceModal pending={pending} onClose={() => setSelected("")}
           title="Selesaikan pekerjaan"
           description="Koefisien hanya diterapkan pada pembacaan baru dari perangkat. Meter listrik dikalibrasi pada perangkat, bukan dengan koreksi aplikasi."
         >
           <Form
             key={entry.id}
+            onPendingChange={setPending}
             fields={[
               ...(entry.kind === "calibration"
                 ? [
@@ -2254,15 +2181,15 @@ function MaintenanceView({
                 type: "textarea",
               },
             ]}
-            onSave={(values) =>
-              execute({
+            onSave={async (values) => {
+              await execute({
                 action: "maintenance.complete",
                 id: entry.id,
                 ...values,
-              })
-            }
+              }); setSelected("");
+            }}
           />
-        </Card>
+        </WorkspaceModal>
       )}
       <Card title="Koefisien kalibrasi aktif">
         <Table
@@ -2296,9 +2223,10 @@ function AIView({
   execute: Execute;
   pondId: string;
 }) {
+  const range = useDateRange(data.now, "all");
   const [selected, setSelected] = useState(""),
     runs = data.aiRuns
-      .filter((r) => r.pondId === pondId)
+      .filter((r) => r.pondId === pondId && range.contains(r.createdAt))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     run = runs.find((r) => r.id === selected),
     evaluated = runs.filter((r) => r.error !== undefined),
@@ -2366,16 +2294,15 @@ function AIView({
           </Text></Empty>
         )}
       </Card>
-      <Card
+      <ModalForm
         title="Buat peramalan dari data terbaru"
         description="Minimal 6 pembacaan dalam 24 jam terakhir, rentang waktu minimal 5 menit, dan pembacaan terakhir maksimal 30 menit lalu. Validasi memakai 25% data terakhir secara kronologis."
-      >
-        <Form
           fields={[
             {
               name: "deviceId",
               label: "Sumber pengukuran",
               type: "select",
+              required: false,
               options: sources,
             },
             {
@@ -2400,14 +2327,15 @@ function AIView({
             execute({ action: "ai.forecast", pondId, ...values })
           }
         />
-      </Card>
       <Card title="Validasi dan hasil peramalan">
+        <div className="mb-4"><DateRangeFilter range={range} /></div>
         <p className="mb-4 text-xs text-slate-500"><Text>
           MAE adalah rata-rata kesalahan absolut dalam satuan parameter.
           Pembanding memakai nilai terakhir pada data latih. Kesalahan berbagai
           parameter tidak digabung menjadi satu angka.
         </Text></p>
         <Table
+          resetKey={range.key}
           head={[
             "Dibuat",
             "Parameter",
@@ -2428,7 +2356,7 @@ function AIView({
               ? "Menunggu pengukuran target"
               : `${fmt(r.actual, 3)} / ${fmt(r.error, 3)}`,
             `${r.count} observasi`,
-            <IconAction key={r.id} label="Evaluasi" onClick={() => setSelected(r.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>,
+            <IconAction key={r.id} label="Evaluasi" dialog onClick={() => setSelected(r.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
         {mae !== null && (
@@ -2438,13 +2366,14 @@ function AIView({
           </Text></p>
         )}
       </Card>
-      {run && <AIDetail run={run} execute={execute} />}
+      {run && <AIDetail run={run} execute={execute} onClose={() => setSelected("")} />}
     </>
   );
 }
-function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
+function AIDetail({ run, execute, onClose }: { run: AIRun; execute: Execute; onClose: () => void }) {
+  const [pending, setPending] = useState(false);
   return (
-    <Card title="Penjelasan dan umpan balik" description={run.model}>
+    <WorkspaceModal title="Penjelasan dan umpan balik" description={run.model} pending={pending} onClose={onClose}>
       <div className="grid gap-3 sm:grid-cols-3 text-sm">
         <p><Text>
           Nilai terakhir:</Text>{" "}
@@ -2474,6 +2403,7 @@ function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
       </Text></p>
       <Form
         key={run.id}
+        onPendingChange={setPending}
         reset={false}
         fields={[
           {
@@ -2494,35 +2424,37 @@ function AIDetail({ run, execute }: { run: AIRun; execute: Execute }) {
             value: run.note,
           },
         ]}
-        onSave={(values) =>
-          execute({ action: "ai.feedback", id: run.id, ...values })
-        }
+        onSave={async (values) => { await execute({ action: "ai.feedback", id: run.id, ...values }); onClose(); }}
       />
-    </Card>
+    </WorkspaceModal>
   );
 }
 function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
   const [selected, setSelected] = useState(""), [selectedPartner, setSelectedPartner] = useState("");
+  const [modal, setModal] = useState<"partner" | "pond" | null>(null), [pending, setPending] = useState(false);
+  const [ownerPartner, setOwnerPartner] = useState("");
   const pond = data.ponds.find((p) => p.id === selected), partners = data.partners ?? [];
   const partner = partners.find((p) => p.id === selectedPartner);
   const partnerKinds = [{ value: "bumdes", label: "BUMDes" }, { value: "company", label: "Perusahaan" }, { value: "other", label: "Mitra lainnya" }];
   return (
     <>
-      <Card title="Daftar mitra" description="Setiap mitra dapat memiliki lebih dari satu kolam atau tambak; akses pengguna tetap mengikuti penugasan per kolam/tambak.">
+      <Card title="Daftar mitra" description="Satu mitra dapat memiliki beberapa kolam/tambak dan beberapa akun Petambak. Akun yang terhubung mitra dapat mengakses unit mitra tersebut.">
+        <button type="button" className={`${buttonStyle} mb-4`} aria-haspopup="dialog" onClick={() => { setSelectedPartner(""); setModal("partner"); }}><Plus className="h-4 w-4" /><Text>Tambah mitra</Text></button>
         <Table head={["Mitra", "Jenis mitra", "Alamat mitra", "Kolam/Tambak", "Aksi"]}
           rows={partners.map((entry) => [entry.name, partnerKinds.find((kind) => kind.value === entry.kind)?.label ?? entry.kind,
             entry.address || "Belum diisi", data.ponds.filter((p) => p.partnerId === entry.id).length,
-            <IconAction key={entry.id} label="Edit mitra" onClick={() => setSelectedPartner(entry.id)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>])} />
+            <IconAction key={entry.id} label="Edit mitra" dialog onClick={() => { setSelectedPartner(entry.id); setModal("partner"); }}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>])} />
       </Card>
-      {data.user.role === "admin" && <Card title={partner ? `Edit ${partner.name}` : "Tambah mitra"}>
+      {data.user.role === "admin" && modal === "partner" && <WorkspaceModal title={partner ? `Edit ${partner.name}` : "Tambah mitra"} pending={pending} onClose={() => setModal(null)}>
         <Form key={partner?.id ?? "new-partner"} reset={!partner}
+          onPendingChange={setPending}
           fields={[{ name: "name", label: "Nama mitra", value: partner?.name },
             { name: "kind", label: "Jenis mitra", type: "select", value: partner?.kind, options: partnerKinds },
             { name: "address", label: "Alamat mitra", value: partner?.address, required: false }]}
-          onSave={(values) => execute({ action: "partner.save", id: partner?.id, ...values })} />
-        {partner && <button className="mt-4 text-sm font-semibold text-teal-700" onClick={() => setSelectedPartner("")}><Text>Tambah mitra baru</Text></button>}
-      </Card>}
+          onSave={async (values) => { await execute({ action: "partner.save", id: partner?.id, ...values }); setModal(null); }} />
+      </WorkspaceModal>}
       <Card title="Daftar kolam/tambak">
+        <button type="button" className={`${buttonStyle} mb-4`} aria-haspopup="dialog" onClick={() => { setSelected(""); setOwnerPartner(partners[0]?.id ?? ""); setModal("pond"); }}><Plus className="h-4 w-4" /><Text>Tambah kolam/tambak</Text></button>
         <Table
           head={["Mitra", "Kolam/Tambak", "Jenis unit", "Lokasi", "Luas", "Penanggung jawab", "Monitoring", "Aksi"]}
           rows={data.ponds.map((p) => [
@@ -2533,17 +2465,19 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
             p.area || "Belum diisi",
             p.owner,
             p.monitoringEnabled ? "Aktif" : "Nonaktif",
-            <IconAction key={p.id} label="Edit" onClick={() => setSelected(p.id)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>,
+            <IconAction key={p.id} label="Edit" dialog onClick={() => { setSelected(p.id); setOwnerPartner(p.partnerId ?? partners[0]?.id ?? ""); setModal("pond"); }}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
       </Card>
-      {data.user.role === "admin" && (
-        <Card title={pond ? `Edit ${pond.name}` : "Tambah kolam/tambak"}>
+      {data.user.role === "admin" && modal === "pond" && (
+        <WorkspaceModal title={pond ? `Edit ${pond.name}` : "Tambah kolam/tambak"} pending={pending} onClose={() => setModal(null)}>
           <Form
             key={pond?.id ?? "new"}
+            onPendingChange={setPending}
             reset={!pond}
             fields={[
               { name: "partnerId", label: "Mitra pemilik", type: "select", value: pond?.partnerId,
+                onChange: setOwnerPartner,
                 options: partners.filter((entry) => !pond?.partnerId || entry.id === pond.partnerId).map((entry) => ({ value: entry.id, label: entry.name })),
                 help: "Kolam/tambak yang sudah terkait mitra tidak dapat dipindah mitra; riwayat tetap terkait identitas asal." },
               { name: "name", label: "Nama kolam/tambak", value: pond?.name },
@@ -2569,7 +2503,7 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
                 type: "select",
                 value: pond?.userId,
                 options: data.users
-                  .filter((u) => u.role === "petambak" && u.status === "Aktif")
+                  .filter((u) => u.role === "petambak" && u.status === "Aktif" && (!u.partnerId || u.partnerId === ownerPartner))
                   .map((u) => ({ value: u.id, label: u.name })),
               },
               {
@@ -2579,19 +2513,9 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
                 value: pond?.monitoringEnabled ?? true,
               },
             ]}
-            onSave={(values) =>
-              execute({ action: "pond.save", id: pond?.id, ...values, area: values.area ?? null })
-            }
+            onSave={async (values) => { await execute({ action: "pond.save", id: pond?.id, ...values, area: values.area ?? null }); setModal(null); }}
           />
-          {pond && (
-            <button
-              onClick={() => setSelected("")}
-              className="mt-4 text-sm font-semibold text-teal-700"
-            ><Text>
-              Tambah kolam/tambak baru
-            </Text></button>
-          )}
-        </Card>
+        </WorkspaceModal>
       )}
     </>
   );
@@ -2614,7 +2538,11 @@ function Thresholds({
       title={`${t("Batas kualitas air")} · ${pond.name}`}
       description="Tetapkan berdasarkan spesies, fase budidaya, karakter kolam, dan SOP mitra. Template awal bukan standar universal. Batas kimia bersifat opsional: isi kedua batas untuk mengaktifkan alarm, atau kosongkan keduanya untuk menonaktifkan."
     >
-      <Form
+      <Table head={["Parameter", "Batas bawah", "Batas atas", "Satuan"]} rows={DASHBOARD_QUALITY_METRICS.map((metric) => {
+        const limits = metric === "do" ? { min: pond.doMin, max: pond.doMax } : metric === "ph" ? { min: pond.phMin, max: pond.phMax } : metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } : pond.qualityLimits?.[metric];
+        return [METRICS[metric].label, limits?.min ?? "Belum diatur", limits?.max ?? "Belum diatur", METRICS[metric].unit || "tanpa satuan"];
+      })} />
+      <div className="mt-4"><ModalForm title="Edit batas kualitas air"
         key={pond.id}
         reset={false}
         fields={[
@@ -2702,7 +2630,7 @@ function Thresholds({
             ...optional,
           });
         }}
-      />
+      /></div>
       <Link
         href="/dashboard/devices"
         className="mt-5 inline-flex text-sm font-semibold text-teal-700"
@@ -2712,10 +2640,55 @@ function Thresholds({
     </Card>
   );
 }
+function Users({ data, execute }: { data: Snapshot; execute: Execute }) {
+  const [modal, setModal] = useState<"add" | "edit" | "delete" | null>(null);
+  const [selected, setSelected] = useState<AppUser | null>(null), [pending, setPending] = useState(false);
+  const [role, setRole] = useState("petambak");
+  const open = (mode: "add" | "edit" | "delete", user: AppUser | null = null) => {
+    setSelected(user); setRole(user?.role ?? "petambak"); setModal(mode);
+  };
+  const partnerId = selected?.partnerId ?? data.ponds.find((pond) => pond.userId === selected?.id)?.partnerId;
+  return <Card title="Pengguna terdaftar" description="Satu mitra dapat memiliki beberapa akun Petambak. Admin memiliki akses seluruh mitra; Petambak terhubung hanya dapat mengakses kolam/tambak mitranya.">
+    <button type="button" className={`${buttonStyle} mb-4`} aria-haspopup="dialog" onClick={() => open("add")}><Plus className="h-4 w-4" /><Text>Tambah pengguna</Text></button>
+    <Table head={["Nama", "Kontak", "Peran", "Status", "Mitra", "Kolam/Tambak", "Aksi"]} rows={data.users.map((user) => [
+      user.name, <span key="contact">{user.phoneNumber}<span className="block text-xs text-slate-500">{user.email}</span></span>,
+      user.role === "admin" ? "Admin" : "Petambak", user.status,
+      user.role === "admin" ? "Semua mitra" : data.partners.find((partner) => partner.id === user.partnerId)?.name ?? "Belum terhubung mitra",
+      user.role === "admin" ? "Semua kolam/tambak (admin)" : data.ponds.filter((pond) =>
+        user.partnerId ? pond.partnerId === user.partnerId : pond.userId === user.id).map((pond) => pond.name).join(", ") || "Belum ada penugasan",
+      <div key="actions" className="flex gap-2">
+        <IconAction label="Edit pengguna" dialog onClick={() => open("edit", user)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>
+        <IconAction label="Hapus pengguna" dialog disabled={user.id === data.user.id} onClick={() => open("delete", user)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconAction>
+      </div>,
+    ])} />
+    {modal && <WorkspaceModal title={modal === "delete" ? "Hapus pengguna" : modal === "edit" ? "Edit pengguna" : "Tambah pengguna"}
+      pending={pending} onClose={() => setModal(null)}
+      description={modal === "delete" ? "Akses dan sesi login akan dicabut. Riwayat operasional tetap disimpan. Akun penanggung jawab kolam/tambak harus dialihkan terlebih dahulu." : "Pilih mitra untuk akun Petambak. Beberapa akun dapat memilih mitra yang sama. Perubahan akses akan mengakhiri sesi login akun terkait."}>
+      {modal === "delete" ? <>
+        <p className="mb-4 text-sm font-semibold">{selected?.name} · {selected?.phoneNumber}</p>
+        <Form fields={[]} submit="Hapus pengguna" onPendingChange={setPending} onSave={async () => {
+          await execute({ action: "user.delete", id: selected?.id }); setModal(null);
+        }} />
+      </> : <Form reset={false} onPendingChange={setPending} fields={[
+        { name: "name", label: "Nama pengguna", value: selected?.name },
+        { name: "phoneNumber", label: "Nomor HP", value: selected?.phoneNumber },
+        { name: "email", label: "Email", value: selected?.email, required: false },
+        { name: "role", label: "Peran", type: "select", value: role, onChange: setRole,
+          options: [{ value: "petambak", label: "Petambak" }, { value: "admin", label: "Admin" }] },
+        ...(role === "petambak" ? [{ name: "partnerId", label: "Mitra pengguna", type: "select" as const,
+          value: partnerId, options: [{ value: "", label: "Pilih mitra" }, ...data.partners.map((partner) => ({ value: partner.id, label: partner.name }))] }] : []),
+        { name: "status", label: "Status akun", type: "select", value: selected?.status ?? "Aktif",
+          options: [{ value: "Aktif", label: "Aktif" }, { value: "Nonaktif", label: "Nonaktif" }] },
+        ...(selected?.id === data.user.id ? [] : [{ name: "password", label: selected ? "Password baru (opsional)" : "Password (10–128 karakter)",
+          type: "password" as const, required: !selected, help: selected ? "Kosongkan untuk mempertahankan password saat ini." : "Minimal 10 karakter; simpan dan berikan langsung kepada pemilik akun." }]),
+      ]} onSave={async (values) => { await execute({ action: "user.save", id: selected?.id, ...values }); setModal(null); }} />}
+    </WorkspaceModal>}
+  </Card>;
+}
 function Account() {
   return (
     <Card title="Ganti password">
-      <Form
+      <ModalForm title="Ganti password akun"
         reset
         fields={[
           { name: "oldPassword", label: "Password saat ini", type: "password" },
@@ -2859,23 +2832,7 @@ export default function OperationalWorkspace({
           {mode === "settings" && (
             <Thresholds data={data} execute={execute} pondId={pondId} />
           )}{" "}
-          {mode === "users" && (
-            <Card title="Pengguna terdaftar">
-              <Table
-                head={["Nama", "Kontak", "Peran", "Status", "Kolam/Tambak"]}
-                rows={data.users.map((u) => [
-                  u.name,
-                  u.phoneNumber,
-                  u.role,
-                  u.status,
-                  data.ponds
-                    .filter((p) => p.userId === u.id)
-                    .map((p) => p.name)
-                    .join(", ") || (u.role === "admin" ? "Semua kolam/tambak (admin)" : "Belum ada penugasan"),
-                ])}
-              />
-            </Card>
-          )}{" "}
+          {mode === "users" && <Users data={data} execute={execute} />}{" "}
           {mode === "account" && <Account />}
         </div>
       )}

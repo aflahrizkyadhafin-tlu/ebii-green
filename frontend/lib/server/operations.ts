@@ -25,6 +25,7 @@ import type {
 } from "@/lib/operations-types";
 import type { AppUser } from "@/data/mockUsers";
 import { randomBytes } from "node:crypto";
+import { canAccessPond } from "@/lib/pond-access";
 
 export class InputError extends Error {
   constructor(
@@ -114,7 +115,7 @@ function admin(user: AppUser) {
 export function pondAccess(state: OperationsState, user: AppUser, id: string) {
   const pond = state.ponds.find((p) => p.id === id);
   if (!pond) throw new InputError("Kolam/Tambak tidak ditemukan.", 404);
-  if (user.role !== "admin" && pond.userId !== user.id)
+  if (!canAccessPond(user, pond))
     throw new InputError("Anda tidak memiliki akses kolam/tambak ini.", 403);
   return pond;
 }
@@ -621,6 +622,64 @@ export function execute(user: AppUser, payload: unknown) {
   return mutateState((state) => {
     const now = new Date().toISOString();
     switch (action) {
+      case "user.save": {
+        admin(user);
+        const id = text(input, "id", false), users = publicUsers();
+        const existing = users.find((entry) => entry.id === id);
+        if (id && !existing) throw new InputError("Pengguna tidak ditemukan.", 404);
+        const role = choice(input, "role", ["admin", "petambak"]);
+        const status = choice(input, "status", ["Aktif", "Nonaktif"]);
+        const partnerId = role === "petambak" ? text(input, "partnerId") : null;
+        if (partnerId && !state.partners.some((partner) => partner.id === partnerId))
+          throw new InputError("Pilih mitra yang terdaftar.");
+        if (existing?.id === user.id && (role !== "admin" || status !== "Aktif"))
+          throw new InputError("Akun sendiri tidak dapat dinonaktifkan atau diturunkan aksesnya.", 409);
+        if (existing?.role === "admin" && existing.status === "Aktif" && (role !== "admin" || status !== "Aktif") &&
+          !users.some((entry) => entry.id !== id && entry.role === "admin" && entry.status === "Aktif"))
+          throw new InputError("Minimal satu admin aktif harus dipertahankan.", 409);
+        const owned = state.ponds.filter((pond) => pond.userId === id);
+        if (owned.length && (role !== "petambak" || status !== "Aktif" || owned.some((pond) => pond.partnerId !== partnerId)))
+          throw new InputError("Alihkan penanggung jawab kolam/tambak terlebih dahulu sebelum mengubah akses akun ini.", 409);
+        const phone = text(input, "phoneNumber", true, 30).replace(/[\s()+-]/g, "");
+        if (!/^\d{9,15}$/.test(phone)) throw new InputError("Nomor HP harus terdiri dari 9–15 digit.");
+        const duplicate = db().prepare("SELECT id FROM users WHERE phone=?").get(phone);
+        if (duplicate && duplicate.id !== id) throw new InputError("Nomor HP sudah digunakan.", 409);
+        const email = text(input, "email", false, 200);
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError("Alamat email tidak valid.");
+        // Passwords are not trimmed: the saved value must match exactly what the admin entered.
+        const password = input.password === undefined ? "" : input.password;
+        if (typeof password !== "string" || ((!existing || password) && (password.length < 10 || password.length > 128)))
+          throw new InputError("Password harus terdiri dari 10–128 karakter.");
+        if (existing?.id === user.id && password) throw new InputError("Gunakan menu Akun untuk mengganti password sendiri.");
+        const entry: AppUser = { ...existing, id: existing?.id ?? newId("user"), name: text(input, "name", true, 100),
+          email, phoneNumber: phone, role, status, partnerId,
+          pondId: owned[0]?.id ?? null, pondName: owned[0]?.name ?? null,
+          joinDate: existing?.joinDate ?? now.slice(0, 10) };
+        if (existing) {
+          db().prepare("UPDATE users SET phone=?,body=? WHERE id=?").run(phone, JSON.stringify(entry), entry.id);
+          if (password) db().prepare("UPDATE users SET password=? WHERE id=?").run(passwordHash(password), entry.id);
+          if (password || existing.role !== role || existing.status !== status || (existing.partnerId ?? null) !== partnerId)
+            db().prepare("DELETE FROM sessions WHERE user_id=?").run(entry.id);
+        } else db().prepare("INSERT INTO users(id,phone,password,body) VALUES(?,?,?,?)")
+          .run(entry.id, phone, passwordHash(password), JSON.stringify(entry));
+        for (const pond of owned) pond.owner = entry.name;
+        return { id: entry.id };
+      }
+      case "user.delete": {
+        admin(user);
+        const id = text(input, "id"), users = publicUsers(), target = users.find((entry) => entry.id === id);
+        if (!target) throw new InputError("Pengguna tidak ditemukan.", 404);
+        if (id === user.id) throw new InputError("Akun sendiri tidak dapat dihapus.", 409);
+        if (target.role === "admin" && target.status === "Aktif" &&
+          !users.some((entry) => entry.id !== id && entry.role === "admin" && entry.status === "Aktif"))
+          throw new InputError("Minimal satu admin aktif harus dipertahankan.", 409);
+        if (state.ponds.some((pond) => pond.userId === id))
+          throw new InputError("Alihkan penanggung jawab kolam/tambak terlebih dahulu sebelum menghapus akun ini.", 409);
+        // Keep the row to preserve historical references and prevent startup seed accounts from reappearing.
+        db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify({ ...target, status: "Nonaktif", deletedAt: now }), id);
+        db().prepare("DELETE FROM sessions WHERE user_id=?").run(id);
+        return { id };
+      }
       case "partner.save": {
         admin(user);
         const id = text(input, "id", false), existing = state.partners.find((p) => p.id === id);
@@ -650,6 +709,7 @@ export function execute(user: AppUser, payload: unknown) {
         const partnerId = text(input, "partnerId", false) || existing?.partnerId ||
           (state.partners.length === 1 ? state.partners[0].id : "");
         if (!state.partners.some((p) => p.id === partnerId)) throw new InputError("Pilih mitra yang terdaftar.");
+        if (owner.partnerId && owner.partnerId !== partnerId) throw new InputError("Penanggung jawab harus berasal dari mitra kolam/tambak ini.");
         if (existing?.partnerId && existing.partnerId !== partnerId)
           throw new InputError("Kolam/tambak tidak dapat dipindah mitra. Daftarkan kolam/tambak baru agar riwayat tetap terkait mitra asal.");
         const name = text(input, "name", true, 100);
@@ -866,10 +926,7 @@ export function execute(user: AppUser, payload: unknown) {
           if (
             !target ||
             !(
-              target.role === "admin" ||
-              state.ponds.some(
-                (p) => p.id === entry.pondId && p.userId === target.id,
-              )
+              state.ponds.some((p) => p.id === entry.pondId && canAccessPond(target, p))
             )
           )
             throw new InputError(
@@ -1091,11 +1148,11 @@ export function snapshot(user: AppUser): Snapshot {
   const state = readState(),
     ids = new Set(
       state.ponds
-        .filter((p) => user.role === "admin" || p.userId === user.id)
+        .filter((p) => canAccessPond(user, p))
         .map((p) => p.id),
     );
   const filtered = {
-    partners: state.partners.filter((partner) => user.role === "admin" ||
+    partners: state.partners.filter((partner) => user.role === "admin" || user.partnerId === partner.id ||
       state.ponds.some((pond) => ids.has(pond.id) && pond.partnerId === partner.id)),
     ponds: state.ponds.filter((p) => ids.has(p.id)),
     devices: state.devices.filter((d) => ids.has(d.pondId)),

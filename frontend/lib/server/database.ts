@@ -122,7 +122,8 @@ export function publicUsers(): AppUser[] {
   return db()
     .prepare("SELECT body FROM users")
     .all()
-    .map((r) => JSON.parse(r.body as string));
+    .map((r) => JSON.parse(r.body as string) as AppUser)
+    .filter((user) => !user.deletedAt);
 }
 export function authenticate(
   phone: string,
@@ -154,7 +155,7 @@ export function authenticate(
     return { error: "Nomor HP atau password tidak sesuai.", status: 401 };
   }
   const user = JSON.parse(record.body as string) as AppUser;
-  if (user.status !== "Aktif")
+  if (user.deletedAt || user.status !== "Aktif")
     return { error: "Akun nonaktif. Hubungi administrator.", status: 403 };
   database.prepare("DELETE FROM login_limits WHERE key=?").run(key);
   return { user };
@@ -179,7 +180,7 @@ export function sessionUserByHash(tokenHash: string): AppUser | undefined {
     .get(tokenHash, Date.now());
   if (!row) return;
   const user = JSON.parse(row.body as string) as AppUser;
-  return user.status === "Aktif" ? user : undefined;
+  return !user.deletedAt && user.status === "Aktif" ? user : undefined;
 }
 export function destroySession(token?: string) {
   if (token)
