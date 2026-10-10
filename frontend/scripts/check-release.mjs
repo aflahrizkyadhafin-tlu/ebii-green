@@ -160,17 +160,21 @@ try {
       check(await page.locator("main").getByRole("alert").count() === 0, "No application error on " + route);
       if (route === "sensors") {
         const trend = page.getByTestId("measured-trend");
+        await page.getByLabel("Sensor", { exact: true }).waitFor();
         check(await page.getByLabel("Sensor", { exact: true }).locator("option").count() === 13, "Monitoring offers eight sensors and five meter parameters");
         for (const type of ["line", "area", "bar"]) {
           await page.getByLabel("Jenis grafik", { exact: true }).selectOption(type);
+          await page.waitForFunction((type) => document.querySelector('[data-testid="measured-trend"]')?.getAttribute("data-chart-type") === type, type);
           check(await trend.getAttribute("data-chart-type") === type, "Monitoring selects " + type + " without changing measurements");
         }
         check(await page.locator("main input[type=number]").count() === 0, "Manual fields are hidden outside the modal");
+        await page.screenshot({ path: output + "/" + role + "-sensors.png", fullPage: false, animations: "disabled" });
         const manual = page.getByRole("button", { name: "Input manual", exact: true });
         await manual.click();
         const dialog = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true });
         await dialog.waitFor();
         check(await dialog.locator("input[type=number]").count() === 13, "Manual modal exposes all optional measurements");
+        await page.screenshot({ path: output + "/" + role + "-manual-modal.png", fullPage: false, animations: "disabled" });
         await page.keyboard.press("Escape");
         await page.locator("dialog").waitFor({ state: "detached" });
         check(await page.getByRole("dialog").count() === 0 && await manual.evaluate((element) => document.activeElement === element), "Manual modal closes and restores focus without submitting data");

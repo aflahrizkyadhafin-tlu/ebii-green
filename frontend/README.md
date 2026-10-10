@@ -56,7 +56,41 @@ Pengujian tulis hanya QA loopback: `scripts/check-sensor-ui.mjs`. Suite memeriks
 validasi, penyimpanan, fokus keyboard, ponsel, serta ID/EN dan dark mode.
 `check-release.mjs` hanya membuka/menutup modal di produksi, tanpa submit.
 
-## Rilis aktif · mitra dan kolam/tambak · 10 Oktober 2026
+## Rilis aktif · grafik sensor dan modal manual · 10 Oktober 2026
+
+Frontend produksi `fad9b21` sudah diterapkan di `https://ebii.sivia.web.id`.
+Go tetap `114e348` tanpa restart; tidak ada perubahan API, dependensi, migrasi
+database atau reset akun/perangkat. Implementasi menggunakan kembali komponen
+grafik dan formulir yang ada, dengan renderer Recharts dan dialog native.
+
+- Build Linux webpack/TypeScript normal lulus. Candidate terisolasi dengan
+  SQLite sementara lulus 114 API, 83 UI operasional, 156 UI sensor/modal,
+  85 MQTT/provisioning, dan 45 browser IoT. Tidak memakai volume/token produksi.
+  Lint/TypeScript lokal, 956 pemeriksaan komponen/preferensi dan 54 kalkulasi
+  lulus. Audit dependency produksi melaporkan nol kerentanan.
+- Uji sensor mencakup semua 13 parameter × tiga renderer nyata, angka nol,
+  pemisahan perangkat/manual/kolam, periode, validasi browser/server, satu
+  penyimpanan manual, pencegahan penutupan saat pending, fokus keyboard,
+  scroll modal, ukuran 320/390/768/1440 serta ID/EN/light/dark. Screenshot
+  grafik, modal desktop/ponsel dan dark mode diperiksa secara visual.
+- Produksi lulus 291 pemeriksaan browser baca-saja untuk Admin/Petambak,
+  grafik terpilih, modal buka/tutup tanpa submit, MQTT WSS sesungguhnya,
+  polling HTTPS 30 detik, logo, bahasa/tema, sensor/meter dan seluruh modul.
+  Tidak ada runtime/console error. Tidak ada data sensor contoh, input manual
+  uji atau perintah brush dikirim ke produksi.
+- Dua layanan sehat, tunnel Cloudflare mempunyai empat koneksi siap. Sidik
+  state operasional, akun/hash password dan device key identik sebelum/sesudah
+  deploy dan pemeriksaan browser. BUMDes Amanah, Kolam 1, lima akun serta
+  `ebii-amanah-kolam-01` dipertahankan. Belum ada pembacaan sensor di produksi;
+  grafik sengaja menampilkan belum ada pengukuran, bukan angka simulasi.
+- Backup SQLite konsisten sebelum build/switch, source bundle, log build,
+  fingerprint dan script rollback berada di
+  `/home/sivia/ebii-releases/sensors-ui-20261010.q3l9Zb`.
+  Image rollback: `ebii-green-system-frontend:before-sensors-ui-q3l9Zb`.
+  Pemulihan mengganti image saja, tidak menimpa transaksi database terbaru.
+  Sensor, meter energi dan brush fisik belum diuji.
+
+## Riwayat rilis · mitra dan kolam/tambak · 10 Oktober 2026
 
 Frontend produksi menggunakan `80429db` pada `https://ebii.sivia.web.id`, di
 `/home/sivia/sivia-ebii`. Go tetap `114e348`: transport tidak berubah dan
