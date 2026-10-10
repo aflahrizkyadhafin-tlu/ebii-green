@@ -63,6 +63,12 @@ try {
   await dialog.waitFor({ state: "detached" });
   const edited = (await snapshot()).devices.find((entry) => entry.id === identity);
   check(edited.mqttClientId === identity + "-updated" && edited.mqttUsername === edited.mqttClientId, "Editing updates both MQTT identities together");
+  await edit.click();
+  await dialog.locator('[name="mqttClientId"]').fill("   ");
+  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+  await dialog.waitFor({ state: "detached" });
+  const fallback = (await snapshot()).devices.find((entry) => entry.id === identity);
+  check(fallback.mqttClientId === identity && fallback.mqttUsername === identity, "A blank or whitespace-only combined identity uses Device ID for both fields");
   const telemetry = async (key) => context.request.post(base + "/api/telemetry", { headers: { authorization: "Bearer " + key }, data: { deviceId: identity, timestamp: new Date().toISOString(), values: { temperature: 28 } } });
   check((await telemetry("ModalLogger123!")).ok(), "Blank password during edit preserves the existing API key");
   const change = row.getByRole("button", { name: "Ganti password", exact: true });

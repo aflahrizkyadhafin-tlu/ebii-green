@@ -959,11 +959,12 @@ function Devices({
             reset={false}
             onPendingChange={setPending}
             onSave={async (values) => {
+              const mqttIdentity = String(values.mqttClientId ?? "").trim() || String(values.deviceId ?? "").trim();
               const result = await execute({
                 action: "device.save",
                 ...values,
-                mqttClientId: String(values.mqttClientId || values.deviceId || ""),
-                mqttUsername: String(values.mqttClientId || values.deviceId || ""),
+                mqttClientId: mqttIdentity,
+                mqttUsername: mqttIdentity,
                 id: editing?.id,
               });
               remember(result);
