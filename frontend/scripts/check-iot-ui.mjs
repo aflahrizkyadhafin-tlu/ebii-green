@@ -134,6 +134,11 @@ try {
   check(await secret.getAttribute("type") === "text", "Authorized Admin can reveal the new password once");
   await page.getByRole("button", { name: "Saya sudah menyimpan kredensial", exact: true }).click();
   check(await secret.count() === 0, "Dismissing credentials removes the password from the page");
+  for (let attempt = 0; attempt < 50 && !(await page.getByRole("row").filter({ hasText: identity }).count()); attempt++) {
+    const next = page.getByRole("button", { name: "Halaman berikutnya", exact: true });
+    if (!(await next.isEnabled())) break;
+    await next.click();
+  }
   await page.getByRole("row").filter({ hasText: identity }).getByRole("button", { name: "Edit", exact: true }).click();
   check(await registration.locator('input[name="deviceId"]').getAttribute("readonly") !== null, "Editing keeps Device ID immutable");
   check(await registration.locator('input[name="password"]').inputValue() === "", "Editing never reloads the stored password");
