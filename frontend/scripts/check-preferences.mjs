@@ -22,7 +22,7 @@ const mocks = {
   "next/font/google": { Geist: () => ({ variable: "geist" }), Geist_Mono: () => ({ variable: "geist-mono" }) },
   "@/lib/operations-context": { useOperations: () => ({ data: snapshot, error: "", loading: false, realtime: false, realtimeEnabled: false, realtimeError: "", setRealtimeEnabled() {}, updatesActive: true, refresh: async () => {}, execute: async () => ({}), setUpdatesActive() {} }) },
   "@/lib/petambakModeContext": { usePetambakMode: () => ({ mode: view }) },
-  "recharts": { ResponsiveContainer: ({ children }) => children, LineChart: () => null, Line: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null },
+  "recharts": { ResponsiveContainer: ({ children }) => children, ComposedChart: () => null, Line: () => null, Area: () => null, Bar: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null },
 };
 function loader(overrides = {}) {
   const cache = new Map();
@@ -138,6 +138,11 @@ for (const role of ["admin", "petambak"]) {
       }
       if (mode === "settings") check(html.includes(language === "id" ? "Temp minimum (°C)" : "Minimum Temp (°C)"), "Threshold form labels follow language");
       if (mode === "devices") check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
+      if (mode === "sensors") {
+        check(html.includes(language === "id" ? "Jenis grafik" : "Chart type"), "Sensor chart type is localized");
+        for (const type of ["line", "area", "bar"]) check(html.includes('value="' + type + '"'), "Measured sensor chart supports " + type);
+        check(html.includes('aria-haspopup="dialog"') && !html.includes('<form'), "Manual inputs stay hidden until the modal is opened");
+      }
     }
     const html = render(Sidebar, { role }, language);
     check(!html.includes('/dashboard/do"'), "DO navigation is removed for " + role);

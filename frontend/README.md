@@ -34,6 +34,28 @@ Pengujian tulis hanya pada QA loopback: `scripts/check-partners.mjs`
 (formulir nyata dan tampilan), serta suite MQTT/API/browser sebelumnya.
 Jangan menjalankan suite penulisan terhadap database produksi.
 
+## Monitoring Sensor
+
+**Monitoring Sensor → Grafik riwayat sensor** menyediakan 13 parameter terukur
+(delapan sensor dan lima pembacaan meter), jenis grafik **Garis/Area/Batang**,
+sumber perangkat/manual dan periode 24 jam/7 hari/30 hari/1 tahun. Grafik memakai
+maksimal 200 pembacaan terakhir dari satu sumber dan satu kolam/tambak; tidak
+menggabungkan pembacaan manual dengan perangkat lain. Ringkasan dan riwayat
+parameter mengikuti sumber yang dipilih. Tabel seluruh parameter tetap tersedia.
+Status kualitas air bukan nilai numerik sehingga tidak dijadikan kurva sensor.
+
+Tombol **Input manual** membuka modal native dengan 13 input opsional, waktu
+ukur dan catatan. Validasi rentang, angka nol, kolom kosong, error server dan
+penandaan `source=manual` tetap memakai backend semula. Modal mengunci scroll
+latar, menahan fokus, bisa ditutup melalui Tutup/Escape, dan tidak dapat ditutup
+selama penyimpanan berjalan. Menutup modal tidak mengirim pengukuran. Pergantian
+kolam membuang isian modal lama; tidak ada pengisian nilai sensor buatan.
+
+Pengujian tulis hanya QA loopback: `scripts/check-sensor-ui.mjs`. Suite memeriksa
+13 parameter × tiga renderer grafik, sumber/periode/kolam terpisah, modal,
+validasi, penyimpanan, fokus keyboard, ponsel, serta ID/EN dan dark mode.
+`check-release.mjs` hanya membuka/menutup modal di produksi, tanpa submit.
+
 ## Rilis aktif · mitra dan kolam/tambak · 10 Oktober 2026
 
 Frontend produksi menggunakan `80429db` pada `https://ebii.sivia.web.id`, di

@@ -1,6 +1,6 @@
 "use client";
 import { Text, usePreferences } from "@/components/PreferencesProvider";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -14,8 +14,11 @@ import {
   Brain,
   Wifi,
   RefreshCw,
+  Plus,
+  X,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
+import type { MeasuredChartType } from "./MeasuredTrend";
 import { useOperations } from "@/lib/operations-context";
 import {
   METRICS,
@@ -1233,18 +1236,27 @@ function Sensors({
 }) {
   const { t } = usePreferences();
   const [metric, setMetric] = useState<Metric>("ph"),
-    [period, setPeriod] = useState("24");
+    [period, setPeriod] = useState("24"),
+    [chartType, setChartType] = useState<MeasuredChartType>("line"),
+    [selectedSource, setSelectedSource] = useState(""),
+    [manualOpen, setManualOpen] = useState(false);
   const pond = data.ponds.find((p) => p.id === pondId);
   const since = Date.parse(data.now) - Number(period) * 3600000;
   const subset = {
     ...data,
     readings: data.readings.filter((r) => Date.parse(r.timestamp) >= since),
   };
-  const rows = subset.readings
+  const available = subset.readings
     .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  const sources = [...new Set([
+    ...data.devices.filter((d) => d.pondId === pondId).map((d) => d.id),
+    ...data.readings.filter((r) => r.pondId === pondId).map((r) => r.deviceId ?? "manual"),
+    "manual",
+  ])];
+  const source = sources.includes(selectedSource) ? selectedSource : available[0]?.deviceId ?? (available.length ? "manual" : sources[0]);
+  const rows = available.filter((r) => (r.deviceId ?? "manual") === source);
   const latest = rows[0];
-  const numericFields = TELEMETRY_METRICS;
   const sensorHead = ["Waktu ukur", "Sumber", ...TELEMETRY_METRICS.map((key) => `${METRICS[key].label}${METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}`), "Status"];
   const sensorRows = subset.readings
     .filter((r) => r.pondId === pondId && TELEMETRY_METRICS.some((key) => r.values[key] !== undefined))
@@ -1293,30 +1305,40 @@ function Sensors({
           },
         ]}
       />
-      <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
-        <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rows={sensorRows} /></div>
-        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
-      </Card>
-      <Card title="Grafik riwayat sensor">
-        <div className="mb-4 flex flex-wrap gap-3">
-            <label className="min-w-48 text-xs font-semibold text-slate-500"><Text>
-              Parameter
+      <Card title="Grafik riwayat sensor" description="Pilih sensor, jenis grafik, sumber data, dan periode. Ringkasan serta riwayat parameter mengikuti sumber yang dipilih.">
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
+              Sensor
               </Text><select
                 className={`${inputStyle} mt-1`}
+                aria-label={t("Sensor")}
                 value={metric}
                 onChange={(event) => setMetric(event.target.value as Metric)}
               >
                 {TELEMETRY_METRICS.map((key) => (
                   <option key={key} value={key}>
-                    <Text>{METRICS[key].label}</Text>
+                    <Text>{METRICS[key].label}</Text>{METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}
                   </option>
                 ))}
               </select>
             </label>
-          <label className="text-xs font-semibold text-slate-500"><Text>
+          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>Jenis grafik</Text>
+            <select aria-label={t("Jenis grafik")} className={`${inputStyle} mt-1`} value={chartType} onChange={(event) => setChartType(event.target.value as MeasuredChartType)}>
+              <option value="line"><Text>Garis</Text></option>
+              <option value="area"><Text>Area</Text></option>
+              <option value="bar"><Text>Batang</Text></option>
+            </select>
+          </label>
+          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>Sumber data</Text>
+            <select aria-label={t("Sumber data")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSelectedSource(event.target.value)}>
+              {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : data.devices.find((d) => d.id === id)?.name ?? id}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
             Periode
             </Text><select
               className={`${inputStyle} mt-1`}
+              aria-label={t("Periode")}
               value={period}
               onChange={(event) => setPeriod(event.target.value)}
             >
@@ -1327,49 +1349,17 @@ function Sensors({
             </select>
           </label>
         </div>
-        <Trend data={subset} pondId={pondId} metric={metric} />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-slate-700"><Text>{METRICS[metric].label}</Text>{METRICS[metric].unit ? ` (${METRICS[metric].unit})` : ""}</p>
+          <button type="button" className={buttonStyle} onClick={() => setManualOpen(true)} aria-haspopup="dialog"><Plus className="h-4 w-4" /><Text>Input manual</Text></button>
+        </div>
+        <Trend data={subset} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} />
       </Card>
-      <Card
-        title="Catat hasil ukur manual"
-        description="Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat."
-      >
-        <Form
-          fields={[
-            {
-              name: "timestamp",
-              label: "Waktu pengukuran (zona perangkat)",
-              type: "datetime-local",
-              value: localNow(),
-            },
-            ...numericFields.map((key) => ({
-              name: key,
-              label: `${METRICS[key].label} (${METRICS[key].unit || "tanpa satuan"})`,
-              type: "number" as const,
-              min: METRICS[key].min,
-              max: METRICS[key].max,
-              required: false,
-            })),
-            {
-              name: "note",
-              label: "Alat ukur, lokasi sampling, dan catatan",
-              type: "textarea",
-            },
-          ]}
-          onSave={(values) => {
-            const metrics: Partial<Record<Metric, number>> = {};
-            for (const key of numericFields)
-              if (values[key] !== undefined)
-                metrics[key] = values[key] as number;
-            return execute({
-              action: "reading.manual",
-              pondId,
-              timestamp: values.timestamp,
-              note: values.note,
-              values: metrics,
-            });
-          }}
-        />
+      <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
+        <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rows={sensorRows} /></div>
+        <Table head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
       </Card>
+      {manualOpen && <ManualReadingModal pond={pond!} execute={execute} onClose={() => setManualOpen(false)} />}
       <Card title="Riwayat & ekspor">
         <div className="mb-4">
           <DownloadReport
@@ -1414,6 +1404,43 @@ function Sensors({
       </Card>
     </>
   );
+}
+function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"][number]; execute: Execute; onClose: () => void }) {
+  const { t } = usePreferences();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const element = dialog.current!;
+    const previousOverflow = document.body.style.overflow;
+    element.showModal();
+    document.body.style.overflow = "hidden";
+    return () => { element.close(); document.body.style.overflow = previousOverflow; };
+  }, []);
+  const close = () => { if (!pending) dialog.current?.close(); };
+  // Strict Mode can queue a cleanup close before reopening the same dialog.
+  return <dialog ref={dialog} onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
+    aria-labelledby="manual-reading-title" aria-describedby="manual-reading-description"
+    className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60">
+    <div className="mb-4 flex items-start justify-between gap-4">
+      <div><h2 id="manual-reading-title" className="text-lg font-bold"><Text>Catat hasil ukur manual</Text></h2>
+        <p className="mt-1 text-sm text-slate-500">{pond.name}</p></div>
+      <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" /></button>
+    </div>
+    <p id="manual-reading-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat.</Text></p>
+    <Form fields={[
+      { name: "timestamp", label: "Waktu pengukuran (zona perangkat)", type: "datetime-local", value: localNow() },
+      ...TELEMETRY_METRICS.map((key) => ({ name: key, label: `${METRICS[key].label} (${METRICS[key].unit || "tanpa satuan"})`, type: "number" as const, min: METRICS[key].min, max: METRICS[key].max, required: false })),
+      { name: "note", label: "Alat ukur, lokasi sampling, dan catatan", type: "textarea" },
+    ]} onSave={async (values) => {
+      setPending(true);
+      try {
+        const metrics: Partial<Record<Metric, number>> = {};
+        for (const key of TELEMETRY_METRICS) if (values[key] !== undefined) metrics[key] = values[key] as number;
+        return await execute({ action: "reading.manual", pondId: pond.id, timestamp: values.timestamp, note: values.note, values: metrics });
+      } finally { setPending(false); }
+    }} />
+    <button type="button" onClick={close} disabled={pending} className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"><Text>Tutup</Text></button>
+  </dialog>;
 }
 function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
   const devices = data.devices.filter(

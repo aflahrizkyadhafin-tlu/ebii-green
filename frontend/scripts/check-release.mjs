@@ -158,6 +158,23 @@ try {
     for (const route of [...routes, ...(role === "admin" ? ["ponds", "users"] : [])]) {
       check((await page.goto(base + "/dashboard/" + route)).status() === 200, role + " route is reachable: " + route);
       check(await page.locator("main").getByRole("alert").count() === 0, "No application error on " + route);
+      if (route === "sensors") {
+        const trend = page.getByTestId("measured-trend");
+        check(await page.getByLabel("Sensor", { exact: true }).locator("option").count() === 13, "Monitoring offers eight sensors and five meter parameters");
+        for (const type of ["line", "area", "bar"]) {
+          await page.getByLabel("Jenis grafik", { exact: true }).selectOption(type);
+          check(await trend.getAttribute("data-chart-type") === type, "Monitoring selects " + type + " without changing measurements");
+        }
+        check(await page.locator("main input[type=number]").count() === 0, "Manual fields are hidden outside the modal");
+        const manual = page.getByRole("button", { name: "Input manual", exact: true });
+        await manual.click();
+        const dialog = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true });
+        await dialog.waitFor();
+        check(await dialog.locator("input[type=number]").count() === 13, "Manual modal exposes all optional measurements");
+        await page.keyboard.press("Escape");
+        await page.locator("dialog").waitFor({ state: "detached" });
+        check(await page.getByRole("dialog").count() === 0 && await manual.evaluate((element) => document.activeElement === element), "Manual modal closes and restores focus without submitting data");
+      }
     }
     await page.goto(base + "/dashboard/do");
     await page.waitForURL("**/dashboard/sensors");

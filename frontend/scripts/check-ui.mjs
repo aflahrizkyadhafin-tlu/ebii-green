@@ -172,6 +172,8 @@ try {
     "Run check:operations first to create the isolated test fixture.",
   );
   await ponds.selectOption({ label: fixture });
+  await page.getByRole("button", { name: "Input manual", exact: true }).click();
+  await page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true }).waitFor();
   await page
     .getByLabel("Temp (°C)", { exact: true })
     .fill("28.4");
@@ -187,6 +189,7 @@ try {
     .waitFor();
   const manualSnapshot = await (await page.request.get(base + "/api/operations")).json();
   check(manualSnapshot.readings.some((r) => r.source === "manual" && r.values.do === 6.2 && r.values.salinity === 15 && r.values.energy === 125.5), "Manual form saves DO, salinity and meter kWh without inventing an IoT source");
+  await page.getByRole("button", { name: "Tutup", exact: true }).last().click();
   const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "Riwayat & ekspor", exact: true }) });
   for (const format of ["CSV", "Excel", "PDF"]) {
     const downloadPromise = page.waitForEvent("download");
