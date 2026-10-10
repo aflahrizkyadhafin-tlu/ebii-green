@@ -802,6 +802,8 @@ function Devices({
     [pending, setPending] = useState(false);
   const editing = modal?.device;
   const admin = data.user.role === "admin";
+  const guideDevice = data.devices.find((device) => device.pondId === pondId && device.enabled)
+    ?? data.devices.find((device) => device.pondId === pondId);
   const fields: Field[] = [
     { name: "name", label: "Nama perangkat", value: editing?.name },
     { name: "deviceId", label: "Device ID", required: false, value: editing?.id, readOnly: !!editing,
@@ -1001,7 +1003,10 @@ function Devices({
             </Text></button>
           </div>}
       </WorkspaceModal>}
-      <DeviceConnectionGuide />
+      <DeviceConnectionGuide deviceId={guideDevice?.id} clientId={guideDevice?.mqttClientId ?? guideDevice?.id}
+        username={guideDevice?.mqttUsername ?? guideDevice?.id} pondId={pondId} deviceName={guideDevice?.name}
+        staleAfterSeconds={guideDevice?.staleAfterSeconds} offlineAfterSeconds={guideDevice?.offlineAfterSeconds}
+        brushEnabled={guideDevice?.brushEnabled} />
       <Card title="Kanal notifikasi">
         <div className="mt-3 flex gap-2">
           <Badge good={data.channels.telegram}><Text>

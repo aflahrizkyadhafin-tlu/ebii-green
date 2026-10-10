@@ -195,6 +195,16 @@ try {
     }
     const guide = page.getByTestId("device-connection-guide");
     await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
+    const cover = guide.getByTestId("device-guide-cover");
+    check(await cover.evaluate((element) => getComputedStyle(element).textAlign) === "center", role + " connection guide cover is centered");
+    const guidePond = await page.getByTestId("partner-pond-select").getByRole("combobox", { name: "Kolam/Tambak", exact: true }).inputValue();
+    const guideDevice = snapshot.devices.find((device) => device.pondId === guidePond && device.enabled)
+      ?? snapshot.devices.find((device) => device.pondId === guidePond);
+    if (guideDevice) {
+      check((await cover.innerText()).includes(guideDevice.id) && (await cover.innerText()).includes(guideDevice.mqttClientId ?? guideDevice.id), role + " guide uses registered identities from the selected unit");
+      check((await guide.locator("pre").first().innerText()).includes(`${guideDevice.staleAfterSeconds} / ${guideDevice.offlineAfterSeconds}`), role + " guide uses registered stale/offline limits");
+    }
+    check(!/15 detik|siap flash|verifikasi mekanis|pengujian perangkat lunak/.test(await guide.textContent()), "Guide has no obsolete polling or removed disclaimer narratives");
     check(await page.locator("main form, main dialog").count() === 0, role + " device forms are not separate page sections");
     if (role === "admin") {
       const edit = page.locator("main tbody").getByRole("button", { name: "Edit", exact: true }).first();
@@ -221,6 +231,7 @@ try {
     check(await guide.locator("details").count() === 6, role + " has all six connection guide steps");
     await guide.getByText("2. Parameter dan contoh payload", { exact: true }).click();
     const payload = JSON.parse(await guide.getByTestId("json-example").first().innerText());
+    if (guideDevice) check(payload.deviceId === guideDevice.id, "Guide JSON uses the registered Device ID, not a generic placeholder");
     check(typeof payload.deviceId === "string" && Object.keys(payload.values).length === 13, "Copyable logger JSON retains Device ID and 13 numeric fields");
     for (const key of ["do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
       check(typeof payload.values[key] === "number", "Guide documents numeric field: " + key);

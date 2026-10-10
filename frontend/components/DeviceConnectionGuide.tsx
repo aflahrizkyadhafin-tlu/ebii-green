@@ -13,7 +13,10 @@ function JsonExample({ value }: { value: object }) {
 }
 
 /** Examples only: viewing this guide never sends data or operates a relay. */
-export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId = deviceId, username = deviceId }: { deviceId?: string; clientId?: string; username?: string }) {
+export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId = deviceId, username = clientId,
+  pondId = "KOLAM_TAMBAK_TUJUAN", deviceName, staleAfterSeconds = 120, offlineAfterSeconds = 600, brushEnabled = false,
+}: { deviceId?: string; clientId?: string; username?: string; pondId?: string; deviceName?: string;
+  staleAfterSeconds?: number; offlineAfterSeconds?: number; brushEnabled?: boolean }) {
   const topic = `ebii/v1/devices/${deviceId}`;
   const payload = { deviceId, timestamp: "2026-10-10T00:00:00.000Z", values: {
     signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
@@ -22,14 +25,22 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
   const sectionStyle = "rounded-lg border border-slate-200 p-4";
   return (
     <section data-testid="device-connection-guide" style={{ fontFamily: '"Times New Roman", Times, serif' }} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm [&_code]:font-[inherit]">
-      <h2 className="text-lg font-bold text-slate-900"><Text>Panduan koneksi alat ke EBII</Text></h2>
-      <p className="mt-2 text-sm text-slate-600"><Text>HTTPS atau MQTT melalui WSS. Interval 30 detik; Device ID dan API key perangkat tetap digunakan.</Text></p>
-      <p className="mt-2 break-all text-sm text-slate-500">Device ID: <code>{deviceId}</code></p>
+      <div data-testid="device-guide-cover" className="border-b border-slate-200 pb-5 text-center">
+        <h2 className="text-lg font-bold text-slate-900"><Text>Panduan koneksi alat ke EBII</Text></h2>
+        {deviceName && <p className="mt-2 break-words text-sm font-semibold text-slate-700">{deviceName}</p>}
+        <p className="mt-2 text-sm text-slate-600"><Text>HTTPS atau MQTT melalui WSS. Interval pengiriman 30 detik.</Text></p>
+        <p className="mt-2 break-all text-sm text-slate-500">Device ID: <code>{deviceId}</code></p>
+        <p className="mt-1 break-all text-sm text-slate-500"><Text>Client ID / Username MQTT</Text>: <code>{clientId}</code></p>
+        {username !== clientId && <p className="mt-1 break-all text-sm text-slate-500"><Text>Username MQTT</Text>: <code>{username}</code></p>}
+      </div>
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
           <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih kolam/tambak → Daftarkan perangkat. Isi Device ID, satu field Client ID / Username MQTT, dan password perangkat pada modal. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
-          <pre className={codeStyle}>{"Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: 120 / 600 detik (default)\nSatu koneksi MQTT per Device ID"}</pre>
+          <p className="mt-2"><Text>Ikon pensil membuka modal edit; Device ID tetap terkunci. Password kosong saat edit mempertahankan kredensial lama. Ikon kunci membuka modal ganti password; isi password baru atau kosongkan untuk membuat password acak. Setelah disimpan, perbarui konfigurasi logger.</Text></p>
+          <p className="mt-2"><Text>Password perangkat tersimpan pada konfigurasi logger atau dokumen kredensial privat. Password hanya ditampilkan saat dibuat atau diganti.</Text></p>
+          <pre className={codeStyle}>{`Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: ${staleAfterSeconds} / ${offlineAfterSeconds} detik\nSatu koneksi MQTT per Client ID`}</pre>
+          <p className="mt-2"><Text>Kontrol brush</Text>: <Text>{brushEnabled ? "Aktif" : "Nonaktif"}</Text></p>
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>2. Parameter dan contoh payload</Text></summary>
@@ -40,7 +51,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
             </table>
           </div>
           <JsonExample value={payload} />
-          <p className="mt-3"><Text>Contoh ilustrasi: ganti angka dan timestamp dengan hasil ukur asli. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>
+          <p className="mt-3"><Text>Isi angka dan timestamp dengan hasil pembacaan terbaru. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>
           <p className="mt-2"><Text>Signal memakai RSSI dBm. Bentuk kimia Ammonia/Nitrate/Nitrite mengikuti alat; tidak ada konversi TAN/NH3 atau NO3-N/NO3 otomatis.</Text></p>
           <p className="mt-2"><Text>DO dalam mg/L; salinitas dalam ppt. Jangan mengirim persen, mS/cm, atau PSU tanpa konversi alat yang sesuai. Energy meter: voltage (V), current (A), power (W), energy (kWh kumulatif), powerFactor (0–1).</Text></p>
           <p className="mt-2"><Text>Gateway gabungan dapat mengirim sensor air dan meter dalam satu payload dengan Device ID yang sama. Meter terpisah memakai Device ID sendiri. Jenis aerator wajib power atau energy. Jangan menghitung meter induk dan submeter untuk beban yang sama.</Text></p>
@@ -57,10 +68,10 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>4. Koneksi MQTT realtime</Text></summary>
           <pre className={codeStyle}>{`URL: wss://ebii.sivia.web.id/mqtt\nHost: ebii.sivia.web.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${clientId}\nUsername: ${username}\nPassword: PASSWORD_PERANGKAT (API_KEY_PERANGKAT)\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
-          <p className="mt-3"><Text>Client ID dan username harus cocok dengan registrasi Admin; topik dan payload tetap memakai Device ID. Password perangkat menjadi Bearer token HTTPS. Perangkat lama tetap menggunakan Client ID = username = Device ID dan API key lama.</Text></p>
+          <p className="mt-3"><Text>Gunakan Client ID dan username MQTT sesuai registrasi. Keduanya diisi dari satu field pada modal perangkat. Topik dan payload memakai Device ID. Password perangkat yang sama digunakan sebagai Bearer token HTTPS. Membuka panduan tidak mengubah kredensial.</Text></p>
           <p className="mt-3"><Text>Gunakan client MQTT yang mendukung WSS dan CA publik HTTPS untuk ebii.sivia.web.id. Jika logger hanya mendukung MQTT TCP, gunakan HTTPS. Jangan menonaktifkan TLS.</Text></p>
           <p className="mt-2"><Text>Payload sama seperti HTTPS, termasuk deviceId. Subscribe ACK sebelum publish dan setelah reconnect. PUBACK bukan bukti penyimpanan. Tunggu accepted=true, httpStatus 2xx, timestamp cocok, dan inserted+duplicates=1; baru hapus buffer.</Text></p>
-          <JsonExample value={{ accepted: true, httpStatus: 200, inserted: 1, duplicates: 0, pondId: "TAMBAK_TUJUAN", timestamp: payload.timestamp }} />
+          <JsonExample value={{ accepted: true, httpStatus: 200, inserted: 1, duplicates: 0, pondId, timestamp: payload.timestamp }} />
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>5. Brush ON/OFF dan pengaman firmware</Text></summary>
@@ -76,7 +87,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
           <JsonExample value={{ deviceId, state: "ON", timestamp: "WAKTU_UKUR_UTC", acknowledgement: true, commandId: "ID_PERINTAH", success: true }} />
           <p className="mt-3"><Text>Brush nonaktif secara default. Relay OFF saat boot dan otomatis OFF lokal setelah durasi ON, juga saat jaringan putus. ON 1–60 detik; perintah kedaluwarsa setelah 30 detik.</Text></p>
           <p className="mt-2"><Text>Periksa deviceId, waktu, expiresAt, dan sequence. Simpan sequence terakhir; abaikan ID ganda, urutan lama, dan ON yang digantikan OFF. ACK setelah tindakan diterapkan; jika gagal, success=false dan state aktual.</Text></p>
-          <p className="mt-2"><Text>Laporkan state tiap 30 detik. Laporan lebih lama dari 60 detik: UNKNOWN, ON ditolak. ACK laporan bukan verifikasi mekanis motor. Jangan mengaktifkan brush hanya untuk menguji sensor.</Text></p>
+          <p className="mt-2"><Text>Laporkan state setiap 30 detik. Jika laporan terakhir lebih lama dari 60 detik, status menjadi UNKNOWN dan perintah ON ditolak. Gunakan menu brush hanya saat kontrol brush perangkat diaktifkan.</Text></p>
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>6. Verifikasi dan pemecahan masalah</Text></summary>

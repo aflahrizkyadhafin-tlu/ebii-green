@@ -1,5 +1,7 @@
 # Panduan teknis data logger IoT — EBII Green System
 
+Revisi 5 · 10 Oktober 2026 · BUMDes Amanah · Kolam 1
+
 ## 1. Koneksi
 
 | Item | Nilai |
@@ -11,9 +13,8 @@
 | Transport MQTT | WebSocket aman (WSS), subprotocol mqtt |
 | Versi / QoS / retain | MQTT 3.1.1 atau 5 / QoS 1 / false |
 | Interval normal | 30 detik = 30000 ms |
-| Device ID | Identitas data dan topik dari registrasi Admin |
-| Client ID MQTT | Sesuai registrasi Admin; default Device ID |
-| Username MQTT | Sesuai registrasi Admin; default Device ID |
+| Device ID | ebii-amanah-kolam-01 |
+| Client ID / Username MQTT | ebii-amanah-kolam-01 |
 | Password MQTT / Bearer HTTPS | Password perangkat, bukan password akun |
 | TLS | Verifikasi sertifikat domain menggunakan CA publik HTTPS |
 
@@ -21,8 +22,9 @@ MQTT melalui domain ini memerlukan client yang mendukung **WSS**, bukan socket
 MQTT TCP biasa. Jika logger tidak mendukung WSS tetapi mendukung HTTPS, gunakan
 endpoint HTTPS. Tidak menggunakan alamat IP atau menonaktifkan TLS.
 
-Admin: **Lanjutan → Perangkat & IoT → pilih mitra dan kolam/tambak → isi Device ID, Client ID MQTT,
-Username MQTT dan password perangkat → Simpan**. Identitas boleh berbeda.
+Admin: **Lanjutan → Perangkat & IoT → pilih mitra dan kolam/tambak → Daftarkan perangkat**.
+Isi Device ID, satu field **Client ID / Username MQTT**, dan password pada modal,
+kemudian simpan. Nilai field gabungan dipakai sebagai Client ID dan username MQTT.
 Device ID memakai huruf/angka/tanda hubung; Client ID/username juga boleh titik
 atau underscore. Ketiganya unik; satu Client ID untuk satu koneksi alat.
 Kosongkan untuk dibuat otomatis; Client ID/username default sama dengan Device ID.
@@ -34,7 +36,11 @@ hash. Saat mengedit, password kosong berarti tidak diganti.
 Pasang ke konfigurasi logger; jangan memasukkan password ke URL, kode publik,
 atau log. Password ini juga menjadi API key/Bearer token HTTPS. Penggantian
 password atau penonaktifan perangkat mencabut akses MQTT dan HTTPS lama.
-Perangkat lama tetap memakai Client ID = username = Device ID serta API key lama.
+Ikon **pensil** membuka modal edit; Device ID tidak dapat diubah. Ikon **kunci**
+membuka modal ganti password. Password kosong pada modal ganti password membuat
+password acak baru. Setelah penggantian, perbarui konfigurasi logger.
+Password tidak dicantumkan dalam dokumentasi publik atau kode sumber; gunakan
+dokumen kredensial privat dan konfigurasi perangkat yang telah diverifikasi.
 Sinkronkan jam dengan NTP. Logger RS485/
 Modbus/CSV membutuhkan gateway pembentuk JSON bila tidak mendukung transport ini.
 
@@ -72,12 +78,12 @@ alat dan SOP; TAN/NH3 serta NO3-N/NO3 tidak dikonversi otomatis.
 DO memakai mg/L, bukan persen saturasi. Salinitas memakai ppt; jangan memasukkan
 persen, mS/cm atau PSU tanpa konversi yang sesuai dengan alat.
 
-Satu payload digunakan untuk HTTPS dan MQTT. Contoh berikut hanya ilustrasi;
-ganti Device ID, angka, dan timestamp dengan pengukuran asli.
+Satu payload digunakan untuk HTTPS dan MQTT. Isi angka dan timestamp dengan hasil
+pembacaan terbaru; Device ID berikut sesuai registrasi BUMDes Amanah, Kolam 1.
 
 ```json
 {
-  "deviceId": "DEVICE_ID_DARI_ADMIN",
+  "deviceId": "ebii-amanah-kolam-01",
   "timestamp": "2026-10-10T00:00:00.000Z",
   "values": {
     "signalDbm": -65,
@@ -118,7 +124,7 @@ ganti Device ID, angka, dan timestamp dengan pengukuran asli.
   meter induk dan submeter yang mengukur listrik sama.
 - Emisi listrik = konsumsi kWh × faktor kg CO₂/kWh yang dikonfigurasi Admin
   berikut sumber, tahun, dan wilayah. Tanpa faktor valid, emisi belum tersedia.
-- Atur batas DO dan salinitas pada **Pengaturan → Batas kualitas air** sesuai SOP.
+- Atur batas DO dan salinitas pada **Threshold Sensor** sesuai SOP.
   Salinitas tanpa batas tersimpan ditampilkan sebagai **Belum ada batas**.
 
 ## 3. HTTPS
@@ -135,7 +141,7 @@ Body: payload bagian 2. Logger tidak memakai cookie atau password Admin.
 
 Uji satu frame nyata dari komputer: simpan payload asli dalam payload.json.
 Contoh Bash berikut membaca key secara tersembunyi, bukan menaruhnya pada URL
-atau argumen proses curl. Bukan firmware berkala.
+atau argumen proses curl.
 
 ```bash
 read -r -s -p 'API key perangkat: ' EBII_DEVICE_API_KEY
@@ -157,11 +163,11 @@ accepted=true, dan inserted+duplicates=1 untuk satu frame.
 
 ```text
 URL       : wss://ebii.sivia.web.id/mqtt
-Client ID : CLIENT_ID_DARI_ADMIN
-Username  : USERNAME_MQTT_DARI_ADMIN
+Client ID : ebii-amanah-kolam-01
+Username  : ebii-amanah-kolam-01
 Password  : PASSWORD_PERANGKAT
-Publish   : ebii/v1/devices/DEVICE_ID_DARI_ADMIN/telemetry
-Subscribe : ebii/v1/devices/DEVICE_ID_DARI_ADMIN/telemetry/ack
+Publish   : ebii/v1/devices/ebii-amanah-kolam-01/telemetry
+Subscribe : ebii/v1/devices/ebii-amanah-kolam-01/telemetry/ack
 QoS       : 1
 Retain    : false
 Last Will : off
@@ -178,7 +184,7 @@ Last Will : off
   "httpStatus": 200,
   "inserted": 1,
   "duplicates": 0,
-  "pondId": "TAMBAK_TUJUAN",
+  "pondId": "pond-001",
   "timestamp": "2026-10-10T00:00:00.000Z"
 }
 ```
@@ -203,7 +209,6 @@ Tugas kirim:
 ```
 
 - Jadwal normal T+0, T+30, T+60 detik; interval diatur **logger**, bukan backend.
-- Pseudocode bukan program siap flash. Register, wiring, dan kalibrasi mengikuti alat.
 - Jangan memberi timestamp baru untuk hasil sensor lama/cache.
 - Retry jaringan: 5/10/20/30 detik dengan jitter; timeout ACK awal 10 detik.
 - Paket terlambat menjadi riwayat, bukan bukti kondisi terkini. Deduplikasi
@@ -213,11 +218,32 @@ Tugas kirim:
 - Kirim tiga pengukuran nyata T+0/30/60, periksa ACK dan Monitoring Sensor pada
   kolam/tambak yang sama. Retry satu frame: duplicates=1, riwayat tidak bertambah.
 - Stale/offline default 120/600 detik. Polling HTTPS web 30 detik bukan interval alat.
-- Riwayat dibatasi 50000 pembacaan **global**. Satu logger: 2880 frame/hari,
-  sekitar 17,36 hari ekuivalen kapasitas; bukan jaminan retensi. Siapkan backup.
-- Jangan menguji sensor dengan menyalakan brush atau menulis angka contoh ke produksi.
+- Riwayat dibatasi 50000 pembacaan **global**. Siapkan ekspor dan backup berkala.
 
-## 6. Kesalahan
+## 6. Kontrol brush
+
+Perangkat BUMDes Amanah, Kolam 1 terdaftar dengan **kontrol brush nonaktif**.
+Aktifkan dari modal edit perangkat hanya saat kontrol brush digunakan.
+
+| Operasi MQTT | Topik |
+| --- | --- |
+| Subscribe perintah | ebii/v1/devices/ebii-amanah-kolam-01/brush/command |
+| Publish state | ebii/v1/devices/ebii-amanah-kolam-01/brush/state |
+| Publish command ACK | ebii/v1/devices/ebii-amanah-kolam-01/brush/ack |
+| Subscribe report ACK | ebii/v1/devices/ebii-amanah-kolam-01/brush/report-ack |
+
+HTTPS memakai Bearer token yang sama: ambil perintah melalui
+`GET https://ebii.sivia.web.id/api/iot/commands?deviceId=ebii-amanah-kolam-01`,
+laporkan state/ACK melalui `POST https://ebii.sivia.web.id/api/iot/brush`.
+GET perintah menandai perintah sebagai terkirim; jalankan hanya pada logger pelaksana.
+
+- Relay OFF saat boot, koneksi putus, atau durasi ON selesai. Durasi ON 1–60 detik.
+- Periksa Device ID, `expiresAt`, dan `sequence`; perintah kedaluwarsa 30 detik.
+- Simpan urutan terakhir dan abaikan perintah ganda atau urutan lama.
+- ACK setelah tindakan diterapkan; kirim `success=false` jika gagal dan state aktual.
+- Laporkan state setiap 30 detik. Lebih dari 60 detik menjadi UNKNOWN; ON ditolak.
+
+## 7. Kesalahan
 
 | Kode / gejala | Tindakan |
 | --- | --- |
@@ -230,4 +256,3 @@ Tugas kirim:
 | Stale / offline | Periksa pengiriman, waktu ukur, waktu terima, dan kolam/tambak pilihan |
 
 Waktu lebih dari 2 menit ke depan atau lebih lama dari 366 hari ditolak.
-Validasi perangkat lunak tidak membuktikan kalibrasi atau pemasangan fisik sensor.

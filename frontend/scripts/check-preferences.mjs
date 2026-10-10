@@ -105,7 +105,8 @@ const Sidebar = load(resolve(root, "components/Sidebar.tsx")).default;
 const Topbar = load(resolve(root, "components/Topbar.tsx")).default;
 const ConnectionGuide = load(resolve(root, "components/DeviceConnectionGuide.tsx")).default;
 for (const language of ["id", "en"]) {
-  const html = render(ConnectionGuide, { deviceId: "device-example-123" }, language);
+  const html = render(ConnectionGuide, { deviceId: "device-example-123", clientId: "mqtt-example-123", username: "mqtt-example-123",
+    deviceName: "Logger Mitra Kolam 1", pondId: "pond-guide-123", staleAfterSeconds: 90, offlineAfterSeconds: 300 }, language);
   check(html.includes(language === "id" ? "Panduan koneksi alat ke EBII" : "EBII Device Connection Guide"), "Connection guide is localized");
   check((html.match(/<details/g) ?? []).length === 6, "Six connection guide steps");
   for (const path of ["telemetry", "telemetry/ack", "brush/command", "brush/state", "brush/ack", "brush/report-ack"])
@@ -121,6 +122,10 @@ for (const language of ["id", "en"]) {
   check(html.includes("&quot;deviceId&quot;:") && html.includes("device-example-123"), "Sensor payload keeps explicit deviceId");
   check(html.includes('data-testid="json-example"') && html.includes("JSON · UTF-8"), "Pretty JSON has its own readable block");
   check(html.includes("30000") && html.includes("30"), "Guide states a thirty-second sending interval");
+  check(/data-testid="device-guide-cover"[^>]*text-center/.test(html), "Guide cover is center aligned");
+  check(html.includes("Logger Mitra Kolam 1") && html.includes("mqtt-example-123") && html.includes("pond-guide-123"), "Guide uses registered device, MQTT identity and pond in examples");
+  check(html.includes("90 / 300") && !html.includes("120 / 600"), "Guide freshness values follow device configuration");
+  check(!html.includes("15 detik") && !html.includes("mechanical motor verification") && !html.includes("verifikasi mekanis"), "Guide removes obsolete polling and disclaimer narratives");
 }
 const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "settings", "account"];
 for (const role of ["admin", "petambak"]) {
@@ -140,6 +145,7 @@ for (const role of ["admin", "petambak"]) {
       if (mode === "devices") {
         check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
         check(!html.includes("<form"), "Device forms stay hidden until a modal is opened");
+        check(html.includes("Meter lapangan") && html.includes("ebii/v1/devices/d/telemetry"), "Workspace guide selects the registered device for the chosen pond");
         if (role === "admin") check(html.includes('aria-label="Edit"') && html.includes('aria-haspopup="dialog"'), "Admin device icon opens a dialog");
       }
       if (mode === "sensors") {
