@@ -100,7 +100,7 @@ try {
   await guide.screenshot({ path: output + "/connection-guide-json.png" });
   check(await page.getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability");
   await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
-  check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
+  check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.web.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
   let startRequest, releaseRequest;
   const started = new Promise((resolve) => { startRequest = resolve; });
   const held = new Promise((resolve) => { releaseRequest = resolve; });

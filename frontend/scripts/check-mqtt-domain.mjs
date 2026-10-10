@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 // Read-only transport check: no registered credentials, publish, or device/database writes.
-const target = new URL(process.env.EBII_PROBE_MQTT_URL || "wss://ebii.sivia.id/mqtt");
-assert((target.protocol === "wss:" && target.hostname === "ebii.sivia.id") ||
+const target = new URL(process.env.EBII_PROBE_MQTT_URL || "wss://ebii.sivia.web.id/mqtt");
+assert((target.protocol === "wss:" && target.hostname === "ebii.sivia.web.id") ||
   (["localhost", "127.0.0.1"].includes(target.hostname) && target.protocol === "ws:"),
   "Only the EBII domain or an isolated local candidate may be probed");
 assert(target.pathname === "/mqtt" && !target.username && !target.password && !target.search);

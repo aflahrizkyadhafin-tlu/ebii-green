@@ -48,7 +48,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>3. Koneksi HTTPS / HTTP</Text></summary>
-          <pre className={codeStyle}>{"POST https://ebii.sivia.id/api/iot/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json"}</pre>
+          <pre className={codeStyle}>{"POST https://ebii.sivia.web.id/api/iot/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json"}</pre>
           <p className="mt-3"><Text>Body memakai JSON pada bagian 2. Contoh respons berhasil:</Text></p>
           <JsonExample value={{ accepted: true, inserted: 1, duplicates: 0 }} />
           <p className="mt-2"><Text>Retry frame yang sama: inserted=0, duplicates=1, accepted=true.</Text></p>
@@ -56,8 +56,8 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>4. Koneksi MQTT realtime</Text></summary>
-          <pre className={codeStyle}>{`URL: wss://ebii.sivia.id/mqtt\nHost: ebii.sivia.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${deviceId}\nUsername: ${deviceId}\nPassword: API_KEY_PERANGKAT\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
-          <p className="mt-3"><Text>Gunakan client MQTT yang mendukung WSS dan CA publik HTTPS untuk ebii.sivia.id. Jika logger hanya mendukung MQTT TCP, gunakan HTTPS. Jangan menonaktifkan TLS.</Text></p>
+          <pre className={codeStyle}>{`URL: wss://ebii.sivia.web.id/mqtt\nHost: ebii.sivia.web.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${deviceId}\nUsername: ${deviceId}\nPassword: API_KEY_PERANGKAT\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
+          <p className="mt-3"><Text>Gunakan client MQTT yang mendukung WSS dan CA publik HTTPS untuk ebii.sivia.web.id. Jika logger hanya mendukung MQTT TCP, gunakan HTTPS. Jangan menonaktifkan TLS.</Text></p>
           <p className="mt-2"><Text>Payload sama seperti HTTPS, termasuk deviceId. Subscribe ACK sebelum publish dan setelah reconnect. PUBACK bukan bukti penyimpanan. Tunggu accepted=true, httpStatus 2xx, timestamp cocok, dan inserted+duplicates=1; baru hapus buffer.</Text></p>
           <JsonExample value={{ accepted: true, httpStatus: 200, inserted: 1, duplicates: 0, pondId: "TAMBAK_TUJUAN", timestamp: payload.timestamp }} />
         </details>
@@ -68,7 +68,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
           <JsonExample value={{ deviceId, state: "OFF", timestamp: "WAKTU_UKUR_UTC" }} />
           <p className="mt-3 font-semibold">MQTT command ACK</p>
           <JsonExample value={{ deviceId, commandId: "ID_PERINTAH", success: true, state: "ON", timestamp: "WAKTU_UKUR_UTC" }} />
-          <pre className={codeStyle}>{`HTTP (Bearer API key):\nGET https://ebii.sivia.id/api/iot/commands?deviceId=${encodeURIComponent(deviceId)}\nPOST https://ebii.sivia.id/api/iot/brush`}</pre>
+          <pre className={codeStyle}>{`HTTP (Bearer API key):\nGET https://ebii.sivia.web.id/api/iot/commands?deviceId=${encodeURIComponent(deviceId)}\nPOST https://ebii.sivia.web.id/api/iot/brush`}</pre>
           <p className="mt-3 font-semibold">HTTP state</p>
           <JsonExample value={{ deviceId, state: "OFF", timestamp: "WAKTU_UKUR_UTC", acknowledgement: false }} />
           <p className="mt-3 font-semibold">HTTP command ACK</p>

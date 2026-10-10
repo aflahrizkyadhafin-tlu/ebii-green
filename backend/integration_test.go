@@ -80,7 +80,7 @@ func TestIntegration(t *testing.T) {
 	}
 	checks++
 	options := paho.NewClientOptions().AddBroker(brokerURL).SetClientID(id).SetUsername(id).SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(3 * time.Second)
-	options.SetTLSConfig(&tls.Config{RootCAs: roots, ServerName: "ebii.sivia.id", MinVersion: tls.VersionTLS12})
+	options.SetTLSConfig(&tls.Config{RootCAs: roots, ServerName: "ebii.sivia.web.id", MinVersion: tls.VersionTLS12})
 	mqttClient := paho.NewClient(options)
 	token := mqttClient.Connect()
 	if !token.WaitTimeout(5*time.Second) || token.Error() != nil {

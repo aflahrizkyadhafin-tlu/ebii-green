@@ -1,4 +1,4 @@
 basicConstraints = critical,CA:FALSE
 keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
-subjectAltName = DNS:ebii.sivia.id
+subjectAltName = DNS:ebii.sivia.web.id

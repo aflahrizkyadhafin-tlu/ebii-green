@@ -2,7 +2,28 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
-## Rilis aktif · sensor dan energy meter · 10 Oktober 2026
+## Migrasi domain dan server · 10 Oktober 2026
+
+Target project: `/home/sivia/sivia-ebii`; domain `https://ebii.sivia.web.id`.
+HTTPS dan MQTT WSS memakai domain yang sama, melalui tunnel Cloudflare khusus
+EBII; frontend host hanya mendengarkan loopback port 8094. Konfigurasi privat
+berada di `/home/sivia/ebii-config`, bukan di Git. Compose menggunakan nama
+project `ebii-green-system` agar nama volume tetap `ebii-green-system_ebii_data`.
+
+Perintah operasional server baru dari root project:
+
+```sh
+docker compose --env-file /home/sivia/ebii-config/project.env up -d --no-build
+docker compose --env-file /home/sivia/ebii-config/project.env ps
+systemctl status ebii-cloudflared.service ebii-mqtt-tls.timer
+```
+
+Migrasi memerlukan backup SQLite konsisten, identitas akun/key yang sama,
+sertifikat MQTT untuk domain baru dengan CA lama, dan pemeriksaan HTTPS/WSS
+publik. Jangan menjalankan dua database produksi independen setelah cutover.
+Bagian rilis sebelumnya di bawah adalah riwayat server/domain lama.
+
+## Riwayat rilis · sensor dan energy meter · 10 Oktober 2026
 
 - DO `do` (mg/L), salinitas `salinity` (ppt), serta energy meter V/A/W/kWh/PF
   tersedia pada input, grafik, riwayat, dan ekspor. Kartu air tetap terpisah dari
@@ -114,7 +135,7 @@ Migrasi awal mempertahankan akun yang telah tersedia di proyek. EBII_ADMIN_PASSW
 
 1. Admin mendaftarkan tambak dan perangkat pada /dashboard/devices. Simpan API key yang ditampilkan sekali pada konfigurasi firmware secara aman.
 2. Sinkronkan waktu perangkat (NTP), gunakan HTTPS dan verifikasi sertifikat server. Simpan paket lokal saat jaringan terputus lalu kirim batch dengan waktu ukur asli.
-3. Kirim POST https://ebii.sivia.id/api/telemetry:
+3. Kirim POST https://ebii.sivia.web.id/api/telemetry:
 
     Authorization: Bearer <API_KEY_PERANGKAT>
     Content-Type: application/json
@@ -136,8 +157,8 @@ Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib ber
 
 Untuk batch gunakan { "deviceId": "...", "readings": [{ "timestamp": "...", "values": {...}, "running": true }] }, maksimal 100 pembacaan/100 KB. Batch invalid ditolak seluruhnya (transaksi), identitas key harus cocok perangkat, paket duplikat perangkat+waktu diabaikan. Respons sukses berisi accepted, inserted, duplicates. Pengukuran manual duplikat menampilkan konflik agar pengguna tidak mengira data baru tersimpan. Pembacaan lebih tua dari 366 hari atau lebih dari 2 menit ke depan ditolak. Paket buffer historis tetap tercatat tetapi tidak menggantikan bukti alarm terkini. Rotasi key langsung mencabut key sebelumnya; perangkat nonaktif ditolak.
 
-Gunakan endpoint realtime `POST https://ebii.sivia.id/api/iot/telemetry`.
-MQTT melalui domain tersedia pada `wss://ebii.sivia.id/mqtt` (443, subprotocol
+Gunakan endpoint realtime `POST https://ebii.sivia.web.id/api/iot/telemetry`.
+MQTT melalui domain tersedia pada `wss://ebii.sivia.web.id/mqtt` (443, subprotocol
 `mqtt`, client mendukung WSS), diproxy ke listener Go internal tanpa port baru
 yang dipublikasikan. Client ID = username = deviceId; password = API key.
 Payload mempertahankan deviceId, timestamp, delapan field sensor (termasuk DO

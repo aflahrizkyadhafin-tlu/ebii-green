@@ -14,7 +14,25 @@ Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan d
 payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
-## Rilis aktif · sensor dan energy meter · 10 Oktober 2026
+## Migrasi server dan domain · 10 Oktober 2026
+
+Project baru: `/home/sivia/sivia-ebii`. Domain HTTPS/WSS:
+`ebii.sivia.web.id`. Token integrasi, CA MQTT, dan API key perangkat lama
+dipertahankan; sertifikat server MQTT diperbarui untuk hostname baru.
+`renew-tls.sh` memeriksa masa berlaku sekaligus kesesuaian hostname, sehingga
+sertifikat domain lama tidak dilewati hanya karena belum kedaluwarsa.
+
+Konfigurasi privat di `/home/sivia/ebii-config`; contoh variabel nonrahasia
+ada pada `deployment.env.example`. Jalankan Compose dengan
+`--env-file /home/sivia/ebii-config/project.env`, yang mempertahankan nama
+project/volume `ebii-green-system`. Install unit `ebii-cloudflared.service`
+untuk tunnel khusus EBII dan `ebii-mqtt-tls.service`/`.timer` untuk renewal.
+Kredensial tunnel tidak disimpan dalam source; frontend port 8094 hanya
+loopback, sedangkan HTTP Go dan WebSocket broker tetap Docker-internal.
+Backup dan verifikasi data wajib dilakukan sebelum cutover; riwayat di bawah
+mencatat deployment sebelumnya, bukan hasil verifikasi server baru.
+
+## Riwayat rilis · sensor dan energy meter · 10 Oktober 2026
 
 Kontrak telemetry diperluas dengan `do` (mg/L), `salinity` (ppt), dan pembacaan
 meter `voltage`, `current`, `power`, `energy`, `powerFactor`. DO dan meter sudah
@@ -64,14 +82,14 @@ Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 
 ## Service dan alamat
 
-- MQTT publik: `wss://ebii.sivia.id/mqtt`, port 443, path `/mqtt`, subprotocol
+- MQTT publik: `wss://ebii.sivia.web.id/mqtt`, port 443, path `/mqtt`, subprotocol
   `mqtt`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`. Client harus mendukung WSS.
   Logger tanpa WSS dapat memakai HTTPS. Seluruh alamat panduan memakai domain.
 - Listener WebSocket internal: `iot:8081`, diaktifkan oleh `EBII_MQTT_WS_ADDR`.
   Next.js me-rewrite `/mqtt` ke `EBII_MQTT_WS_URL` (default `http://iot:8081`).
   Port 8081 tidak dipublikasikan; TLS publik ditangani proxy web pada port 443.
   Listener MQTT TLS 8883 lama tetap tersedia untuk kompatibilitas instalasi lama.
-- HTTP perangkat: `POST https://ebii.sivia.id/api/iot/telemetry`.
+- HTTP perangkat: `POST https://ebii.sivia.web.id/api/iot/telemetry`.
 - API HTTP Go internal: `iot:8080/v1/telemetry`; tidak dibuka sebagai port publik.
 - Endpoint HTTPS lama `/api/telemetry` tetap didukung; memakai jalur tersebut
   tidak menerbitkan event Go, tetapi dashboard tetap melakukan polling 15 detik.
@@ -92,8 +110,8 @@ penonaktifan perangkat juga berlaku pada MQTT, termasuk koneksi yang sudah ada.
 Wildcard, topik milik perangkat lain, publish command, retained publish, dan
 Last Will ditolak. Maksimum payload 100 KB dan batch 100 pengukuran.
 
-WSS dan HTTPS memverifikasi domain `ebii.sivia.id` dengan CA publik HTTPS.
-Endpoint `https://ebii.sivia.id/api/iot/certificate` hanya menyediakan CA listener
+WSS dan HTTPS memverifikasi domain `ebii.sivia.web.id` dengan CA publik HTTPS.
+Endpoint `https://ebii.sivia.web.id/api/iot/certificate` hanya menyediakan CA listener
 TLS lama; bukan CA untuk WSS publik. Jangan memakai `InsecureSkipVerify`,
 MQTT plaintext, atau mengirim API key di URL. API key dan ACL sama pada kedua
 listener. Data, kredensial, dan volume SQLite lama tidak diganti.
@@ -192,7 +210,7 @@ go.dev dan diperiksa SHA-256. Dependency dikunci pada go.mod/go.sum; protokol
 MQTT memakai Mochi MQTT, bukan parser buatan. Binary produksi CGO_ENABLED=0.
 
 ```sh
-cd /home/ebii-green-system/backend
+cd /home/sivia/sivia-ebii/backend
 mkdir -p /home/ebii-tools/go-tmp
 export GOCACHE=/home/ebii-tools/go-cache GOMODCACHE=/home/ebii-tools/go-modules GOTMPDIR=/home/ebii-tools/go-tmp
 /home/ebii-tools/go1.27.1/go/bin/go test ./...
@@ -206,8 +224,8 @@ filesystem read-only, tanpa capability, dan HTTP tidak dipublikasikan ke host.
 Frontend dan Go membaca integration token privat dari Docker secret file.
 Token, CA private key, serta sertifikat server tidak dimasukkan ke Git.
 
-Konfigurasi privat: `/home/ebii-config/iot/token` (UID 1000, mode 0600) dan
-`/home/ebii-config/iot/tls`. CA key hanya pada host, tidak dipasang ke container.
+Konfigurasi privat: `/home/sivia/ebii-config/iot/token` (UID 1000, mode 0600) dan
+`/home/sivia/ebii-config/iot/tls`. CA key hanya pada host, tidak dipasang ke container.
 `renew-tls.sh` menerbitkan sertifikat server 90 hari dan memperbaruinya jika
 sisa masa berlaku kurang dari 30 hari. Timer `ebii-mqtt-tls.timer` memeriksa
 setiap hari; Go membaca sertifikat baru pada handshake tanpa restart.

@@ -112,10 +112,10 @@ for (const language of ["id", "en"]) {
     check(html.includes("ebii/v1/devices/device-example-123/" + path), "Guide topics use one consistent device identity: " + path);
   for (const key of ["signalDbm", "temperature", "ph", "ammonia", "nitrate", "nitrite", "do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
     check(html.includes(key), "Guide documents supported sensor: " + key);
-  check(html.includes("https://ebii.sivia.id/api/iot/telemetry"), "Guide uses realtime Go HTTP endpoint");
+  check(html.includes("https://ebii.sivia.web.id/api/iot/telemetry"), "Guide uses realtime Go HTTP endpoint");
   check(html.replace(/<[^>]*>/g, "").includes("acknowledgement&quot;: false") && html.replace(/<[^>]*>/g, "").includes("acknowledgement&quot;: true"), "HTTP brush examples explicitly distinguish state and command ACK");
   check(html.includes("API_KEY_PERANGKAT") && !html.includes("Admin123"), "Guide has placeholders, not account secrets");
-  check(html.includes("wss://ebii.sivia.id/mqtt") && html.includes("443 (WSS)"), "Guide uses domain-only secure MQTT WebSocket endpoint");
+  check(html.includes("wss://ebii.sivia.web.id/mqtt") && html.includes("443 (WSS)"), "Guide uses domain-only secure MQTT WebSocket endpoint");
   check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(html), "Guide never exposes a numeric IP");
   check(html.includes("Times New Roman") && html.includes("font-[inherit]"), "Guide and code examples use the requested document font");
   check(html.includes("&quot;deviceId&quot;:") && html.includes("device-example-123"), "Sensor payload keeps explicit deviceId");

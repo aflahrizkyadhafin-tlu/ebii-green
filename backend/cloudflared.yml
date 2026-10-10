@@ -1,0 +1,11 @@
+tunnel: fdfcec9a-6065-478a-97fc-4476ab754269
+credentials-file: /home/sivia/ebii-config/cloudflared/credentials.json
+metrics: 127.0.0.1:20244
+
+ingress:
+  - hostname: ebii.sivia.web.id
+    service: http://127.0.0.1:8094
+    originRequest:
+      httpHostHeader: ebii.sivia.web.id
+      connectTimeout: 10s
+  - service: http_status:404

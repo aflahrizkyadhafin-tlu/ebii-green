@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises";
 const base = process.env.EBII_RELEASE_URL || "http://127.0.0.1:3110";
 const destination = new URL(base);
 assert(["localhost", "127.0.0.1", "[::1]"].includes(destination.hostname) ||
-  (destination.protocol === "https:" && destination.hostname === "ebii.sivia.id"),
+  (destination.protocol === "https:" && destination.hostname === "ebii.sivia.web.id"),
   "Release checks must target EBII or an isolated loopback instance.");
 const { chromium } = await import(process.env.EBII_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ channel: process.env.EBII_BROWSER_CHANNEL || "msedge", headless: true });
@@ -151,9 +151,9 @@ try {
     for (const key of ["do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
       check(typeof payload.values[key] === "number", "Guide documents numeric field: " + key);
     await guide.getByText("3. Koneksi HTTPS / HTTP", { exact: true }).click();
-    check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");
+    check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.web.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");
     await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
-    check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "Domain-only MQTT WSS guide is readable");
+    check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.web.id/mqtt" }).isVisible(), "Domain-only MQTT WSS guide is readable");
     check((await guide.evaluate((element) => getComputedStyle(element).fontFamily)).includes("Times New Roman"), "Technical guide uses Times New Roman");
     check((await guide.locator("pre").first().evaluate((element) => getComputedStyle(element).fontFamily)).includes("Times New Roman"), "Technical code blocks inherit Times New Roman");
     check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(await guide.innerText()), "Guide uses domains without exposing numeric IP addresses");
