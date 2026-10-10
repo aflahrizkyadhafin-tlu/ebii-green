@@ -173,7 +173,10 @@ try {
   check(fallbackGets === fallbackBefore + 1, "MQTT outage also uses the 30-second HTTPS fallback rather than freezing");
   await outage.close();
   await guide.screenshot({ path: output + "/connection-guide-json.png" });
-  check(await page.getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability");
+  await page.getByRole("button", { name: "Daftarkan perangkat", exact: true }).click();
+  check(await page.getByRole("dialog").getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability inside the device modal");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
   await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
   check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.web.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
   let startRequest, releaseRequest;

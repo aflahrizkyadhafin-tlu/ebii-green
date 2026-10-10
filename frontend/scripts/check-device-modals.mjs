@@ -39,7 +39,7 @@ try {
   check(!JSON.stringify(await snapshot()).includes("ModalLogger123!"), "Snapshot never leaks device passwords");
   await dialog.getByRole("button", { name: "Saya sudah menyimpan kredensial", exact: true }).click();
   await dialog.waitFor({ state: "detached" });
-  const row = page.getByRole("row").filter({ hasText: identity });
+  const row = page.getByRole("row").filter({ has: page.getByText("Device ID: " + identity, { exact: true }) });
   for (let attempt = 0; attempt < 50 && !(await row.count()); attempt++) {
     const next = page.getByRole("button", { name: "Halaman berikutnya", exact: true });
     assert(await next.isEnabled(), "New device must be present in the selected pond table");
@@ -121,6 +121,21 @@ try {
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
   }
+  const legacyId = identity + "-legacy";
+  check((await context.request.post(base + "/api/operations", { data: { action: "device.save", deviceId: legacyId,
+    name: "Legacy identity QA", pondId: device.pondId, kind: "water", mqttClientId: legacyId + "-client", mqttUsername: legacyId + "-user", password: "LegacyModal123!" } })).ok(), "Legacy API still permits distinct protocol identities");
+  await page.getByRole("button", { name: "Perbarui", exact: true }).click();
+  const legacyEdit = page.getByRole("row").filter({ hasText: legacyId }).getByRole("button", { name: "Edit", exact: true });
+  await legacyEdit.click();
+  check((await dialog.getByRole("status").innerText()).includes("Identitas lama berbeda"), "Legacy edit warns before unifying the stored identities");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  check((await snapshot()).devices.find((entry) => entry.id === legacyId).mqttUsername === legacyId + "-user", "Cancelling legacy edit preserves the original username");
+  await legacyEdit.click();
+  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+  await dialog.waitFor({ state: "detached" });
+  const unified = (await snapshot()).devices.find((entry) => entry.id === legacyId);
+  check(unified.mqttClientId === legacyId + "-client" && unified.mqttUsername === unified.mqttClientId, "Explicit legacy edit unifies identities as the warning describes");
   await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
   await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
   await row.getByRole("button", { name: "Change Password", exact: true }).click();

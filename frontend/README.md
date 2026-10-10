@@ -81,6 +81,35 @@ Firmware/logger harus diperbarui jika Admin sengaja mengubah identitas/password.
 QA tulis loopback: `scripts/check-device-modals.mjs`, suite API/MQTT dan browser
 IoT. `check-release.mjs` hanya membuka/menutup modal produksi tanpa submit.
 
+## Rilis aktif · ikon aksi dan modal perangkat · 10 Oktober 2026
+
+Frontend/Node API produksi `89240b6` sudah diterapkan di
+`https://ebii.sivia.web.id`; Go tetap `114e348` tanpa restart. Tidak ada perubahan
+dependensi, skema database, akun atau kredensial perangkat saat deploy.
+
+- Build Linux webpack/TypeScript dan lint lulus; 969 pemeriksaan komponen,
+  54 kalkulasi dan audit produksi nol kerentanan. Candidate tanpa volume/token
+  produksi lulus 120 API, 102 UI operasional (termasuk semua tombol aksi tabel),
+  43 modal/kredensial, 156 UI sensor, 91 MQTT/provisioning dan 45 UI IoT.
+- Uji modal mencakup penyatuan identitas, fallback kosong/spasi ke Device ID,
+  identitas legacy dan pembatalan, Device ID read-only, password lama tetap
+  valid saat edit kosong, password khusus/acak, pencabutan key, error validasi,
+  pending save, fokus/scroll, 320/390/768/1440, ID/EN dan light/dark.
+  Tampilan desktop/ponsel dan dark mode diperiksa secara visual.
+- Produksi lulus 299 pemeriksaan browser baca-saja Admin/Petambak. Modal
+  perangkat dibuka/ditutup tanpa submit; tidak ada reset password, telemetri
+  contoh, input manual uji atau perintah brush dikirim ke perangkat produksi.
+  Tidak ada runtime/console error. Screenshot modal produksi diperiksa visual.
+- Kedua layanan sehat, tunnel empat koneksi siap. Sidik state, akun/hash
+  password dan device key identik sebelum/sesudah switch dan setelah browser
+  publik. BUMDes Amanah, Kolam 1, lima akun dan satu perangkat tetap utuh.
+- Backup SQLite konsisten, source bundle, build log, fingerprint dan rollback:
+  `/home/sivia/ebii-releases/device-modals-20261010.coPOHr`.
+  Image rollback `ebii-green-system-frontend:before-device-modals-coPOHr`;
+  rollback mengganti image saja, tidak menimpa transaksi database terbaru.
+  Alat fisik tidak diuji; penggantian password nyata tetap memerlukan pembaruan
+  konfigurasi logger oleh teknisi berwenang.
+
 ## Riwayat rilis · grafik sensor dan modal manual · 10 Oktober 2026
 
 Frontend produksi `fad9b21` sudah diterapkan di `https://ebii.sivia.web.id`.
