@@ -836,11 +836,12 @@ export function execute(user: AppUser, payload: unknown) {
       }
       case "device.rotate": {
         admin(user);
+        const password = devicePassword(input);
         const device = deviceAccess(state, user, text(input, "deviceId")),
-          apiKey = randomBytes(32).toString("hex");
+          apiKey = password || randomBytes(32).toString("hex");
         db()
           .prepare("UPDATE device_keys SET hash=? WHERE device_id=?")
-          .run(digest(apiKey), device.id);
+          .run(password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey), device.id);
         return deviceCredentials(device, apiKey);
       }
       case "reading.manual": {

@@ -16,6 +16,10 @@ import {
   RefreshCw,
   Plus,
   X,
+  Pencil,
+  KeyRound,
+  Eye,
+  ClipboardPenLine,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
 import type { MeasuredChartType } from "./MeasuredTrend";
@@ -192,6 +196,42 @@ function Empty({ children }: { children: ReactNode }) {
     </div>
   );
 }
+function IconAction({ label, onClick, children, disabled = false, dialog = false }: {
+  label: string; onClick: () => void; children: ReactNode; disabled?: boolean; dialog?: boolean;
+}) {
+  const { t } = usePreferences();
+  return <button type="button" onClick={onClick} disabled={disabled} aria-label={t(label)} title={t(label)}
+    aria-haspopup={dialog ? "dialog" : undefined}
+    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-teal-700 transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-wait disabled:opacity-50">
+    {children}
+  </button>;
+}
+function WorkspaceModal({ title, description, pending = false, onClose, children }: {
+  title: string; description?: string; pending?: boolean; onClose: () => void; children: ReactNode;
+}) {
+  const { t } = usePreferences();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    const previousOverflow = document.body.style.overflow;
+    element.showModal();
+    document.body.style.overflow = "hidden";
+    return () => { element.close(); document.body.style.overflow = previousOverflow; };
+  }, []);
+  const close = () => { if (!pending) dialog.current?.close(); };
+  // Strict Mode can queue a cleanup close before reopening the same dialog.
+  return <dialog ref={dialog} onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
+    aria-labelledby="workspace-modal-title" aria-describedby={description ? "workspace-modal-description" : undefined}
+    className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60">
+    <div className="mb-4 flex items-start justify-between gap-4">
+      <h2 id="workspace-modal-title" className="text-lg font-bold"><Text>{title}</Text></h2>
+      <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" aria-hidden="true" /></button>
+    </div>
+    {description && <p id="workspace-modal-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>{description}</Text></p>}
+    {children}
+    <button type="button" onClick={close} disabled={pending} className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"><Text>Tutup</Text></button>
+  </dialog>;
+}
 function Badge({
   children,
   danger = false,
@@ -243,11 +283,13 @@ function Form({
   onSave,
   submit = "Simpan",
   reset = true,
+  onPendingChange,
 }: {
   fields: Field[];
   onSave: (values: Record<string, unknown>) => Promise<unknown>;
   submit?: string;
   reset?: boolean;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const { t } = usePreferences();
   const [pending, setPending] = useState(false),
@@ -255,6 +297,7 @@ function Form({
     [success, setSuccess] = useState("");
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     const form = event.currentTarget;
     const entries = new FormData(form);
     const values: Record<string, unknown> = {};
@@ -274,6 +317,7 @@ function Form({
               : String(raw ?? "");
     }
     setPending(true);
+    onPendingChange?.(true);
     setError("");
     setSuccess("");
     try {
@@ -286,6 +330,7 @@ function Form({
       );
     } finally {
       setPending(false);
+      onPendingChange?.(false);
     }
   }
   return (
@@ -750,19 +795,19 @@ function Devices({
   execute: Execute;
   pondId: string;
 }) {
-  const [editing, setEditing] = useState<Device | undefined>(),
+  const { t } = usePreferences();
+  const [modal, setModal] = useState<{ mode: "create" | "edit" | "password"; device?: Device } | null>(null),
     [secret, setSecret] = useState<{ id: string; key: string; clientId: string; username: string } | null>(null),
     [showPassword, setShowPassword] = useState(false),
-    [actionError, setActionError] = useState("");
+    [pending, setPending] = useState(false);
+  const editing = modal?.device;
   const admin = data.user.role === "admin";
   const fields: Field[] = [
     { name: "name", label: "Nama perangkat", value: editing?.name },
     { name: "deviceId", label: "Device ID", required: false, value: editing?.id, readOnly: !!editing,
       help: "Unik, huruf/angka/tanda hubung. Kosongkan untuk dibuat otomatis; tidak dapat diubah setelah registrasi." },
-    { name: "mqttClientId", label: "Client ID MQTT", required: false, value: editing?.mqttClientId ?? editing?.id,
-      help: "Unik untuk satu koneksi alat. Kosongkan untuk menggunakan Device ID." },
-    { name: "mqttUsername", label: "Username MQTT", required: false, value: editing?.mqttUsername ?? editing?.id,
-      help: "Identitas autentikasi alat; boleh berbeda dari Device ID dan Client ID." },
+    { name: "mqttClientId", label: "Client ID / Username MQTT", required: false, value: editing?.mqttClientId ?? editing?.id,
+      help: "Satu identitas digunakan sebagai Client ID dan username MQTT. Kosongkan untuk menggunakan Device ID." },
     { name: "password", label: "Password perangkat", type: "password", required: false,
       help: editing ? "Kosongkan untuk mempertahankan password. Isi 12–128 karakter untuk menggantinya; firmware harus diperbarui."
         : "Isi 12–128 karakter atau kosongkan untuk password acak. Password juga digunakan sebagai Bearer token HTTPS perangkat." },
@@ -848,26 +893,22 @@ function Devices({
       help: "Hanya aktifkan setelah firmware mendukung ACK, urutan perintah, kedaluwarsa, dan OFF otomatis maksimal 60 detik. Tidak menyalakan brush saat disimpan.",
     },
   ];
-  async function rotate(device: Device) {
-    setActionError("");
-    try {
-      const result = await execute({
-        action: "device.rotate",
-        deviceId: device.id,
-      });
-      setShowPassword(false);
-      setSecret({ id: device.id, key: String(result.apiKey), clientId: String(result.clientId), username: String(result.username) });
-    } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : "Gagal mengganti key.",
-      );
-    }
+  function open(mode: "create" | "edit" | "password", device?: Device) {
+    setSecret(null);
+    setShowPassword(false);
+    setModal({ mode, device });
+  }
+  function remember(result: Record<string, unknown>) {
+    setShowPassword(false);
+    if (result.apiKey) setSecret({ id: String(result.id), key: String(result.apiKey), clientId: String(result.clientId), username: String(result.username) });
   }
   const rows = data.devices
     .filter((d) => d.pondId === pondId)
     .map((d) => [
       d.name,
-      <div key={`identity-${d.id}`} className="space-y-1 break-all text-xs"><p>Device ID: {d.id}</p><p>Client ID: {d.mqttClientId ?? d.id}</p><p>Username: {d.mqttUsername ?? d.id}</p></div>,
+      <div key={`identity-${d.id}`} className="space-y-1 break-all text-xs"><p>Device ID: {d.id}</p>
+        <p>{t("Client ID / Username MQTT")}: {d.mqttClientId ?? d.id}</p>
+        {(d.mqttUsername ?? d.id) !== (d.mqttClientId ?? d.id) && <p>Username: {d.mqttUsername ?? d.id}</p>}</div>,
       d.kind === "aerator" ? "Aerator" : "Kualitas air",
       <Badge
         key={d.id}
@@ -879,32 +920,12 @@ function Devices({
       time(d.lastReceivedAt),
       time(d.lastMeasuredAt),
       admin ? (
-        <div key={d.id} className="flex gap-3">
-          <button
-            className="font-semibold text-teal-700"
-            onClick={() => {
-              setEditing(d);
-              setSecret(null);
-            }}
-          ><Text>
-            Edit
-          </Text></button>
-          <button
-            className="font-semibold text-amber-700"
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Ganti password perangkat? Password lama langsung tidak berlaku untuk MQTT dan HTTPS; firmware perlu diperbarui.",
-                )
-              )
-                void rotate(d);
-            }}
-          ><Text>
-            Ganti password
-          </Text></button>
+        <div key={d.id} className="flex gap-2">
+          <IconAction label="Edit" dialog onClick={() => open("edit", d)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>
+          <IconAction label="Ganti password" dialog onClick={() => open("password", d)}><KeyRound className="h-4 w-4" aria-hidden="true" /></IconAction>
         </div>
       ) : (
-        "Akses baca"
+        <span title={t("Akses baca")}>—</span>
       ),
     ]);
   return (
@@ -922,74 +943,64 @@ function Devices({
           ]}
           rows={rows}
         />
-        {actionError && (
-          <p role="alert" className="mt-2 text-red-700">
-            {actionError}
-          </p>
-        )}
+        {admin && data.ponds.length > 0 && <button type="button" className={`${buttonStyle} mt-4`} aria-haspopup="dialog" onClick={() => open("create")}><Plus className="h-4 w-4" aria-hidden="true" /><Text>Daftarkan perangkat</Text></button>}
       </Card>
-      {admin && data.ponds.length > 0 && (
-        <Card
-          title={editing ? `Edit ${editing.name}` : "Daftarkan perangkat"}
-          description="Sesuaikan rentang daya dan interval dengan spesifikasi serta hasil pengujian alat."
-        >
+      {admin && modal && <WorkspaceModal title={secret ? "Kredensial perangkat baru" : modal.mode === "password" ? "Ganti password perangkat" : modal.mode === "edit" ? "Edit perangkat" : "Daftarkan perangkat"}
+        description={secret ? "Simpan sekarang dan berikan hanya kepada teknisi berwenang. Password tidak ditampilkan lagi pada pembacaan dashboard; server hanya menyimpan hash."
+          : modal.mode === "password" ? "Password lama langsung tidak berlaku untuk MQTT dan HTTPS setelah disimpan; perbarui konfigurasi logger. Kosongkan password baru untuk membuat password acak."
+          : "Sesuaikan rentang daya dan interval dengan spesifikasi serta hasil pengujian alat."}
+        pending={pending} onClose={() => { setModal(null); setSecret(null); setShowPassword(false); }}>
+        {editing && <p className="mb-4 break-words text-sm font-semibold">{editing.name}</p>}
+        {!secret && modal.mode !== "password" && <>
+          {editing && (editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><Text>Identitas lama berbeda. Menyimpan formulir ini menyamakan username MQTT dengan Client ID; perbarui konfigurasi logger.</Text></p>}
           <Form
-            key={editing?.id ?? "new"}
+            key={modal.mode + (editing?.id ?? "new")}
             fields={fields}
-            reset={!editing}
+            reset={false}
+            onPendingChange={setPending}
             onSave={async (values) => {
               const result = await execute({
                 action: "device.save",
                 ...values,
+                mqttClientId: String(values.mqttClientId || values.deviceId || ""),
+                mqttUsername: String(values.mqttClientId || values.deviceId || ""),
                 id: editing?.id,
               });
-              if (editing) setEditing({ ...editing, mqttClientId: String(result.clientId), mqttUsername: String(result.username) });
-              setShowPassword(false);
-              if (result.apiKey)
-                setSecret({
-                  id: String(result.id),
-                  key: String(result.apiKey),
-                  clientId: String(result.clientId),
-                  username: String(result.username),
-                });
+              remember(result);
+              if (!result.apiKey) setModal(null);
             }}
           />
-          {editing && (
-            <button
-              onClick={() => setEditing(undefined)}
-              className="mt-3 text-sm font-semibold text-teal-700"
-            ><Text>
-              Tambah perangkat baru
-            </Text></button>
-          )}
-        </Card>
-      )}
-      {secret && (
-        <Card
-          title="Kredensial perangkat baru"
-          description="Simpan sekarang dan berikan hanya kepada teknisi berwenang. Password tidak ditampilkan lagi pada pembacaan dashboard; server hanya menyimpan hash."
-        >
+        </>}
+        {!secret && modal.mode === "password" && editing && <>
+          <div className="mb-4 space-y-1 break-all text-xs text-slate-500"><p>Device ID: {editing.id}</p><p>{t("Client ID / Username MQTT")}: {editing.mqttClientId ?? editing.id}</p>
+            {(editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p>Username: {editing.mqttUsername ?? editing.id}</p>}</div>
+          <Form fields={[{ name: "password", label: "Password perangkat baru", type: "password", required: false,
+            help: "Isi 12–128 karakter atau kosongkan untuk password acak. Password juga digunakan sebagai Bearer token HTTPS perangkat." }]}
+            submit="Ganti password" onPendingChange={setPending} onSave={async (values) => {
+              remember(await execute({ action: "device.rotate", deviceId: editing.id, password: values.password }));
+            }} />
+        </>}
+        {secret &&
           <div className="space-y-3">
             <p className="break-all text-xs text-slate-500"><Text>
               Device ID: </Text>{secret.id}
             </p>
-            <p className="break-all text-xs text-slate-500">Client ID: {secret.clientId}</p>
-            <p className="break-all text-xs text-slate-500">Username: {secret.username}</p>
+            <p className="break-all text-xs text-slate-500">{t("Client ID / Username MQTT")}: {secret.clientId}</p>
+            {secret.clientId !== secret.username && <p className="break-all text-xs text-slate-500">Username: {secret.username}</p>}
             <input
-              aria-label="Password perangkat baru"
+              aria-label={t("Password perangkat baru")}
               type={showPassword ? "text" : "password"}
               className={inputStyle}
               readOnly
               value={secret.key}
             />
             <button type="button" className="text-sm font-semibold text-teal-700" onClick={() => setShowPassword(!showPassword)}><Text>{showPassword ? "Sembunyikan password" : "Tampilkan password"}</Text></button>
-            <button className={buttonStyle} onClick={() => setSecret(null)}><Text>
+            <button type="button" className={buttonStyle} onClick={() => { setSecret(null); setModal(null); setShowPassword(false); }}><Text>
               Saya sudah menyimpan kredensial
             </Text></button>
-          </div>
-        </Card>
-      )}
-      <DeviceConnectionGuide deviceId={secret?.id ?? editing?.id} clientId={secret?.clientId ?? editing?.mqttClientId ?? editing?.id} username={secret?.username ?? editing?.mqttUsername ?? editing?.id} />
+          </div>}
+      </WorkspaceModal>}
+      <DeviceConnectionGuide />
       <Card title="Kanal notifikasi">
         <div className="mt-3 flex gap-2">
           <Badge good={data.channels.telegram}><Text>
@@ -1085,13 +1096,7 @@ function Alerts({
               a.acknowledgedBy ??
               "Belum ditugaskan",
             time(a.createdAt),
-            <button
-              key={a.id}
-              className="font-semibold text-teal-700"
-              onClick={() => setSelected(a.id)}
-            ><Text>
-              Buka
-            </Text></button>,
+            <IconAction key={a.id} label="Buka" onClick={() => setSelected(a.id)}><Eye className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
       </Card>
@@ -1200,8 +1205,8 @@ function Retry({ onClick }: { onClick: () => Promise<unknown> }) {
     [error, setError] = useState("");
   return (
     <div>
-      <button
-        className="text-xs font-semibold text-teal-700 disabled:opacity-40"
+      <IconAction
+        label={pending ? "Memproses…" : "Coba ulang"}
         disabled={pending}
         onClick={async () => {
           setPending(true);
@@ -1214,9 +1219,7 @@ function Retry({ onClick }: { onClick: () => Promise<unknown> }) {
             setPending(false);
           }
         }}
-      >
-        <Text>{pending ? "Memproses…" : "Coba ulang"}</Text>
-      </button>
+      ><RefreshCw className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" /></IconAction>
       {error && (
         <p role="alert" className="text-xs text-red-600">
           <Text>{error}</Text>
@@ -1407,26 +1410,9 @@ function Sensors({
 }
 function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"][number]; execute: Execute; onClose: () => void }) {
   const { t } = usePreferences();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState(false);
-  useEffect(() => {
-    const element = dialog.current!;
-    const previousOverflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = "hidden";
-    return () => { element.close(); document.body.style.overflow = previousOverflow; };
-  }, []);
-  const close = () => { if (!pending) dialog.current?.close(); };
-  // Strict Mode can queue a cleanup close before reopening the same dialog.
-  return <dialog ref={dialog} onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
-    aria-labelledby="manual-reading-title" aria-describedby="manual-reading-description"
-    className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60">
-    <div className="mb-4 flex items-start justify-between gap-4">
-      <div><h2 id="manual-reading-title" className="text-lg font-bold"><Text>Catat hasil ukur manual</Text></h2>
-        <p className="mt-1 text-sm text-slate-500">{pond.name}</p></div>
-      <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" /></button>
-    </div>
-    <p id="manual-reading-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat.</Text></p>
+  return <WorkspaceModal title="Catat hasil ukur manual" description="Isi parameter yang benar-benar diukur. Pengukuran manual ditandai dan tidak dianggap sebagai telemetri perangkat." pending={pending} onClose={onClose}>
+    <p className="mb-4 text-sm text-slate-500">{pond.name}</p>
     <Form fields={[
       { name: "timestamp", label: "Waktu pengukuran (zona perangkat)", type: "datetime-local", value: localNow() },
       ...TELEMETRY_METRICS.map((key) => ({ name: key, label: `${t(METRICS[key].label)} (${METRICS[key].unit || t("tanpa satuan")})`, type: "number" as const, min: METRICS[key].min, max: METRICS[key].max, required: false })),
@@ -1439,8 +1425,7 @@ function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"
         return await execute({ action: "reading.manual", pondId: pond.id, timestamp: values.timestamp, note: values.note, values: metrics });
       } finally { setPending(false); }
     }} />
-    <button type="button" onClick={close} disabled={pending} className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"><Text>Tutup</Text></button>
-  </dialog>;
+  </WorkspaceModal>;
 }
 function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
   const devices = data.devices.filter(
@@ -2165,20 +2150,15 @@ function MaintenanceView({
             money(m.cost),
             <span key={m.id} className="whitespace-pre-wrap">
               {m.note}
+              {m.status === "done" && m.by && <span className="mt-1 block text-xs text-slate-500">{m.by}</span>}
               <Text>{m.metric && DASHBOARD_SENSOR_METRICS.some((metric) => metric === m.metric)
                 ? `\n${METRICS[m.metric].label}: raw × ${m.scale} + ${m.offset}`
                 : ""}</Text>
             </span>,
             m.status === "planned" ? (
-              <button
-                key={m.id}
-                onClick={() => setSelected(m.id)}
-                className="font-semibold text-teal-700"
-              ><Text>
-                Catat hasil
-              </Text></button>
+              <IconAction key={m.id} label="Catat hasil" onClick={() => setSelected(m.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>
             ) : (
-              m.by
+              "—"
             ),
           ])}
         />
@@ -2442,13 +2422,7 @@ function AIView({
               ? "Menunggu pengukuran target"
               : `${fmt(r.actual, 3)} / ${fmt(r.error, 3)}`,
             `${r.count} observasi`,
-            <button
-              key={r.id}
-              className="font-semibold text-teal-700"
-              onClick={() => setSelected(r.id)}
-            ><Text>
-              Evaluasi
-            </Text></button>,
+            <IconAction key={r.id} label="Evaluasi" onClick={() => setSelected(r.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
         {mae !== null && (
@@ -2532,7 +2506,7 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
         <Table head={["Mitra", "Jenis mitra", "Alamat mitra", "Kolam/Tambak", "Aksi"]}
           rows={partners.map((entry) => [entry.name, partnerKinds.find((kind) => kind.value === entry.kind)?.label ?? entry.kind,
             entry.address || "Belum diisi", data.ponds.filter((p) => p.partnerId === entry.id).length,
-            <button key={entry.id} className="font-semibold text-teal-700" onClick={() => setSelectedPartner(entry.id)}><Text>Edit mitra</Text></button>])} />
+            <IconAction key={entry.id} label="Edit mitra" onClick={() => setSelectedPartner(entry.id)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>])} />
       </Card>
       {data.user.role === "admin" && <Card title={partner ? `Edit ${partner.name}` : "Tambah mitra"}>
         <Form key={partner?.id ?? "new-partner"} reset={!partner}
@@ -2553,13 +2527,7 @@ function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
             p.area || "Belum diisi",
             p.owner,
             p.monitoringEnabled ? "Aktif" : "Nonaktif",
-            <button
-              key={p.id}
-              className="font-semibold text-teal-700"
-              onClick={() => setSelected(p.id)}
-            ><Text>
-              Edit
-            </Text></button>,
+            <IconAction key={p.id} label="Edit" onClick={() => setSelected(p.id)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>,
           ])}
         />
       </Card>

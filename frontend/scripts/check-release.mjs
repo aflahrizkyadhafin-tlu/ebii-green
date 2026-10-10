@@ -195,6 +195,29 @@ try {
     }
     const guide = page.getByTestId("device-connection-guide");
     await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
+    check(await page.locator("main form, main dialog").count() === 0, role + " device forms are not separate page sections");
+    if (role === "admin") {
+      const edit = page.locator("main tbody").getByRole("button", { name: "Edit", exact: true }).first();
+      for (const action of await page.locator("main tbody button").all())
+        check((await action.innerText()).trim() === "" && await action.locator("svg").count() === 1 && !!(await action.getAttribute("title")), "Production device table uses icon-only actions with tooltips");
+      if (await edit.count()) {
+        await edit.click();
+        let modal = page.getByRole("dialog", { name: "Edit perangkat", exact: true });
+        await modal.waitFor();
+        check(await modal.locator('[name="deviceId"]').getAttribute("readonly") !== null, "Production edit keeps Device ID read-only");
+        check(await modal.locator('[name="mqttClientId"]').count() === 1 && await modal.locator('[name="mqttUsername"]').count() === 0 && await modal.locator('[name="password"]').inputValue() === "", "Production edit has one MQTT identity and never reveals the stored password");
+        await page.screenshot({ path: output + "/admin-edit-device-modal.png", animations: "disabled" });
+        await page.keyboard.press("Escape");
+        await modal.waitFor({ state: "detached" });
+        await page.locator("main tbody").getByRole("button", { name: "Ganti password", exact: true }).first().click();
+        modal = page.getByRole("dialog", { name: "Ganti password perangkat", exact: true });
+        await modal.waitFor();
+        check(await modal.locator('[name="password"]').inputValue() === "", "Production password modal opens blank without rotating credentials");
+        await page.screenshot({ path: output + "/admin-password-device-modal.png", animations: "disabled" });
+        await page.keyboard.press("Escape");
+        await modal.waitFor({ state: "detached" });
+      }
+    } else check(await page.locator("main tbody button").count() === 0, "Production Farmer cannot edit or reset device credentials");
     check(await guide.locator("details").count() === 6, role + " has all six connection guide steps");
     await guide.getByText("2. Parameter dan contoh payload", { exact: true }).click();
     const payload = JSON.parse(await guide.getByTestId("json-example").first().innerText());

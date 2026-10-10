@@ -121,10 +121,11 @@ try {
   await controls.scrollIntoViewIfNeeded();
   await page.screenshot({ path: output + "/brush-mobile.png", fullPage: false });
   await page.goto(base + "/dashboard/devices");
+  await page.getByRole("button", { name: "Daftarkan perangkat", exact: true }).click();
   const registration = page.locator("form").filter({ has: page.locator('input[name="deviceId"]') });
   const identity = "ui-logger-" + Date.now();
   for (const [name, value] of Object.entries({ name: "Virtual UI credential logger", deviceId: identity,
-    mqttClientId: identity + "_client", mqttUsername: identity + ".user", password: "UILoggerSecret123!" }))
+    mqttClientId: identity + "_client", password: "UILoggerSecret123!" }))
     await registration.locator(`input[name="${name}"]`).fill(value);
   await registration.getByRole("button", { name: "Simpan", exact: true }).click();
   const secret = page.getByLabel("Password perangkat baru", { exact: true });
@@ -144,7 +145,7 @@ try {
   check(await registration.locator('input[name="password"]').inputValue() === "", "Editing never reloads the stored password");
   await registration.locator('input[name="mqttClientId"]').fill(identity + "_replacement");
   await registration.getByRole("button", { name: "Simpan", exact: true }).click();
-  await page.getByRole("row").filter({ hasText: identity }).getByText("Client ID: " + identity + "_replacement", { exact: true }).waitFor();
+  await page.getByRole("row").filter({ hasText: identity }).getByText("Client ID / Username MQTT: " + identity + "_replacement", { exact: true }).waitFor();
   check((await page.request.post(base + "/api/iot/telemetry", { headers: { authorization: "Bearer UILoggerSecret123!" },
     data: { deviceId: identity, timestamp: new Date().toISOString(), values: { temperature: 28.3 } } })).ok(), "Changing Client ID with a blank password preserves the registered device secret");
   const guide = page.getByTestId("device-connection-guide");

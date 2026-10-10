@@ -56,7 +56,32 @@ Pengujian tulis hanya QA loopback: `scripts/check-sensor-ui.mjs`. Suite memeriks
 validasi, penyimpanan, fokus keyboard, ponsel, serta ID/EN dan dark mode.
 `check-release.mjs` hanya membuka/menutup modal di produksi, tanpa submit.
 
-## Rilis aktif · grafik sensor dan modal manual · 10 Oktober 2026
+## Aksi tabel dan modal Perangkat & IoT
+
+Aksi di tabel memakai ikon berlabel aksesibilitas dan tooltip (edit, password,
+detail, hasil perawatan, evaluasi, dan ulang notifikasi). Registrasi, edit dan
+ganti password perangkat dibuka melalui modal, bukan formulir pada section lain.
+Modal menggunakan dialog native yang sama dengan input manual sensor: fokus
+terkunci, Escape/Tutup, scroll internal, dan penutupan ditahan saat menyimpan.
+
+Form perangkat memiliki **Device ID**, satu **Client ID / Username MQTT**, dan
+**Password perangkat**. Nilai input MQTT disimpan ke kedua identitas protokol;
+Device ID tidak dapat diubah setelah registrasi. API tetap mendukung identitas
+legacy yang berbeda; form menampilkan peringatan sebelum menyamakannya saat
+Admin menyimpan edit. Tidak ada migrasi otomatis identitas atau password.
+
+Edit dengan password kosong mempertahankan key lama. Modal ganti password
+memakai `device.rotate`: password 12–128 ASCII dapat diisi atau dikosongkan
+untuk menghasilkan key acak. Kredensial lama langsung dicabut setelah simpan.
+Password khusus memakai salted scrypt; key acak memakai hash seperti sebelumnya.
+Kredensial baru hanya muncul dalam modal, tersembunyi secara default, dan tidak
+ikut snapshot. Petambak tetap baca-saja. Menutup modal tidak mengubah perangkat.
+Firmware/logger harus diperbarui jika Admin sengaja mengubah identitas/password.
+
+QA tulis loopback: `scripts/check-device-modals.mjs`, suite API/MQTT dan browser
+IoT. `check-release.mjs` hanya membuka/menutup modal produksi tanpa submit.
+
+## Riwayat rilis · grafik sensor dan modal manual · 10 Oktober 2026
 
 Frontend produksi `fad9b21` sudah diterapkan di `https://ebii.sivia.web.id`.
 Go tetap `114e348` tanpa restart; tidak ada perubahan API, dependensi, migrasi

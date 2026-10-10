@@ -132,9 +132,16 @@ try {
   check(rotated.clientId === device.clientId && rotated.username === device.username && rotated.password === rotated.apiKey, "Rotation preserves identities and returns a new random secret once");
   await call("/api/iot/telemetry", { key: replacement.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values }, status: 401 });
   await mqtt({ clientId: rotated.clientId, username: rotated.username, password: rotated.password });
-  await act(admin, { ...originalDevice, action: "device.save", enabled: false });
-  await call("/api/iot/telemetry", { key: rotated.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values }, status: 409 });
+  const customRotation = (await act(admin, { action: "device.rotate", deviceId: device.id, password: "ModalReplacement123!" })).result;
+  check(customRotation.password === "ModalReplacement123!" && customRotation.clientId === rotated.clientId && customRotation.username === rotated.username, "Password modal rotation preserves MQTT identities");
+  await call("/api/iot/telemetry", { key: rotated.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values }, status: 401 });
   await mqtt({ clientId: rotated.clientId, username: rotated.username, password: rotated.password }, false);
+  const customField = await mqtt({ clientId: customRotation.clientId, username: customRotation.username, password: customRotation.password });
+  customField.end(true);
+  await call("/api/iot/telemetry", { key: customRotation.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values } });
+  await act(admin, { ...originalDevice, action: "device.save", enabled: false });
+  await call("/api/iot/telemetry", { key: customRotation.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values }, status: 409 });
+  await mqtt({ clientId: customRotation.clientId, username: customRotation.username, password: customRotation.password }, false);
   // A stale connection with an old Client ID must not block the newly registered logger.
   const brushInput = { ...input, deviceId: "brush-" + tag, mqttClientId: "brush-old-" + tag,
     mqttUsername: "brush-" + tag, brushEnabled: true };

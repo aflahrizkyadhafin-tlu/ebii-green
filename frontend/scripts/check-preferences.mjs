@@ -137,7 +137,11 @@ for (const role of ["admin", "petambak"]) {
         check(text(html).includes("28,4") && text(html).includes("-65"), "Real values and dBm are preserved");
       }
       if (mode === "settings") check(html.includes(language === "id" ? "Temp minimum (°C)" : "Minimum Temp (°C)"), "Threshold form labels follow language");
-      if (mode === "devices") check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
+      if (mode === "devices") {
+        check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
+        check(!html.includes("<form"), "Device forms stay hidden until a modal is opened");
+        if (role === "admin") check(html.includes('aria-label="Edit"') && html.includes('aria-haspopup="dialog"'), "Admin device icon opens a dialog");
+      }
       if (mode === "sensors") {
         check(html.includes(language === "id" ? "Jenis grafik" : "Chart type"), "Sensor chart type is localized");
         for (const type of ["line", "area", "bar"]) check(html.includes('value="' + type + '"'), "Measured sensor chart supports " + type);

@@ -148,6 +148,8 @@ try {
       !(await page.locator("main").getByRole("alert").count()),
       `${route} has no visible application error`,
     );
+    for (const action of await page.locator("main tbody button").all())
+      check((await action.innerText()).trim() === "" && await action.locator("svg").count() === 1 && !!(await action.getAttribute("aria-label")) && !!(await action.getAttribute("title")), `${route} table action is an accessible icon without visible text`);
     if (pages.findIndex((row) => row[0] === route) < 8)
       await page.screenshot({
         path: `${output}/${route}-desktop.png`,

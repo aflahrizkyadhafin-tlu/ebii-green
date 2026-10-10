@@ -502,9 +502,15 @@ await send(rotated, {
   values: { power: 22, energy: 1.03 },
   running: true,
 });
+await act({ action: "device.rotate", deviceId, password: "short" }, admin, 400);
+await act({ action: "device.rotate", deviceId, password: "Replacement123!" }, farmer, 403);
+const { result: replacement } = await act({ action: "device.rotate", deviceId, password: "Replacement123!" });
+check(replacement.apiKey === "Replacement123!" && replacement.password === replacement.apiKey, "Admin can set a custom device password during rotation");
+await send(rotated, { deviceId, timestamp: iso(0), values: { power: 22 } }, 401);
+await send(replacement.apiKey, { deviceId, timestamp: iso(0), values: { power: 22 } });
 await act({ ...deviceInput, id: deviceId, enabled: false });
 await send(
-  rotated,
+  replacement.apiKey,
   { deviceId, timestamp: iso(0), values: { power: 22 } },
   409,
 );

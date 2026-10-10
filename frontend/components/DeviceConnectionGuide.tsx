@@ -28,7 +28,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
-          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih kolam/tambak → daftarkan Device ID, Client ID MQTT, Username MQTT dan password perangkat. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
+          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih kolam/tambak → Daftarkan perangkat. Isi Device ID, satu field Client ID / Username MQTT, dan password perangkat pada modal. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
           <pre className={codeStyle}>{"Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: 120 / 600 detik (default)\nSatu koneksi MQTT per Device ID"}</pre>
         </details>
         <details className={sectionStyle}>
