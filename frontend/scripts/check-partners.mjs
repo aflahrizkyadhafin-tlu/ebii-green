@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { configureBumdes } from "./configure-bumdes.mjs";
 
@@ -37,7 +38,7 @@ const source = new DatabaseSync(path);
 source.exec("CREATE TABLE state(id INTEGER PRIMARY KEY,body TEXT);CREATE TABLE users(id TEXT,password TEXT);CREATE TABLE device_keys(device_id TEXT,hash TEXT);CREATE TABLE sessions(token TEXT);");
 source.prepare("INSERT INTO state VALUES(1,?)").run(JSON.stringify(legacy()));
 source.exec("INSERT INTO users VALUES('keep-account','keep-salted-hash');INSERT INTO sessions VALUES('keep-session')"); source.close();
-const script = new URL("./configure-bumdes.mjs", import.meta.url).pathname;
+const script = fileURLToPath(new URL("./configure-bumdes.mjs", import.meta.url));
 let run = spawnSync(process.execPath, [script, "--apply", "--backup", backup], { env: { ...process.env, EBII_DB_PATH: path }, encoding: "utf8" });
 check(run.status === 0, "Real SQLite bootstrap CLI succeeds: " + run.stderr);
 const after = new DatabaseSync(path), saved = new DatabaseSync(backup);

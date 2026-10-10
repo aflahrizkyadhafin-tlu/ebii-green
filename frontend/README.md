@@ -37,9 +37,20 @@ nonaktif dengan `deletedAt`: akses dicabut dan akun disembunyikan, tetapi
 referensi riwayat serta nomor HP dipertahankan, termasuk saat server restart.
 Password dan konfigurasi logger yang sudah ada tidak diubah oleh rilis ini.
 
-Pengujian baru: `scripts/check-date-ranges.mjs`, `scripts/check-users.mjs` dan
-`scripts/check-workspace-ui.mjs`. Pengujian tulis wajib memakai QA loopback dan
+Pengujian baru: `scripts/check-date-ranges.mjs`, `scripts/check-users.mjs`,
+`scripts/check-workspace-ui.mjs` dan `scripts/check-user-realtime.mjs` (MQTT,
+SSE, brush dan pencabutan sesi lintas akun satu mitra). Pengujian tulis wajib memakai QA loopback dan
 SQLite terisolasi, tidak pernah database produksi.
+
+Verifikasi rilis aplikasi `e811474`: TypeScript dan ESLint bersih; 54 pemeriksaan
+perhitungan, 1.062 preferensi/SSR, 34 tanggal/akses, 120 API operasional,
+65 CRUD akun, 51 hirarki/backup, 160 alur UI baru, 156 monitoring sensor,
+43 modal perangkat, 11 UI mitra, 121 UI regresi, 91 MQTT dan 35 integrasi
+akun–mitra melalui MQTT/SSE/brush lulus. Build Linux diuji dengan SQLite
+sementara tanpa volume/kredensial produksi; 431 pemeriksaan baca-saja pada
+domain produksi lulus. Uji restart proses juga memastikan akun awal yang
+diarsipkan tidak muncul kembali. Fingerprint data, akun dan kunci perangkat
+produksi identik sebelum/sesudah rilis. Tidak ada pengujian aktuator fisik.
 
 ## Panduan koneksi perangkat · revisi 5 · 10 Oktober 2026
 

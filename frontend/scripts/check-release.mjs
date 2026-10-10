@@ -157,7 +157,30 @@ try {
     check(await page.getByText("Signal (dBm)", { exact: true }).count() > 0, "History lists the required signal column");
     for (const route of [...routes, ...(role === "admin" ? ["ponds", "users"] : [])]) {
       check((await page.goto(base + "/dashboard/" + route)).status() === 200, role + " route is reachable: " + route);
+      await page.getByRole("heading", { level: 1 }).waitFor();
       check(await page.locator("main").getByRole("alert").count() === 0, "No application error on " + route);
+      check(await page.locator("main form").count() === 0, role + " has no inline write forms: " + route);
+      for (const table of await page.locator("main table").all())
+        check(await table.locator("tbody tr").count() <= 8, role + " table page stays within eight rows: " + route);
+      const period = page.getByRole("combobox", { name: /^(Periode|Periode laporan)$/ });
+      if (await period.count()) {
+        await period.selectOption("custom");
+        check(await page.getByLabel("Dari tanggal", { exact: true }).isVisible() && await page.getByLabel("Sampai tanggal", { exact: true }).isVisible(), role + " custom dates are available: " + route);
+        check(await page.locator("main").getByRole("alert").count() === 0, role + " custom dates work without writes: " + route);
+      }
+      if (route === "users") {
+        for (const action of ["Tambah pengguna", "Edit pengguna", "Hapus pengguna"]) {
+          const trigger = page.getByRole("button", { name: action, exact: true }).filter({ visible: true });
+          const enabled = [];
+          for (const entry of await trigger.all()) if (!(await entry.isDisabled())) enabled.push(entry);
+          if (enabled.length) {
+            await enabled[0].click();
+            const dialog = page.getByRole("dialog"); await dialog.waitFor();
+            check(await dialog.locator("form").count() === 1, "User management opens a modal without submitting: " + action);
+            await page.keyboard.press("Escape"); await dialog.waitFor({ state: "detached" });
+          }
+        }
+      }
       if (route === "sensors") {
         const trend = page.getByTestId("measured-trend");
         await page.getByLabel("Sensor", { exact: true }).waitFor();

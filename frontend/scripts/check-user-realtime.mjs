@@ -51,10 +51,10 @@ try {
   }
   const brushes = (await call("/api/brush", { cookie: cookieA })).body;
   check(brushes.devices.some((device) => device.id === ownDevice.id) && !brushes.devices.some((device) => device.id === foreignDevice.id), "Brush status shares the partner scope");
-  await call("/api/brush", { cookie: cookieA, data: { deviceId: ownDevice.id, desired: "OFF", durationSeconds: 0 } });
+  await call("/api/brush", { cookie: cookieA, data: { deviceId: ownDevice.id, desired: "OFF", durationSeconds: 0 }, status: 202 });
   await call("/api/brush", { cookie: cookieA, data: { deviceId: foreignDevice.id, desired: "OFF", durationSeconds: 0 }, status: 403 });
   const stream = await fetch(base + "/api/iot/events", { headers: { Cookie: cookieA }, signal: abort.signal });
-  check(stream.ok(), "Partner-scoped legacy SSE connects");
+  check(stream.ok, "Partner-scoped legacy SSE connects");
   const events = []; const reader = stream.body.getReader(), decoder = new TextDecoder();
   const reading = (async () => { let pending = ""; try { while (true) {
     const { done, value } = await reader.read(); if (done) break; pending += decoder.decode(value, { stream: true });
@@ -72,9 +72,10 @@ try {
   await until(() => received.every((snapshot) => snapshot.readings.some((row) => row.deviceId === ownDevice.id)), "Both MQTT accounts receive shared measurements");
   check(received.every((snapshot) => snapshot.readings.every((row) => row.deviceId !== foreignDevice.id)), "Foreign measurements never leak through MQTT");
   await act({ ...input, id: first.id, name: "Shared A", phoneNumber: phoneA, password: "Realtime-Replaced123!" });
-  await until(() => clients[0].disconnected, "Password change disconnects the authenticated MQTT session");
+  await telemetry(ownDevice);
+  await until(() => !clients[0].connected, "Password change disconnects the authenticated MQTT session");
   await call("/api/operations", { cookie: cookieA, status: 401 });
-  check(!clients[1].disconnected, "Other partner accounts retain their own sessions");
+  check(clients[1].connected, "Other partner accounts retain their own sessions");
   abort.abort(); await reading;
   console.log(`PASS ${checks} shared-partner MQTT, SSE, brush, cross-partner isolation and realtime session revocation checks.`);
 } finally { abort.abort(); for (const client of clients) client.end(true); }

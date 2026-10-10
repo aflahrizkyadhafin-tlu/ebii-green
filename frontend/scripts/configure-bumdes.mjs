@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { chmodSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Explicit, guarded data correction; application startup never deletes example ponds.
 export function configureBumdes(state) {
@@ -59,5 +60,5 @@ async function main() {
     console.log("APPLIED: BUMDes Amanah owns Kolam 1 (pond-001). Removed two empty example ponds; recoverable from " + backupPath + ". No accounts, device credentials, telemetry, or brush records were changed.");
   } finally { database.close(); }
 }
-if (process.argv[1] === "-" || (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)))
+if (process.argv[1] === "-" || (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)))
   await main();
