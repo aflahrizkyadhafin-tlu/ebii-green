@@ -71,7 +71,9 @@ func TestIntegration(t *testing.T) {
 		return client
 	}
 	admin, farmer := session("081234560001", "Admin123!"), session("081234560002", "Budi123!")
-	device := call(admin, "POST", "/api/operations", "", map[string]any{"action": "device.save", "pondId": "pond-001", "kind": "water", "name": "Virtual MQTT + HTTP + Brush QA", "enabled": true, "brushEnabled": true}, 200)["result"].(map[string]any)
+	tag := time.Now().Format("20060102150405.000000000")
+	device := call(admin, "POST", "/api/operations", "", map[string]any{"action": "device.save", "pondId": "pond-001", "kind": "water", "name": "Virtual MQTT + HTTP + Brush QA", "enabled": true, "brushEnabled": true,
+		"mqttClientId": "logger_" + tag, "mqttUsername": "field." + tag, "password": "FieldLogger123!"}, 200)["result"].(map[string]any)
 	id, key := device["id"].(string), device["apiKey"].(string)
 	ca := callCA(t, base)
 	roots := x509.NewCertPool()
@@ -79,7 +81,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatal("CA missing")
 	}
 	checks++
-	options := paho.NewClientOptions().AddBroker(brokerURL).SetClientID(id).SetUsername(id).SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(3 * time.Second)
+	options := paho.NewClientOptions().AddBroker(brokerURL).SetClientID(device["clientId"].(string)).SetUsername(device["username"].(string)).SetPassword(key).SetAutoReconnect(false).SetConnectTimeout(3 * time.Second)
 	options.SetTLSConfig(&tls.Config{RootCAs: roots, ServerName: "ebii.sivia.web.id", MinVersion: tls.VersionTLS12})
 	mqttClient := paho.NewClient(options)
 	token := mqttClient.Connect()

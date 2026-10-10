@@ -26,7 +26,7 @@ Username MQTT dan password perangkat → Simpan**. Identitas boleh berbeda.
 Device ID memakai huruf/angka/tanda hubung; Client ID/username juga boleh titik
 atau underscore. Ketiganya unik; satu Client ID untuk satu koneksi alat.
 Kosongkan untuk dibuat otomatis; Client ID/username default sama dengan Device ID.
-Password pilihan sendiri harus 12–128 karakter. Jika kosong saat pendaftaran,
+Password pilihan sendiri harus 12–128 karakter ASCII tanpa spasi di awal/akhir. Jika kosong saat pendaftaran,
 server membuat password acak. Simpan kredensial segera; password hanya diberikan
 saat dibuat/direset, bukan pada pembacaan dashboard. Password tersimpan sebagai
 hash. Saat mengedit, password kosong berarti tidak diganti.

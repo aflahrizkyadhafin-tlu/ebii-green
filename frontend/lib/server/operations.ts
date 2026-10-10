@@ -493,8 +493,8 @@ function mqttIdentity(value: string, field: string) {
 function devicePassword(input: Record<string, unknown>) {
   if (input.password === undefined || input.password === "") return "";
   if (typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128 ||
-      Buffer.byteLength(input.password) > 200 || input.password !== input.password.trim() || /[\x00-\x1f\x7f]/.test(input.password))
-    throw new InputError("Password perangkat harus 12–128 karakter tanpa spasi di awal/akhir atau karakter kontrol.");
+      input.password !== input.password.trim() || /[^\x20-\x7e]/.test(input.password))
+    throw new InputError("Password perangkat harus 12–128 karakter ASCII tanpa spasi di awal/akhir, agar valid sebagai Bearer token HTTPS.");
   return input.password;
 }
 function deviceCredentials(device: Device, password: string) {

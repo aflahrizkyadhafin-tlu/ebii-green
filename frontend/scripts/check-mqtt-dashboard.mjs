@@ -67,6 +67,7 @@ try {
   await act(admin, { ...input, deviceId: "invalid-" + tag, mqttClientId: "bad/identity" }, 400);
   await act(admin, { ...input, deviceId: "reserved-" + tag, mqttClientId: "dashboard-reserved" }, 400);
   await act(admin, { ...input, deviceId: "short-" + tag, mqttClientId: "short-" + tag, mqttUsername: "short-" + tag, password: "short" }, 400);
+  await act(admin, { ...input, deviceId: "unicode-" + tag, mqttClientId: "unicode-" + tag, mqttUsername: "unicode-" + tag, password: "Password日本語123!" }, 400);
   const snapshot = (await call("/api/operations", { cookie: admin })).result;
   check(!JSON.stringify(snapshot).includes(input.password) && !JSON.stringify(snapshot).includes("scrypt:"), "No password/hash appears in dashboard snapshots");
   const originalDevice = snapshot.devices.find((entry) => entry.id === device.id);
@@ -134,5 +135,23 @@ try {
   await act(admin, { ...originalDevice, action: "device.save", enabled: false });
   await call("/api/iot/telemetry", { key: rotated.password, data: { deviceId: device.id, timestamp: new Date().toISOString(), values }, status: 409 });
   await mqtt({ clientId: rotated.clientId, username: rotated.username, password: rotated.password }, false);
+  // A stale connection with an old Client ID must not block the newly registered logger.
+  const brushInput = { ...input, deviceId: "brush-" + tag, mqttClientId: "brush-old-" + tag,
+    mqttUsername: "brush-" + tag, brushEnabled: true };
+  const brushDevice = (await act(admin, brushInput)).result;
+  const staleLogger = await mqtt({ clientId: brushDevice.clientId, username: brushDevice.username, password: brushDevice.password });
+  await subscribe(staleLogger, `ebii/v1/devices/${brushDevice.id}/brush/command`);
+  await call("/api/iot/brush", { key: brushDevice.password, data: { deviceId: brushDevice.id, state: "OFF", timestamp: new Date().toISOString(), acknowledgement: false } });
+  const renamedId = "brush-new-" + tag;
+  await act(admin, { ...brushInput, id: brushDevice.id, mqttClientId: renamedId, password: "" });
+  const currentLogger = await mqtt({ clientId: renamedId, username: brushDevice.username, password: brushDevice.password });
+  let receivedCommand;
+  currentLogger.on("message", (_, payload) => { receivedCommand = JSON.parse(payload); });
+  await subscribe(currentLogger, `ebii/v1/devices/${brushDevice.id}/brush/command`);
+  const requested = (await call("/api/brush", { cookie: admin, status: 202, data: { deviceId: brushDevice.id, desired: "ON", durationSeconds: 5 } })).result.command;
+  await waitFor(() => receivedCommand?.id === requested.id, "Brush command reaches the renamed Client ID despite a stale old connection");
+  await call("/api/iot/brush", { key: brushDevice.password, data: { deviceId: brushDevice.id, commandId: requested.id, state: "ON", success: true, timestamp: new Date().toISOString(), acknowledgement: true } });
+  await call("/api/iot/brush", { key: brushDevice.password, data: { deviceId: brushDevice.id, state: "OFF", timestamp: new Date().toISOString(), acknowledgement: false } });
+  await act(admin, { ...brushInput, id: brushDevice.id, mqttClientId: renamedId, password: "", enabled: false });
   console.log(`PASS ${checks} MQTT dashboard/provisioning checks: real MQTT snapshots, role isolation, read-only tickets, revocation, custom credentials, large history and legacy compatibility.`);
 } finally { await Promise.all(clients.map((client) => new Promise((resolve) => client.end(true, {}, resolve)))); }

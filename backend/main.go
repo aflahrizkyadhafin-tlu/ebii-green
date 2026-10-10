@@ -554,18 +554,19 @@ func (a *application) worker(ctx context.Context) {
 				var client *mqtt.Client
 				a.keys.Range(func(entry, value any) bool {
 					credentials := value.(connectionCredentials)
-					if !credentials.dashboard && credentials.deviceID == item.DeviceID {
-						client = entry.(*mqtt.Client)
-						return false
+					candidate := entry.(*mqtt.Client)
+					if credentials.dashboard || credentials.deviceID != item.DeviceID || candidate.Closed() {
+						return true
 					}
-					return true
+					id, authorized := a.authenticateMQTT(ctx, candidate.ID, credentials.username, credentials.key)
+					if !authorized || id != item.DeviceID {
+						_ = a.broker.DisconnectClient(candidate, packets.ErrNotAuthorized)
+						return true
+					}
+					client = candidate
+					return false
 				})
 				if client == nil || client.Closed() {
-					continue
-				}
-				credentials := a.credentials(client)
-				id, authorized := a.authenticateMQTT(ctx, client.ID, credentials.username, credentials.key)
-				if !authorized || id != item.DeviceID {
 					continue
 				}
 				// Never retain actuator commands. Firmware checks sequence, command ID, expiry, and the ON lease.
