@@ -16,6 +16,42 @@ Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
 ## Migrasi server dan domain · 10 Oktober 2026
 
+### Realtime MQTT dan registrasi kredensial
+
+Tombol dashboard **Realtime MQTT** menerima snapshot SQLite yang sudah difilter
+berdasarkan sesi akun melalui MQTT WSS `/mqtt`, bukan SSE atau pemicu fetch HTTPS.
+Saat dimatikan, snapshot diambil lewat HTTPS `/api/operations` setiap 30 detik.
+MQTT putus/tidak mengirim snapshot selama 45 detik memakai polling cadangan,
+dengan reconnect dan token baru. Bootstrap serta tombol Perbarui tetap HTTPS.
+Go menggabungkan event 250 ms dan mengirim heartbeat snapshot 30 detik supaya
+kesegaran data dan alarm offline tetap diperiksa meski sensor berhenti mengirim.
+HTTP domain publik dialihkan 308 ke HTTPS agar dashboard memakai WSS/HTTPS,
+bukan WS/HTTP. Loopback QA dan jalur internal Docker tidak dialihkan.
+
+`POST /api/iot/mqtt` memerlukan cookie sesi dan pemeriksaan Origin. Tiket HMAC
+berlaku lima menit, terikat Client ID dashboard dan hash sesi, hanya bisa subscribe
+topik snapshot sendiri. Broker memeriksa sesi saat autentikasi, pengambilan
+snapshot, dan pengiriman. Logout, akun nonaktif, dan perubahan cakupan tetap
+diperiksa. Tidak ada password perangkat atau token internal di JavaScript/URL.
+Snapshot MQTT tidak retained dan QoS 0; data sumber sudah persisten di SQLite.
+SSE lama dipertahankan untuk kompatibilitas tetapi tidak dipakai dashboard.
+Snapshot penuh menjaga seluruh riwayat/grafik; batas respons internal 64 MiB,
+masukan telemetry tetap 100 KB. Batas memori Go 512 MiB; untuk armada/riwayat
+besar gunakan delta terindeks, bukan memperbesar batas tanpa pengukuran beban.
+
+Registrasi **Admin → Lanjutan → Perangkat & IoT** menerima Device ID, Client ID
+MQTT, username MQTT, dan password. Identitas unik; Device ID tidak dapat diubah
+setelah dibuat. Client ID/username default Device ID; password kosong pada
+registrasi dibuat acak, pada edit dipertahankan. Password khusus 12–128 karakter
+disimpan dengan salted scrypt; API key acak lama tetap valid tanpa rehash/reset.
+Password menjadi Bearer token HTTPS; hanya dikembalikan saat dibuat/direset,
+tidak dalam snapshot. Topik, payload, antrean brush dan riwayat tetap Device ID,
+meskipun identitas koneksi berbeda. Rotasi/nonaktif menolak koneksi lama juga.
+
+Uji tulis hanya pada database QA: `frontend/scripts/check-mqtt-dashboard.mjs`,
+`check-iot-ui.mjs`, `check-operations.mjs`, serta Go test/race/vet. Jangan
+menjalankan pengiriman data simulasi atau brush untuk memverifikasi produksi.
+
 Project baru: `/home/sivia/sivia-ebii`. Domain HTTPS/WSS:
 `ebii.sivia.web.id`. Token integrasi, CA MQTT, dan API key perangkat lama
 dipertahankan; sertifikat server MQTT diperbarui untuk hostname baru.
@@ -108,10 +144,12 @@ Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 - HTTP perangkat: `POST https://ebii.sivia.web.id/api/iot/telemetry`.
 - API HTTP Go internal: `iot:8080/v1/telemetry`; tidak dibuka sebagai port publik.
 - Endpoint HTTPS lama `/api/telemetry` tetap didukung; memakai jalur tersebut
-  tidak menerbitkan event Go, tetapi dashboard tetap melakukan polling 15 detik.
-- SSE web: `/api/iot/events`, memakai cookie akun, cakupan tambak dari server,
+  tidak menerbitkan event Go, tetapi heartbeat snapshot MQTT/polling HTTPS
+  30 detik tetap membaca penyimpanan yang sama. Gunakan `/api/iot/telemetry`
+  untuk event segera setelah data tersimpan.
+- SSE legacy: `/api/iot/events`, memakai cookie akun, cakupan tambak dari server,
   tanpa API key di browser. Koneksi diperbarui setiap 40 detik untuk autentikasi
-  ulang; polling menjadi cadangan ketika realtime terputus.
+  ulang; dashboard baru menggunakan MQTT WSS, bukan SSE ini.
 - Health: `/v1/health` internal; memeriksa ketersediaan penyimpanan aplikasi.
 - Worker brush: setiap dua detik, maksimal tiga percobaan dengan jeda delapan
   detik, tanpa antrean perintah MQTT retained. Riwayat perintah ada di SQLite.
@@ -119,8 +157,9 @@ Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 ## Identitas, keamanan, dan payload
 
 Daftarkan perangkat melalui **Perangkat & IoT**. Admin mendapat Device ID dan
-API key sekali. Gunakan Client ID = username = Device ID, password = API key
-untuk MQTT, atau `Authorization: Bearer API_KEY` untuk HTTP. Tidak memakai
+password sekali. Gunakan Client ID dan username hasil registrasi, password
+perangkat untuk MQTT, atau `Authorization: Bearer PASSWORD_PERANGKAT` untuk HTTP.
+Default/kompatibilitas: Client ID = username = Device ID. Tidak memakai
 password akun Admin/Petambak sebagai kredensial perangkat. Rotasi key dan
 penonaktifan perangkat juga berlaku pada MQTT, termasuk koneksi yang sudah ada.
 Wildcard, topik milik perangkat lain, publish command, retained publish, dan
@@ -174,7 +213,7 @@ untuk konsumsi; meter reset tidak dibuat sebagai konsumsi positif. Input manual
 tetap berlabel manual dan tidak dihitung sebagai meter IoT.
 
 Publish MQTT pada `ebii/v1/devices/DEVICE_ID/telemetry`; sertakan deviceId pada
-payload, sama dengan Client ID dan username. Backend masih menerima payload
+payload, sesuai Device ID registrasi (bukan Client ID atau username khusus). Backend masih menerima payload
 tanpa deviceId untuk kompatibilitas lama, tanpa membolehkan identitas berbeda.
 Subscribe `ebii/v1/devices/DEVICE_ID/telemetry/ack`. Respons memuat
 accepted, httpStatus, inserted, duplicates, dan timestamp bila tersedia.

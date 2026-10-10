@@ -25,6 +25,12 @@ import (
 )
 
 const maxBody = 100000
+const maxSnapshot = 64 * 1024 * 1024
+
+type connectionCredentials struct {
+	deviceID, username, key string
+	dashboard               bool
+}
 
 type command struct {
 	ID        string `json:"id"`
@@ -47,6 +53,7 @@ type application struct {
 	mu                       sync.Mutex
 	subscribers              map[chan update]map[string]bool
 	keys                     sync.Map // Connection-scoped credentials; discarded on disconnect and never logged.
+	dashboardUpdates         chan struct{}
 }
 
 func env(key, fallback string) string {
@@ -57,9 +64,12 @@ func env(key, fallback string) string {
 }
 func newApplication(frontend, secret string) *application {
 	return &application{frontend: strings.TrimRight(frontend, "/"), secret: secret,
-		client: &http.Client{Timeout: 15 * time.Second}, subscribers: make(map[chan update]map[string]bool)}
+		client: &http.Client{Timeout: 15 * time.Second}, subscribers: make(map[chan update]map[string]bool), dashboardUpdates: make(chan struct{}, 1)}
 }
 func (a *application) call(ctx context.Context, path, token string, data []byte) (int, []byte, error) {
+	return a.callLimit(ctx, path, token, data, maxBody)
+}
+func (a *application) callLimit(ctx context.Context, path, token string, data []byte, limit int64) (int, []byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, a.frontend+path, bytes.NewReader(data))
 	if err != nil {
 		return 0, nil, err
@@ -71,8 +81,8 @@ func (a *application) call(ctx context.Context, path, token string, data []byte)
 		return 0, nil, err
 	}
 	defer response.Body.Close()
-	payload, err := io.ReadAll(io.LimitReader(response.Body, maxBody+1))
-	if len(payload) > maxBody {
+	payload, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
+	if int64(len(payload)) > limit {
 		return 0, nil, errors.New("upstream response too large")
 	}
 	return response.StatusCode, payload, err
@@ -95,17 +105,93 @@ func (a *application) integration(ctx context.Context, data any, result any) err
 	return nil
 }
 func (a *application) authenticate(ctx context.Context, id, key string) bool {
-	if !validID(id) || len(key) < 32 || len(key) > 200 {
+	if !validID(id) || len(key) < 12 || len(key) > 200 {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	return a.integration(ctx, map[string]string{"action": "authenticate", "deviceId": id, "key": key}, nil) == nil
 }
-func (a *application) key(client *mqtt.Client) string {
-	key, _ := a.keys.Load(client)
-	value, _ := key.(string)
+func (a *application) authenticateMQTT(ctx context.Context, clientID, username, key string) (string, bool) {
+	if len(clientID) == 0 || len(clientID) > 100 || len(username) == 0 || len(username) > 100 || len(key) < 12 || len(key) > 200 {
+		return "", false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	var device struct {
+		DeviceID string `json:"deviceId"`
+	}
+	err := a.integration(ctx, map[string]string{"action": "mqtt.authenticate", "clientId": clientID, "username": username, "key": key}, &device)
+	return device.DeviceID, err == nil && validID(device.DeviceID)
+}
+func (a *application) credentials(client *mqtt.Client) connectionCredentials {
+	stored, _ := a.keys.Load(client)
+	value, _ := stored.(connectionCredentials)
 	return value
+}
+func (a *application) key(client *mqtt.Client) string {
+	return a.credentials(client).key
+}
+func dashboardTopic(id string) string { return "ebii/v1/dashboard/" + id + "/snapshot" }
+func (a *application) dashboardAuthorized(client *mqtt.Client) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return a.integration(ctx, map[string]string{"action": "dashboard.authenticate", "clientId": client.ID, "key": a.key(client)}, nil) == nil
+}
+func (a *application) requestDashboardUpdate() {
+	select {
+	case a.dashboardUpdates <- struct{}{}:
+	default:
+	}
+}
+func (a *application) broadcastDashboards(ctx context.Context) {
+	if a.broker == nil {
+		return
+	}
+	a.keys.Range(func(entry, value any) bool {
+		client, credentials := entry.(*mqtt.Client), value.(connectionCredentials)
+		if !credentials.dashboard || client.Closed() || client.State.Subscriptions.Len() == 0 {
+			return true
+		}
+		request, _ := json.Marshal(map[string]string{"action": "dashboard.snapshot", "clientId": client.ID, "key": credentials.key})
+		deadline, cancel := context.WithTimeout(ctx, 10*time.Second)
+		// shortcut: full scoped snapshots preserve existing charts/history; use indexed deltas for larger fleets.
+		status, payload, err := a.callLimit(deadline, "/api/integrations/iot", a.secret, request, maxSnapshot)
+		cancel()
+		if err != nil || status != 200 || !json.Valid(payload) {
+			_ = a.broker.DisconnectClient(client, packets.ErrNotAuthorized)
+			return true
+		}
+		// No retained history or QoS retry queue containing an old authorization scope.
+		_ = a.broker.Publish(dashboardTopic(client.ID), payload, false, 0)
+		return true
+	})
+}
+func (a *application) dashboardWorker(ctx context.Context) {
+	heartbeat := time.NewTicker(30 * time.Second)
+	defer heartbeat.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-heartbeat.C:
+			a.broadcastDashboards(ctx)
+		case <-a.dashboardUpdates:
+			delay := time.NewTimer(250 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				delay.Stop()
+				return
+			case <-delay.C:
+			}
+			// Coalesce concurrent sensor packets instead of sending one full snapshot for each.
+			select {
+			case <-a.dashboardUpdates:
+			default:
+			}
+			a.broadcastDashboards(ctx)
+		}
+	}
 }
 func validID(id string) bool {
 	if len(id) == 0 || len(id) > 100 {
@@ -152,6 +238,7 @@ func (a *application) notify(payload []byte, kind string) {
 	if json.Unmarshal(payload, &stored) != nil || stored.PondID == "" {
 		return
 	}
+	a.requestDashboardUpdate()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for channel, ponds := range a.subscribers {
@@ -191,32 +278,67 @@ type deviceHook struct {
 
 func (h *deviceHook) ID() string { return "ebii-device-auth-and-storage" }
 func (h *deviceHook) Provides(value byte) bool {
-	return value == mqtt.OnConnectAuthenticate || value == mqtt.OnACLCheck || value == mqtt.OnPublish || value == mqtt.OnDisconnect
+	return value == mqtt.OnConnectAuthenticate || value == mqtt.OnACLCheck || value == mqtt.OnPublish || value == mqtt.OnDisconnect || value == mqtt.OnSubscribed
 }
 func (h *deviceHook) OnConnectAuthenticate(client *mqtt.Client, packet packets.Packet) bool {
 	key := string(packet.Connect.Password)
-	if client.ID != string(client.Properties.Username) || packet.Connect.WillFlag || !h.app.authenticate(context.Background(), client.ID, key) {
+	username := string(client.Properties.Username)
+	if packet.Connect.WillFlag {
 		return false
 	}
-	h.app.keys.Store(client, key)
+	if username == "ebii-dashboard" {
+		if !strings.HasPrefix(client.ID, "dashboard-") || len(key) > 1000 {
+			return false
+		}
+		h.app.keys.Store(client, connectionCredentials{username: username, key: key, dashboard: true})
+		if !h.app.dashboardAuthorized(client) {
+			h.app.keys.Delete(client)
+			return false
+		}
+		return true
+	}
+	id, authorized := h.app.authenticateMQTT(context.Background(), client.ID, username, key)
+	if !authorized {
+		return false
+	}
+	h.app.keys.Store(client, connectionCredentials{deviceID: id, username: username, key: key})
 	return true
+}
+func (h *deviceHook) OnSubscribed(client *mqtt.Client, _ packets.Packet, codes []byte) {
+	if h.app.credentials(client).dashboard {
+		for _, code := range codes {
+			if code <= 1 {
+				h.app.requestDashboardUpdate()
+				break
+			}
+		}
+	}
 }
 func (h *deviceHook) OnDisconnect(client *mqtt.Client, _ error, _ bool) { h.app.keys.Delete(client) }
 func (h *deviceHook) OnACLCheck(client *mqtt.Client, name string, write bool) bool {
 	if client.Net.Inline {
 		return true
 	}
-	return allowedTopic(client.ID, name, write) && h.app.authenticate(context.Background(), client.ID, h.app.key(client))
+	credentials := h.app.credentials(client)
+	if credentials.dashboard {
+		return !write && name == dashboardTopic(client.ID) && h.app.dashboardAuthorized(client)
+	}
+	if !allowedTopic(credentials.deviceID, name, write) {
+		return false
+	}
+	id, authorized := h.app.authenticateMQTT(context.Background(), client.ID, credentials.username, credentials.key)
+	return authorized && id == credentials.deviceID
 }
 func (h *deviceHook) OnPublish(client *mqtt.Client, packet packets.Packet) (packets.Packet, error) {
 	if client.Net.Inline {
 		return packet, nil
 	}
-	if packet.FixedHeader.Retain || !allowedTopic(client.ID, packet.TopicName, true) {
+	id := h.app.credentials(client).deviceID
+	if packet.FixedHeader.Retain || !allowedTopic(id, packet.TopicName, true) {
 		return packet, packets.ErrNotAuthorized
 	}
-	kind := strings.TrimPrefix(packet.TopicName, topic(client.ID, ""))
-	status, response, err := h.app.submit(context.Background(), kind, client.ID, h.app.key(client), packet.Payload)
+	kind := strings.TrimPrefix(packet.TopicName, topic(id, ""))
+	status, response, err := h.app.submit(context.Background(), kind, id, h.app.key(client), packet.Payload)
 	if err != nil {
 		status = 503
 		response = []byte(`{"error":"Storage unavailable; retry with the same measurement timestamp"}`)
@@ -232,7 +354,7 @@ func (h *deviceHook) OnPublish(client *mqtt.Client, packet packets.Packet) (pack
 	}
 	result["httpStatus"] = status
 	result["accepted"] = status >= 200 && status < 300
-	if data, err := decode(packet.Payload, client.ID); err == nil {
+	if data, err := decode(packet.Payload, id); err == nil {
 		for _, key := range []string{"timestamp", "commandId"} {
 			if value, ok := data[key]; ok {
 				result[key] = value
@@ -240,8 +362,8 @@ func (h *deviceHook) OnPublish(client *mqtt.Client, packet packets.Packet) (pack
 		}
 	}
 	ack, _ := json.Marshal(result)
-	if err := h.app.broker.Publish(topic(client.ID, ackTopic), ack, false, 1); err != nil {
-		slog.Warn("application ack publish failed", "device", client.ID)
+	if err := h.app.broker.Publish(topic(id, ackTopic), ack, false, 1); err != nil {
+		slog.Warn("application ack publish failed", "device", id)
 	}
 	if status < 200 || status >= 300 {
 		return packet, packets.ErrImplementationSpecificError
@@ -276,7 +398,7 @@ func (a *application) dataHTTP(kind string) http.HandlerFunc {
 			return
 		}
 		key := bearer(request)
-		if len(key) < 32 || len(key) > 200 {
+		if len(key) < 12 || len(key) > 200 {
 			reply(writer, 401, []byte(`{"error":"Device API key required"}`))
 			return
 		}
@@ -429,8 +551,21 @@ func (a *application) worker(ctx context.Context) {
 				if err != nil || !time.Now().Before(expires) {
 					continue
 				}
-				client, exists := a.broker.Clients.Get(item.DeviceID)
-				if !exists || client.Closed() || !a.authenticate(ctx, item.DeviceID, a.key(client)) {
+				var client *mqtt.Client
+				a.keys.Range(func(entry, value any) bool {
+					credentials := value.(connectionCredentials)
+					if !credentials.dashboard && credentials.deviceID == item.DeviceID {
+						client = entry.(*mqtt.Client)
+						return false
+					}
+					return true
+				})
+				if client == nil || client.Closed() {
+					continue
+				}
+				credentials := a.credentials(client)
+				id, authorized := a.authenticateMQTT(ctx, client.ID, credentials.username, credentials.key)
+				if !authorized || id != item.DeviceID {
 					continue
 				}
 				// Never retain actuator commands. Firmware checks sequence, command ID, expiry, and the ON lease.
@@ -528,6 +663,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
 	go app.worker(ctx)
+	go app.dashboardWorker(ctx)
 	server := &http.Server{Addr: env("EBII_HTTP_ADDR", ":8080"), Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 50 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 * 1024}
 	go func() {
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

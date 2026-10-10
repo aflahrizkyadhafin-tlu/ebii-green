@@ -18,7 +18,7 @@ export function passwordHash(password: string) {
   const salt = randomBytes(16).toString("hex");
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
-function passwordMatches(password: string, stored: string) {
+export function passwordMatches(password: string, stored: string) {
   const [salt, hash] = stored.split(":");
   const actual = scryptSync(password, salt, 64);
   const expected = Buffer.from(hash, "hex");
@@ -163,11 +163,14 @@ export function createSession(user: AppUser) {
 }
 export function sessionUser(token?: string): AppUser | undefined {
   if (!token) return;
+  return sessionUserByHash(digest(token));
+}
+export function sessionUserByHash(tokenHash: string): AppUser | undefined {
   const row = db()
     .prepare(
       "SELECT users.body FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token=? AND sessions.expires>?",
     )
-    .get(digest(token), Date.now());
+    .get(tokenHash, Date.now());
   if (!row) return;
   const user = JSON.parse(row.body as string) as AppUser;
   return user.status === "Aktif" ? user : undefined;

@@ -66,6 +66,8 @@ export interface Pond {
 }
 export interface Device {
   id: string;
+  mqttClientId?: string;
+  mqttUsername?: string;
   pondId: string;
   name: string;
   kind: "water" | "aerator";

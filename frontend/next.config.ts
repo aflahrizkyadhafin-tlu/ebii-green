@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  async redirects() {
+    return [{ source: "/:path*", destination: "https://ebii.sivia.web.id/:path*", permanent: true,
+      has: [{ type: "host", value: "ebii\\.sivia\\.web\\.id" }, { type: "header", key: "x-forwarded-proto", value: "http" }] }];
+  },
   async rewrites() {
     // Also proxies WebSocket upgrades. The broker port remains Docker-internal.
     const broker = process.env.EBII_MQTT_WS_URL || "http://iot:8081";

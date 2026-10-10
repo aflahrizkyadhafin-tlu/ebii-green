@@ -3,6 +3,8 @@ import {
   digest,
   mutateState,
   newId,
+  passwordHash,
+  passwordMatches,
   publicUsers,
   readState,
 } from "./database";
@@ -468,11 +470,36 @@ export function authenticateDevice(id: string, key: string) {
   const stored = db()
       .prepare("SELECT hash FROM device_keys WHERE device_id=?")
       .get(id);
-  if (!stored || digest(key) !== stored.hash)
+  if (!stored || (String(stored.hash).startsWith("scrypt:")
+      ? !passwordMatches(key, String(stored.hash).slice(7)) : digest(key) !== stored.hash))
     throw new InputError("API key perangkat tidak valid.", 401);
   const device = readState().devices.find((device) => device.id === id);
   if (!device || !device.enabled) throw new InputError("Perangkat tidak tersedia atau nonaktif.", 409);
   return device;
+}
+export function authenticateMQTTDevice(clientId: string, username: string, key: string) {
+  if (!clientId || clientId.length > 100 || !username || username.length > 100)
+    throw new InputError("Kredensial MQTT perangkat tidak valid.", 401);
+  const device = readState().devices.find((device) =>
+    (device.mqttClientId ?? device.id) === clientId && (device.mqttUsername ?? device.id) === username);
+  if (!device) throw new InputError("Kredensial MQTT perangkat tidak valid.", 401);
+  return authenticateDevice(device.id, key);
+}
+function mqttIdentity(value: string, field: string) {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(value) || value.startsWith("dashboard-") || value === "ebii-dashboard")
+    throw new InputError(`${field}: gunakan 1–100 huruf, angka, titik, tanda hubung atau underscore; identitas dashboard dicadangkan.`);
+  return value;
+}
+function devicePassword(input: Record<string, unknown>) {
+  if (input.password === undefined || input.password === "") return "";
+  if (typeof input.password !== "string" || input.password.length < 12 || input.password.length > 128 ||
+      Buffer.byteLength(input.password) > 200 || input.password !== input.password.trim() || /[\x00-\x1f\x7f]/.test(input.password))
+    throw new InputError("Password perangkat harus 12–128 karakter tanpa spasi di awal/akhir atau karakter kontrol.");
+  return input.password;
+}
+function deviceCredentials(device: Device, password: string) {
+  return { id: device.id, clientId: device.mqttClientId ?? device.id, username: device.mqttUsername ?? device.id,
+    password, apiKey: password };
 }
 export function ingest(payload: unknown, key: string) {
   const input = object(payload), id = text(input, "deviceId");
@@ -716,13 +743,29 @@ export function execute(user: AppUser, payload: unknown) {
         pondAccess(state, user, pondId);
         const id = text(input, "id", false),
           existing = id ? deviceAccess(state, user, id) : undefined;
+        const requestedId = text(input, "deviceId", false, 100);
+        if (existing && requestedId && requestedId !== existing.id)
+          throw new InputError("Device ID tidak dapat diubah karena terhubung dengan riwayat perangkat.");
+        const deviceId = existing?.id ?? (requestedId || newId("device"));
+        if (!/^[a-zA-Z0-9-]{1,100}$/.test(deviceId) || deviceId.startsWith("dashboard-"))
+          throw new InputError("Device ID harus 1–100 huruf, angka atau tanda hubung.");
+        if (!existing && state.devices.some((device) => device.id === deviceId))
+          throw new InputError("Device ID sudah terdaftar.", 409);
+        const clientId = mqttIdentity(text(input, "mqttClientId", false, 100) || existing?.mqttClientId || deviceId, "Client ID");
+        const username = mqttIdentity(text(input, "mqttUsername", false, 100) || existing?.mqttUsername || deviceId, "Username MQTT");
+        if (state.devices.some((device) => device.id !== deviceId &&
+            ((device.mqttClientId ?? device.id) === clientId || (device.mqttUsername ?? device.id) === username)))
+          throw new InputError("Client ID atau username MQTT sudah digunakan perangkat lain.", 409);
+        const password = devicePassword(input);
         if (existing && existing.pondId !== pondId)
           throw new InputError(
             "Perangkat dengan riwayat tidak dapat dipindah tambak. Daftarkan perangkat baru.",
           );
         const device: Device = {
           ...existing,
-          id: existing?.id ?? newId("device"),
+          id: deviceId,
+          mqttClientId: clientId,
+          mqttUsername: username,
           pondId,
           name: text(input, "name", true, 100),
           kind: choice(input, "kind", ["water", "aerator"]),
@@ -754,14 +797,18 @@ export function execute(user: AppUser, payload: unknown) {
           );
         if (existing) {
           Object.assign(existing, device);
-          return { id: device.id };
+          if (password) {
+            db().prepare("UPDATE device_keys SET hash=? WHERE device_id=?").run(`scrypt:${passwordHash(password)}`, device.id);
+            return deviceCredentials(device, password);
+          }
+          return { id: device.id, clientId: device.mqttClientId, username: device.mqttUsername };
         }
         state.devices.push(device);
-        const apiKey = randomBytes(32).toString("hex");
+        const apiKey = password || randomBytes(32).toString("hex");
         db()
           .prepare("INSERT INTO device_keys VALUES(?,?)")
-          .run(device.id, digest(apiKey));
-        return { id: device.id, apiKey };
+          .run(device.id, password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey));
+        return deviceCredentials(device, apiKey);
       }
       case "device.rotate": {
         admin(user);
@@ -770,7 +817,7 @@ export function execute(user: AppUser, payload: unknown) {
         db()
           .prepare("UPDATE device_keys SET hash=? WHERE device_id=?")
           .run(digest(apiKey), device.id);
-        return { id: device.id, apiKey };
+        return deviceCredentials(device, apiKey);
       }
       case "reading.manual": {
         addReading(state, input, undefined, user);

@@ -9,7 +9,7 @@ type Report = { devices: { id: string; state: string; measuredAt?: string }[]; c
 const labels: Record<string, string> = { queued: "Dalam antrean", published: "Menunggu konfirmasi perangkat", confirmed: "Dikonfirmasi perangkat", failed: "Gagal di perangkat", expired: "Kedaluwarsa tanpa konfirmasi", superseded: "Digantikan perintah OFF" };
 export default function BrushControls({ pondId }: { pondId: string }) {
   const { t } = usePreferences();
-  const { data, updatesActive } = useOperations();
+  const { data, updatesActive, realtime, realtimeEnabled } = useOperations();
   const devices = data?.devices.filter((device) => device.pondId === pondId && device.brushEnabled) ?? [];
   const signature = devices.map((device) => device.id).join(",");
   const [selected, setSelected] = useState(""), [report, setReport] = useState<Report | null>(null),
@@ -27,11 +27,11 @@ export default function BrushControls({ pondId }: { pondId: string }) {
       } catch (error) { if (!abort.signal.aborted) setError(error instanceof Error ? error.message : "Koneksi brush gagal."); }
     }
     void update();
-    const timer = setInterval(() => void update(), 5000);
+    const timer = realtimeEnabled && realtime ? undefined : setInterval(() => void update(), 30000);
     const listener = () => void update();
     window.addEventListener("ebii-brush-update", listener);
     return () => { abort.abort(); clearInterval(timer); window.removeEventListener("ebii-brush-update", listener); };
-  }, [signature, updatesActive]);
+  }, [signature, updatesActive, realtime, realtimeEnabled]);
   const status = error ? "UNKNOWN" : report?.devices.find((entry) => entry.id === device?.id)?.state ?? "UNKNOWN";
   const latest = report?.commands.find((entry) => entry.deviceId === device?.id);
   const pending = latest && ["queued", "published"].includes(latest.status);

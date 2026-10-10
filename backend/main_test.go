@@ -13,6 +13,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,6 +24,81 @@ import (
 
 const testKey = "0123456789012345678901234567890123456789012345678901234567890123"
 const testSecret = "integration-test-private-token-01234567890123456789"
+
+func TestDashboardDeliveryAndRevocation(t *testing.T) {
+	var revoked atomic.Bool
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var input map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&input)
+		if bearer(r) != testSecret || revoked.Load() || input["key"] != "unit-dashboard-ticket" {
+			reply(w, 401, []byte(`{}`))
+			return
+		}
+		if input["action"] == "dashboard.snapshot" {
+			payload, _ := json.Marshal(map[string]any{"user": map[string]string{"id": "admin"}, "readings": []any{}, "largeHistory": strings.Repeat("x", maxBody+1000)})
+			reply(w, 200, payload)
+			return
+		}
+		reply(w, 200, []byte(`{"authorized":true}`))
+	}))
+	defer storage.Close()
+	app := newApplication(storage.URL, testSecret)
+	app.broker = mqtt.New(&mqtt.Options{InlineClient: true})
+	if err := app.broker.AddHook(&deviceHook{app: app}, nil); err != nil {
+		t.Fatal(err)
+	}
+	listener := listeners.NewTCP(listeners.Config{ID: "dashboard-test", Address: "127.0.0.1:0"})
+	if err := app.broker.AddListener(listener); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.broker.Serve(); err != nil {
+		t.Fatal(err)
+	}
+	defer app.broker.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go app.dashboardWorker(ctx)
+	client := paho.NewClient(paho.NewClientOptions().AddBroker("tcp://" + listener.Address()).SetClientID("dashboard-unit").SetUsername("ebii-dashboard").SetPassword("unit-dashboard-ticket").SetAutoReconnect(false))
+	token := client.Connect()
+	if !token.WaitTimeout(3*time.Second) || token.Error() != nil {
+		t.Fatal("dashboard connect", token.Error())
+	}
+	defer client.Disconnect(0)
+	received := make(chan []byte, 4)
+	token = client.Subscribe(dashboardTopic("dashboard-unit"), 0, func(_ paho.Client, message paho.Message) { received <- append([]byte(nil), message.Payload()...) })
+	if !token.WaitTimeout(3*time.Second) || token.Error() != nil {
+		t.Fatal("dashboard subscribe", token.Error())
+	}
+	select {
+	case payload := <-received:
+		if len(payload) <= maxBody || !json.Valid(payload) {
+			t.Fatal("large snapshot truncated")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("initial MQTT snapshot missing")
+	}
+	token = client.Subscribe("ebii/v1/dashboard/#", 0, nil)
+	if !token.WaitTimeout(3 * time.Second) {
+		t.Fatal("wildcard timeout")
+	}
+	if code := token.(*paho.SubscribeToken).Result()["ebii/v1/dashboard/#"]; code != 128 {
+		t.Fatal("wildcard allowed")
+	}
+	revoked.Store(true)
+	app.requestDashboardUpdate()
+	deadline := time.Now().Add(3 * time.Second)
+	for client.IsConnected() && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if client.IsConnected() {
+		t.Fatal("revoked dashboard not disconnected")
+	}
+	select {
+	case <-received:
+		t.Fatal("data leaked after revocation")
+	default:
+	}
+}
 
 func fakeStorage(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -42,7 +118,11 @@ func fakeStorage(t *testing.T) *httptest.Server {
 				reply(w, 401, []byte(`{}`))
 				return
 			}
-			reply(w, 200, []byte(`{"pondId":"pond-a","commands":[]}`))
+			if input["action"] == "mqtt.authenticate" && (input["clientId"] != "device-a" || input["username"] != "device-a" || input["key"] != testKey) {
+				reply(w, 401, []byte(`{}`))
+				return
+			}
+			reply(w, 200, []byte(`{"deviceId":"device-a","pondId":"pond-a","commands":[]}`))
 			return
 		}
 		if bearer(r) != testKey {

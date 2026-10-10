@@ -156,6 +156,7 @@ type Field = {
   max?: number;
   step?: number;
   help?: string;
+  readOnly?: boolean;
 };
 type Execute = (
   input: Record<string, unknown>,
@@ -342,6 +343,7 @@ function Form({
                   typeof field.value === "boolean" ? undefined : field.value
                 }
                 required={field.required !== false}
+                readOnly={field.readOnly}
                 min={field.min}
                 max={field.max}
                 step={
@@ -733,11 +735,21 @@ function Devices({
   pondId: string;
 }) {
   const [editing, setEditing] = useState<Device | undefined>(),
-    [secret, setSecret] = useState<{ id: string; key: string } | null>(null),
+    [secret, setSecret] = useState<{ id: string; key: string; clientId: string; username: string } | null>(null),
+    [showPassword, setShowPassword] = useState(false),
     [actionError, setActionError] = useState("");
   const admin = data.user.role === "admin";
   const fields: Field[] = [
     { name: "name", label: "Nama perangkat", value: editing?.name },
+    { name: "deviceId", label: "Device ID", required: false, value: editing?.id, readOnly: !!editing,
+      help: "Unik, huruf/angka/tanda hubung. Kosongkan untuk dibuat otomatis; tidak dapat diubah setelah registrasi." },
+    { name: "mqttClientId", label: "Client ID MQTT", required: false, value: editing?.mqttClientId ?? editing?.id,
+      help: "Unik untuk satu koneksi alat. Kosongkan untuk menggunakan Device ID." },
+    { name: "mqttUsername", label: "Username MQTT", required: false, value: editing?.mqttUsername ?? editing?.id,
+      help: "Identitas autentikasi alat; boleh berbeda dari Device ID dan Client ID." },
+    { name: "password", label: "Password perangkat", type: "password", required: false,
+      help: editing ? "Kosongkan untuk mempertahankan password. Isi 12–128 karakter untuk menggantinya; firmware harus diperbarui."
+        : "Isi 12–128 karakter atau kosongkan untuk password acak. Password juga digunakan sebagai Bearer token HTTPS perangkat." },
     {
       name: "pondId",
       label: "Tambak",
@@ -827,7 +839,8 @@ function Devices({
         action: "device.rotate",
         deviceId: device.id,
       });
-      setSecret({ id: device.id, key: String(result.apiKey) });
+      setShowPassword(false);
+      setSecret({ id: device.id, key: String(result.apiKey), clientId: String(result.clientId), username: String(result.username) });
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : "Gagal mengganti key.",
@@ -838,6 +851,7 @@ function Devices({
     .filter((d) => d.pondId === pondId)
     .map((d) => [
       d.name,
+      <div key={`identity-${d.id}`} className="space-y-1 break-all text-xs"><p>Device ID: {d.id}</p><p>Client ID: {d.mqttClientId ?? d.id}</p><p>Username: {d.mqttUsername ?? d.id}</p></div>,
       d.kind === "aerator" ? "Aerator" : "Kualitas air",
       <Badge
         key={d.id}
@@ -864,13 +878,13 @@ function Devices({
             onClick={() => {
               if (
                 window.confirm(
-                  "Ganti API key? Key lama langsung tidak berlaku dan firmware perlu diperbarui.",
+                  "Ganti password perangkat? Password lama langsung tidak berlaku untuk MQTT dan HTTPS; firmware perlu diperbarui.",
                 )
               )
                 void rotate(d);
             }}
           ><Text>
-            Ganti key
+            Ganti password
           </Text></button>
         </div>
       ) : (
@@ -883,6 +897,7 @@ function Devices({
         <Table
           head={[
             "Perangkat",
+            "Identitas koneksi",
             "Jenis",
             "Status",
             "Diterima server",
@@ -912,10 +927,14 @@ function Devices({
                 ...values,
                 id: editing?.id,
               });
+              if (editing) setEditing({ ...editing, mqttClientId: String(result.clientId), mqttUsername: String(result.username) });
+              setShowPassword(false);
               if (result.apiKey)
                 setSecret({
                   id: String(result.id),
                   key: String(result.apiKey),
+                  clientId: String(result.clientId),
+                  username: String(result.username),
                 });
             }}
           />
@@ -931,26 +950,30 @@ function Devices({
       )}
       {secret && (
         <Card
-          title="API key baru"
-          description="Simpan sekarang. Key tidak akan dikirim lagi pada pembacaan dashboard."
+          title="Kredensial perangkat baru"
+          description="Simpan sekarang dan berikan hanya kepada teknisi berwenang. Password tidak ditampilkan lagi pada pembacaan dashboard; server hanya menyimpan hash."
         >
           <div className="space-y-3">
             <p className="break-all text-xs text-slate-500"><Text>
               Device ID: </Text>{secret.id}
             </p>
+            <p className="break-all text-xs text-slate-500">Client ID: {secret.clientId}</p>
+            <p className="break-all text-xs text-slate-500">Username: {secret.username}</p>
             <input
-              aria-label="API key baru"
+              aria-label="Password perangkat baru"
+              type={showPassword ? "text" : "password"}
               className={inputStyle}
               readOnly
               value={secret.key}
             />
+            <button type="button" className="text-sm font-semibold text-teal-700" onClick={() => setShowPassword(!showPassword)}><Text>{showPassword ? "Sembunyikan password" : "Tampilkan password"}</Text></button>
             <button className={buttonStyle} onClick={() => setSecret(null)}><Text>
-              Saya sudah menyimpan key
+              Saya sudah menyimpan kredensial
             </Text></button>
           </div>
         </Card>
       )}
-      <DeviceConnectionGuide deviceId={secret?.id ?? editing?.id} />
+      <DeviceConnectionGuide deviceId={secret?.id ?? editing?.id} clientId={secret?.clientId ?? editing?.mqttClientId ?? editing?.id} username={secret?.username ?? editing?.mqttUsername ?? editing?.id} />
       <Card title="Kanal notifikasi">
         <div className="mt-3 flex gap-2">
           <Badge good={data.channels.telegram}><Text>
@@ -2689,7 +2712,7 @@ export default function OperationalWorkspace({
 }: {
   mode: OperationMode;
 }) {
-  const { data, error, loading, refresh, execute } = useOperations(),
+  const { data, error, loading, refresh, execute, realtime, realtimeEnabled, realtimeError } = useOperations(),
     [selectedPond, setSelectedPond] = useState("");
   if (loading && !data)
     return (
@@ -2738,8 +2761,8 @@ export default function OperationalWorkspace({
           </Text></button>
         </div>
         <p className="mt-2 text-[11px] text-slate-400"><Text>
-          Diperbarui </Text>{time(data.now)}<Text> · otomatis setiap 15 detik
-        </Text></p>
+          Diperbarui </Text>{time(data.now)}<Text>{realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
+        {realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
       </section>
       {error && (
         <p

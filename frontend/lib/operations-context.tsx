@@ -23,6 +23,9 @@ const Context = createContext<{
   error: string;
   loading: boolean;
   realtime: boolean;
+  realtimeEnabled: boolean;
+  realtimeError: string;
+  setRealtimeEnabled: (active: boolean) => void;
   updatesActive: boolean;
   setUpdatesActive: (active: boolean) => void;
   refresh: () => Promise<void>;
@@ -37,6 +40,8 @@ export function OperationsProvider({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [realtime, setRealtime] = useState(false),
+    [realtimeEnabled, setRealtimeEnabled] = useState(true),
+    [realtimeError, setRealtimeError] = useState(""),
     [updatesActive, updateActive] = useState(true);
   const background = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
@@ -66,28 +71,85 @@ export function OperationsProvider({
     const controller = new AbortController();
     background.current = controller;
     const task = setTimeout(() => void refresh(), 0);
-    const interval = setInterval(() => void refresh(), 15000);
     return () => {
       controller.abort();
       clearTimeout(task);
-      clearInterval(interval);
     };
   }, [refresh, updatesActive]);
   useEffect(() => {
-    if (!updatesActive || !data?.channels.iot) return;
-    const events = new EventSource("/api/iot/events");
+    if (!updatesActive || (realtimeEnabled && realtime)) return;
+    const interval = setInterval(() => void refresh(), 30000);
+    return () => clearInterval(interval);
+  }, [refresh, updatesActive, realtimeEnabled, realtime]);
+  useEffect(() => {
+    if (!updatesActive || !realtimeEnabled || !data?.channels.iot) return;
+    const abort = new AbortController();
     const signal = background.current?.signal;
-    let debounce: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => { events.close(); clearTimeout(debounce); setRealtime(false); };
+    let client: import("mqtt").MqttClient | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let renew: ReturnType<typeof setTimeout> | undefined;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { abort.abort(); clearTimeout(retry); clearTimeout(renew); clearTimeout(watchdog); client?.end(true); setRealtime(false); };
     signal?.addEventListener("abort", stop, { once: true });
-    events.onopen = () => setRealtime(true);
-    events.onerror = () => setRealtime(false);
-    events.addEventListener("update", () => {
-      clearTimeout(debounce);
-      debounce = setTimeout(() => { void refresh(); window.dispatchEvent(new Event("ebii-brush-update")); }, 250);
-    });
+    async function connect() {
+      try {
+        const response = await fetch("/api/iot/mqtt", { method: "POST", cache: "no-store",
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(10000)]) });
+        const credentials = await response.json();
+        if (!response.ok) throw new Error(credentials.error || "MQTT belum tersedia.");
+        const { default: mqtt } = await import("mqtt");
+        if (abort.signal.aborted) return;
+        const url = new URL("/mqtt", window.location.href);
+        url.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const connection = mqtt.connect(url.toString(), { clientId: credentials.clientId, username: credentials.username,
+          password: credentials.password, protocolVersion: 4, clean: true, keepalive: 20,
+          reconnectPeriod: 0, connectTimeout: 10000, resubscribe: false, queueQoSZero: false });
+        client = connection;
+        let finished = false;
+        const finish = (message: string, delay = 5000) => {
+          if (finished || abort.signal.aborted) return;
+          finished = true;
+          clearTimeout(renew);
+          clearTimeout(watchdog);
+          setRealtime(false);
+          setRealtimeError(message);
+          connection.end(true);
+          retry = setTimeout(() => void connect(), delay);
+        };
+        connection.on("connect", () => {
+          connection.subscribe(credentials.topic, { qos: 0 }, (error, granted) => {
+            if (error || !granted?.length || granted.some((entry) => Number(entry.qos) > 1))
+              finish("Langganan MQTT ditolak; menggunakan HTTPS setiap 30 detik.");
+          });
+        });
+        connection.on("message", (topic, message) => {
+          if (abort.signal.aborted || finished || topic !== credentials.topic) return;
+          try {
+            const snapshot = JSON.parse(message.toString()) as Snapshot;
+            if (!Array.isArray(snapshot.readings) || snapshot.user?.id !== data?.user.id || !Number.isFinite(Date.parse(snapshot.now)))
+              throw new Error("Snapshot MQTT tidak valid.");
+            ++requestSequence.current; // A delayed HTTPS response must not replace a newer MQTT snapshot.
+            setData((current) => current && current.now > snapshot.now ? current : visibleSnapshot(snapshot));
+            setError(""); setRealtimeError(""); setRealtime(true); setLoading(false);
+            clearTimeout(watchdog);
+            watchdog = setTimeout(() => finish("Aliran MQTT tidak diperbarui; menggunakan HTTPS setiap 30 detik."), 45000);
+            window.dispatchEvent(new Event("ebii-brush-update"));
+          } catch { finish("Data MQTT tidak valid; menggunakan HTTPS setiap 30 detik."); }
+        });
+        connection.on("error", () => finish("MQTT terganggu; menggunakan HTTPS setiap 30 detik."));
+        connection.on("close", () => finish("MQTT terputus; menggunakan HTTPS setiap 30 detik."));
+        watchdog = setTimeout(() => finish("MQTT belum mengirim data; menggunakan HTTPS setiap 30 detik."), 45000);
+        renew = setTimeout(() => finish("", 0), Math.max(1000, credentials.expiresAt - Date.now() - 30000));
+      } catch (error) {
+        if (abort.signal.aborted) return;
+        setRealtime(false);
+        setRealtimeError(error instanceof Error ? error.message : "MQTT belum tersedia.");
+        retry = setTimeout(() => void connect(), 5000);
+      }
+    }
+    void connect();
     return () => { signal?.removeEventListener("abort", stop); stop(); };
-  }, [data?.channels.iot, refresh, updatesActive]);
+  }, [data?.channels.iot, data?.user.id, realtimeEnabled, updatesActive]);
   const execute = useCallback(
     async (input: Record<string, unknown>): Promise<Result> => {
       const response = await fetch("/api/operations", {
@@ -105,7 +167,7 @@ export function OperationsProvider({
     [],
   );
   return (
-    <Context.Provider value={{ data, error, loading, realtime, updatesActive, setUpdatesActive, refresh, execute }}>
+    <Context.Provider value={{ data, error, loading, realtime, realtimeEnabled, realtimeError, setRealtimeEnabled, updatesActive, setUpdatesActive, refresh, execute }}>
       {children}
     </Context.Provider>
   );

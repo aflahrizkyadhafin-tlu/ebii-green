@@ -65,6 +65,10 @@ try {
   for (const [role, phoneNumber, password] of accounts) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta" });
     const page = await context.newPage();
+    let mqttSnapshots = 0;
+    page.on("websocket", (socket) => { if (new URL(socket.url()).pathname === "/mqtt") socket.on("framereceived", ({ payload }) => {
+      if (payload.toString().includes('"readings":')) mqttSnapshots++;
+    }); });
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(base + "/login");
@@ -73,6 +77,15 @@ try {
     await page.getByRole("textbox", { name: "Password Tampilkan password", exact: true }).fill(password);
     await page.getByRole("button", { name: "Masuk Dashboard", exact: true }).click();
     await page.getByTestId("latest-dashboard").waitFor();
+    const realtime = page.getByTestId("realtime-toggle");
+    await realtime.getByText("Realtime MQTT", { exact: true }).waitFor();
+    check(mqttSnapshots > 0, role + " receives authenticated snapshots through actual MQTT WSS");
+    await realtime.click();
+    await realtime.getByText("HTTPS · 30 detik", { exact: true }).waitFor();
+    check(await realtime.getAttribute("aria-pressed") === "false", role + " can switch to 30-second HTTPS polling");
+    await realtime.click();
+    await realtime.getByText("Realtime MQTT", { exact: true }).waitFor();
+    check(await realtime.getAttribute("aria-pressed") === "true", role + " can re-enable MQTT without device passwords");
     check(true, role + " retains database-backed login");
     const cookie = (await context.cookies()).find((entry) => entry.name === "ebii_session");
     check(cookie?.httpOnly, "Session is HttpOnly");

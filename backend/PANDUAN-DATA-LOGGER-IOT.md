@@ -11,18 +11,38 @@
 | Transport MQTT | WebSocket aman (WSS), subprotocol mqtt |
 | Versi / QoS / retain | MQTT 3.1.1 atau 5 / QoS 1 / false |
 | Interval normal | 30 detik = 30000 ms |
-| Client ID / username | Device ID dari Admin; keduanya sama |
-| Password MQTT | API key perangkat, bukan password akun |
+| Device ID | Identitas data dan topik dari registrasi Admin |
+| Client ID MQTT | Sesuai registrasi Admin; default Device ID |
+| Username MQTT | Sesuai registrasi Admin; default Device ID |
+| Password MQTT / Bearer HTTPS | Password perangkat, bukan password akun |
 | TLS | Verifikasi sertifikat domain menggunakan CA publik HTTPS |
 
 MQTT melalui domain ini memerlukan client yang mendukung **WSS**, bukan socket
 MQTT TCP biasa. Jika logger tidak mendukung WSS tetapi mendukung HTTPS, gunakan
 endpoint HTTPS. Tidak menggunakan alamat IP atau menonaktifkan TLS.
 
-Admin: **Lanjutan → Perangkat & IoT → pilih tambak → Sensor air → aktifkan →
-simpan Device ID dan API key**. Pasang pada konfigurasi logger; jangan memasukkan
-API key ke URL, kode publik, atau log. Sinkronkan jam dengan NTP. Logger RS485/
+Admin: **Lanjutan → Perangkat & IoT → pilih tambak → isi Device ID, Client ID MQTT,
+Username MQTT dan password perangkat → Simpan**. Identitas boleh berbeda.
+Device ID memakai huruf/angka/tanda hubung; Client ID/username juga boleh titik
+atau underscore. Ketiganya unik; satu Client ID untuk satu koneksi alat.
+Kosongkan untuk dibuat otomatis; Client ID/username default sama dengan Device ID.
+Password pilihan sendiri harus 12–128 karakter. Jika kosong saat pendaftaran,
+server membuat password acak. Simpan kredensial segera; password hanya diberikan
+saat dibuat/direset, bukan pada pembacaan dashboard. Password tersimpan sebagai
+hash. Saat mengedit, password kosong berarti tidak diganti.
+
+Pasang ke konfigurasi logger; jangan memasukkan password ke URL, kode publik,
+atau log. Password ini juga menjadi API key/Bearer token HTTPS. Penggantian
+password atau penonaktifan perangkat mencabut akses MQTT dan HTTPS lama.
+Perangkat lama tetap memakai Client ID = username = Device ID serta API key lama.
+Sinkronkan jam dengan NTP. Logger RS485/
 Modbus/CSV membutuhkan gateway pembentuk JSON bila tidak mendukung transport ini.
+
+Tombol **Realtime MQTT** pada dashboard menerima snapshot melalui MQTT WSS dengan
+sesi akun baca-saja; password alat tidak dibagikan ke browser. Saat tombol
+nonaktif, data dibaca dari database melalui HTTPS setiap **30 detik**. Jika MQTT
+gagal, polling 30 detik menjadi cadangan sambil koneksi dicoba ulang. Interval
+dashboard tidak mengatur interval pengiriman logger.
 
 Untuk satu logger sensor air + energy meter, pilih **Sensor air / gateway gabungan + meter**;
 gunakan satu Device ID. Meter terpisah didaftarkan dengan Device ID
@@ -137,9 +157,9 @@ accepted=true, dan inserted+duplicates=1 untuk satu frame.
 
 ```text
 URL       : wss://ebii.sivia.web.id/mqtt
-Client ID : DEVICE_ID_DARI_ADMIN
-Username  : DEVICE_ID_DARI_ADMIN
-Password  : API_KEY_PERANGKAT
+Client ID : CLIENT_ID_DARI_ADMIN
+Username  : USERNAME_MQTT_DARI_ADMIN
+Password  : PASSWORD_PERANGKAT
 Publish   : ebii/v1/devices/DEVICE_ID_DARI_ADMIN/telemetry
 Subscribe : ebii/v1/devices/DEVICE_ID_DARI_ADMIN/telemetry/ack
 QoS       : 1
@@ -192,7 +212,7 @@ Tugas kirim:
   satu frame per giliran. ACK batch tidak menyediakan korelasi tiap timestamp.
 - Kirim tiga pengukuran nyata T+0/30/60, periksa ACK dan Monitoring Sensor pada
   tambak yang sama. Retry satu frame: duplicates=1, riwayat tidak bertambah.
-- Stale/offline default 120/600 detik. Polling web 15 detik bukan interval alat.
+- Stale/offline default 120/600 detik. Polling HTTPS web 30 detik bukan interval alat.
 - Riwayat dibatasi 50000 pembacaan **global**. Satu logger: 2880 frame/hari,
   sekitar 17,36 hari ekuivalen kapasitas; bukan jaminan retensi. Siapkan backup.
 - Jangan menguji sensor dengan menyalakan brush atau menulis angka contoh ke produksi.

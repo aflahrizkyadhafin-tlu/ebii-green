@@ -13,7 +13,7 @@ function JsonExample({ value }: { value: object }) {
 }
 
 /** Examples only: viewing this guide never sends data or operates a relay. */
-export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { deviceId?: string }) {
+export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId = deviceId, username = deviceId }: { deviceId?: string; clientId?: string; username?: string }) {
   const topic = `ebii/v1/devices/${deviceId}`;
   const payload = { deviceId, timestamp: "2026-10-10T00:00:00.000Z", values: {
     signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
@@ -28,7 +28,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
-          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih tambak → Sensor air → aktifkan → simpan Device ID dan API key. Simpan key di konfigurasi logger, bukan URL atau log.</Text></p>
+          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih tambak → daftarkan Device ID, Client ID MQTT, Username MQTT dan password perangkat. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
           <pre className={codeStyle}>{"Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: 120 / 600 detik (default)\nSatu koneksi MQTT per Device ID"}</pre>
         </details>
         <details className={sectionStyle}>
@@ -56,7 +56,8 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>4. Koneksi MQTT realtime</Text></summary>
-          <pre className={codeStyle}>{`URL: wss://ebii.sivia.web.id/mqtt\nHost: ebii.sivia.web.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${deviceId}\nUsername: ${deviceId}\nPassword: API_KEY_PERANGKAT\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
+          <pre className={codeStyle}>{`URL: wss://ebii.sivia.web.id/mqtt\nHost: ebii.sivia.web.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${clientId}\nUsername: ${username}\nPassword: PASSWORD_PERANGKAT (API_KEY_PERANGKAT)\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
+          <p className="mt-3"><Text>Client ID dan username harus cocok dengan registrasi Admin; topik dan payload tetap memakai Device ID. Password perangkat menjadi Bearer token HTTPS. Perangkat lama tetap menggunakan Client ID = username = Device ID dan API key lama.</Text></p>
           <p className="mt-3"><Text>Gunakan client MQTT yang mendukung WSS dan CA publik HTTPS untuk ebii.sivia.web.id. Jika logger hanya mendukung MQTT TCP, gunakan HTTPS. Jangan menonaktifkan TLS.</Text></p>
           <p className="mt-2"><Text>Payload sama seperti HTTPS, termasuk deviceId. Subscribe ACK sebelum publish dan setelah reconnect. PUBACK bukan bukti penyimpanan. Tunggu accepted=true, httpStatus 2xx, timestamp cocok, dan inserted+duplicates=1; baru hapus buffer.</Text></p>
           <JsonExample value={{ accepted: true, httpStatus: 200, inserted: 1, duplicates: 0, pondId: "TAMBAK_TUJUAN", timestamp: payload.timestamp }} />
@@ -81,7 +82,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>6. Verifikasi dan pemecahan masalah</Text></summary>
           <p className="mt-3"><Text>Kirim tiga pengukuran nyata di T+0/30/60 detik; periksa ACK dan Monitoring Sensor pada tambak yang sama. Ulang satu frame: duplicates=1 tanpa tambahan riwayat. Simpan buffer persisten; satu frame menunggu ACK.</Text></p>
           <pre className={codeStyle}>{"400: JSON, angka, timestamp atau deviceId tidak valid\n401: Device ID/API key salah; 409: perangkat nonaktif\n413: body >100000 byte; maksimum 100 frame per batch\n5xx/timeout: simpan buffer, retry bertahap dengan waktu asli\nWaktu: maksimum +2 menit; riwayat maksimum 366 hari\nRetensi: 50000 pembacaan global; siapkan ekspor/backup"}</pre>
-          <p className="mt-2"><Text>Data terlambat masuk riwayat, bukan kondisi terkini. Status mengikuti threshold dan kesegaran. Polling web 15 detik bukan interval alat. Jangan mengisi sensor gagal dengan angka simulasi.</Text></p>
+          <p className="mt-2"><Text>Data terlambat masuk riwayat, bukan kondisi terkini. Realtime dashboard memakai MQTT WSS dengan sesi baca-saja, bukan password alat. Saat realtime dimatikan atau MQTT terputus, dashboard mengambil database lewat HTTPS setiap 30 detik. Interval kirim alat tetap diatur pada logger.</Text></p>
         </details>
       </div>
     </section>

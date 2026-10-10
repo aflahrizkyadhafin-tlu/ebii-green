@@ -20,7 +20,7 @@ const mocks = {
   "next/navigation": { useRouter: () => ({ push() {}, refresh() {} }), usePathname: () => "/dashboard", redirect: (url) => { throw new Error("redirect:" + url); } },
   "next/headers": { cookies: async () => ({ get: (name) => cookieValues[name] === undefined ? undefined : { value: cookieValues[name] } }) },
   "next/font/google": { Geist: () => ({ variable: "geist" }), Geist_Mono: () => ({ variable: "geist-mono" }) },
-  "@/lib/operations-context": { useOperations: () => ({ data: snapshot, error: "", loading: false, realtime: false, updatesActive: true, refresh: async () => {}, execute: async () => ({}), setUpdatesActive() {} }) },
+  "@/lib/operations-context": { useOperations: () => ({ data: snapshot, error: "", loading: false, realtime: false, realtimeEnabled: false, realtimeError: "", setRealtimeEnabled() {}, updatesActive: true, refresh: async () => {}, execute: async () => ({}), setUpdatesActive() {} }) },
   "@/lib/petambakModeContext": { usePetambakMode: () => ({ mode: view }) },
   "recharts": { ResponsiveContainer: ({ children }) => children, LineChart: () => null, Line: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null, Tooltip: () => null },
 };

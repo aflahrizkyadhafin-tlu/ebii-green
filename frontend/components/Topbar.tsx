@@ -37,7 +37,7 @@ export default function Topbar({
 }: TopbarProps) {
   const router = useRouter();
   const { t } = usePreferences();
-  const { data, error, realtime, setUpdatesActive } = useOperations();
+  const { data, error, realtime, realtimeEnabled, realtimeError, setRealtimeEnabled, refresh, setUpdatesActive } = useOperations();
   const [logoutError, setLogoutError] = useState("");
 
   const handleLogout = async () => {
@@ -62,7 +62,7 @@ export default function Topbar({
   return (
     <header className="bg-white border-b border-gray-100 px-3 sm:px-5 py-3 flex items-center justify-between gap-2 shadow-sm shrink-0">
       {/* Breadcrumb */}
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5 xl:min-w-0 xl:flex-1 xl:shrink">
         <Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="shrink-0">
           <BrandLogo className="w-14 sm:w-28" />
         </Link>
@@ -88,7 +88,7 @@ export default function Topbar({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:gap-2 xl:flex-none xl:flex-nowrap">
         <PreferenceControls />
         <details key={pageTitle} className={`relative ${role === "petambak" && petambakMode === "simple" ? "" : "lg:hidden"}`}>
           <summary className="cursor-pointer rounded-lg border border-gray-200 px-2 sm:px-3 py-2 text-xs font-semibold text-slate-600"><Text>
@@ -143,12 +143,15 @@ export default function Topbar({
         )}
 
         {/* Live indicator */}
-        <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-100 rounded-full">
-          <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
-          <span className="text-[10px] font-semibold text-emerald-600 uppercase tracking-wide">
-            <Text>{error ? "Koneksi terganggu" : realtime ? "Realtime" : data ? "Data server" : "Memuat"}</Text>
-          </span>
-        </div>
+        <button type="button" data-testid="realtime-toggle" aria-label={t("Realtime MQTT")}
+          aria-pressed={realtimeEnabled} title={t(realtimeError || (realtimeEnabled
+            ? "Klik untuk beralih ke HTTPS setiap 30 detik." : "Klik untuk mengaktifkan realtime MQTT."))}
+          onClick={() => { setRealtimeEnabled(!realtimeEnabled); if (realtimeEnabled) void refresh(); }}
+          className={`flex items-center gap-1.5 rounded-xl border px-2 py-2 text-[10px] font-semibold sm:px-3 ${realtime && realtimeEnabled ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-50 text-slate-600"}`}>
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${realtime && realtimeEnabled ? "animate-pulse bg-emerald-500" : "bg-slate-400"}`} />
+          <span className="hidden sm:inline"><Text>{error ? "Koneksi terganggu" : realtimeEnabled && realtime ? "Realtime MQTT" : realtimeEnabled ? "MQTT menghubungkan · HTTPS 30 dtk" : "HTTPS · 30 detik"}</Text></span>
+          <span className="sm:hidden">{realtimeEnabled && realtime ? "MQTT" : "30s"}</span>
+        </button>
 
         {/* Notification */}
         <Link
