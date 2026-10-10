@@ -87,9 +87,14 @@ try {
       check(await quality.getByText(label, { exact: true }).isVisible(), "Required field is visible: " + label);
     check(await quality.getByText("dBm", { exact: true }).isVisible(), "Signal has dBm units");
     check(await quality.getByText("Alkali", { exact: true }).count() === 0 && await quality.getByText("Acid", { exact: true }).count() === 0, "Legacy optional slots are absent from the requested dashboard");
+    const meter = page.getByTestId("energy-meter-readings");
+    check(await meter.locator(":scope > div").count() === 5, "Five meter readings remain separate from water sensors");
+    for (const label of ["Tegangan", "Arus", "Daya aktif", "Meter kumulatif", "Faktor daya"])
+      check(await meter.getByText(label, { exact: true }).isVisible(), "Required meter field: " + label);
     if (!snapshot.readings.length) {
       check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Missing values are never fabricated");
       check(await page.getByTestId("sensor-status").getByText("Normal", { exact: true }).count() === 0, "Empty pond is not marked normal");
+      check(await meter.getByText("Belum ada data", { exact: true }).count() === 5, "Missing meter values are never fabricated");
     }
     await logo(page.locator("header"), "Light");
     if (role === "petambak")
@@ -140,6 +145,11 @@ try {
     const guide = page.getByTestId("device-connection-guide");
     await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
     check(await guide.locator("details").count() === 6, role + " has all six connection guide steps");
+    await guide.getByText("2. Parameter dan contoh payload", { exact: true }).click();
+    const payload = JSON.parse(await guide.getByTestId("json-example").first().innerText());
+    check(typeof payload.deviceId === "string" && Object.keys(payload.values).length === 13, "Copyable logger JSON retains Device ID and 13 numeric fields");
+    for (const key of ["do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
+      check(typeof payload.values[key] === "number", "Guide documents numeric field: " + key);
     await guide.getByText("3. Koneksi HTTPS / HTTP", { exact: true }).click();
     check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");
     await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
@@ -149,6 +159,8 @@ try {
     check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(await guide.innerText()), "Guide uses domains without exposing numeric IP addresses");
     await guide.getByText("5. Brush ON/OFF dan pengaman firmware", { exact: true }).click();
     check(await guide.getByTestId("json-example").filter({ hasText: '"acknowledgement": false' }).isVisible(), "Brush HTTP examples include state and ACK distinction");
+    for (const block of await guide.getByTestId("json-example").all())
+      check(typeof JSON.parse(await block.innerText()) === "object", "Each displayed JSON example parses without editing");
     if (role === "admin") await page.screenshot({ path: output + "/admin-device-guide.png", fullPage: true, animations: "disabled" });
     for (const route of ["sensors", "settings", "maintenance", "ai-evaluation"]) {
       await page.goto(base + "/dashboard/" + route);

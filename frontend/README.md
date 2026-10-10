@@ -2,7 +2,7 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
-## Pembaruan sensor · 10 Oktober 2026 · belum dideploy
+## Rilis aktif · sensor dan energy meter · 10 Oktober 2026
 
 - DO `do` (mg/L), salinitas `salinity` (ppt), serta energy meter V/A/W/kWh/PF
   tersedia pada input, grafik, riwayat, dan ekspor. Kartu air tetap terpisah dari
@@ -18,10 +18,28 @@ Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT 
   webpack Node 22 tanpa mock font; validasi/rentang, alarm, kalibrasi, raw values,
   serta HTTP/MQTT/SQLite diuji. Pengiriman nyata T+0/30/60 lulus untuk semua field.
   Browser memeriksa Admin/Petambak, responsivitas, font/domain, JSON, dan ekspor.
-- SSH server timeout saat pemeriksaan; situs publik tetap merespons HTTP 200.
-  Belum ada pembaruan image/binary server atau perubahan database produksi.
-  Build image Linux dan verifikasi produksi menunggu akses SSH/VPN pulih.
-  Pengujian sensor, meter, dan brush fisik belum dilakukan.
+- Deploy berhasil ke `https://ebii.sivia.id` setelah akses SSH pulih. Runtime
+  frontend/validasi penyimpanan memakai `e8b4372`, image
+  `ebii-green-system-frontend:sensors-20261010-xK5eAQ`. Build webpack normal
+  Node 22/Linux dan TypeScript lulus tanpa mock font. Transport Go tetap
+  `74fce91`; kode service tidak berubah sehingga container tidak direstart.
+- Calon image diuji dengan SQLite sementara dan Go runtime yang sama, tanpa
+  volume/kredensial produksi: 13 field, raw values, HTTP bridge, ACK, deduplikasi,
+  batas salinitas, rewrite MQTT, serta 112 pemeriksaan API/RBAC lulus.
+- 260 pemeriksaan browser HTTPS produksi baca-saja lulus: Admin/Petambak,
+  delapan sensor, lima pembacaan meter, JSON valid untuk seluruh contoh,
+  font/domain panduan, light/dark, ID/EN, logo, dan viewport 320/390/768/1440.
+  Tangkapan layar landing, kedua dashboard, dark mode, ponsel, dan panduan
+  diperiksa. Health publik serta WSS/subprotocol/autentikasi negatif lulus.
+- Kedua service sehat. Named volume `ebii-green-system_ebii_data` tidak diganti;
+  sidik state, akun/hash password, dan API key identik sebelum/sesudah deploy
+  serta setelah pemeriksaan browser. Tidak ada migrasi, reset akun, atau
+  injeksi sensor ke produksi. Login/logout hanya mengubah sesi.
+- Backup source dan SQLite konsisten (integrity check lulus), bundle, hasil
+  pemeriksaan, serta rollback ada di `/home/ebii-releases/sensors-20261010.xK5eAQ`.
+  Image rollback `ebii-green-system-frontend:before-sensors-20261010-xK5eAQ`;
+  `rollback.sh` mengembalikan image saja, bukan database. Sensor, meter,
+  dan brush fisik belum diuji; tidak ada perintah brush dikirim ke produksi.
 
 ## Delapan modul
 
@@ -50,7 +68,7 @@ Pengujian penulisan dilakukan pada database lokal terisolasi; pengujian rilis pr
 
 Verifikasi lokal pembaruan ini: lint, TypeScript, build webpack normal, 47 pemeriksaan perhitungan, 829 pemeriksaan komponen/preferensi, 90 pemeriksaan API, 83 interaksi UI, dan 202 pemeriksaan rilis baca-saja lulus. Browser memeriksa viewport 320/390/768/1440 piksel, persistensi tema/bahasa, panduan HTTP/MQTT/brush, serta cakupan akun. Indikator scroll landing page tidak bertumpuk dengan kartu sensor pada layar pendek. Pemeriksaan logo menunggu gambar selesai dimuat setelah perubahan tema. Tangkapan layar light/dark desktop dan ponsel diperiksa secara visual. Tidak memakai mock Google Fonts pada build rilis.
 
-### Rilis aktif · domain dan Device ID · 9 Oktober 2026
+### Riwayat rilis · domain dan Device ID · 9 Oktober 2026
 
 | Item | Hasil |
 | --- | --- |

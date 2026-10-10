@@ -14,7 +14,7 @@ Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan d
 payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
-## Revisi sensor · 10 Oktober 2026 · lokal, belum dideploy
+## Rilis aktif · sensor dan energy meter · 10 Oktober 2026
 
 Kontrak telemetry diperluas dengan `do` (mg/L), `salinity` (ppt), dan pembacaan
 meter `voltage`, `current`, `power`, `energy`, `powerFactor`. DO dan meter sudah
@@ -26,8 +26,20 @@ masuk laporan energi, dengan pemisahan Device ID dan tambak.
 Go race/vet serta cross-build Linux lulus. QA terisolasi memeriksa semua 13 field
 melalui HTTP dan MQTT WebSocket pada interval nyata 30 detik, penyimpanan raw
 dan hasil kalibrasi, duplikasi, dan alarm. PDF revisi 3: empat halaman A4 Times
-New Roman, tabel unit/rentang, JSON rapi, dan ACK/retry. SSH server timeout;
-runtime produksi belum diperbarui dan database produksi tidak diubah.
+New Roman, tabel unit/rentang, JSON rapi, dan ACK/retry.
+
+Deploy berhasil setelah SSH pulih. Runtime frontend/validasi penyimpanan
+`e8b4372` aktif; transport Go tetap `74fce91` tanpa restart karena kode service
+tidak berubah. Kedua container sehat. Build Linux/TypeScript, Go test/vet,
+calon image terisolasi untuk 13 field dan 112 pemeriksaan API/RBAC lulus.
+260 pemeriksaan browser HTTPS produksi baca-saja serta probe WSS/domain lulus.
+Probe MQTT tidak memakai perangkat terdaftar dan tidak publish data/perintah.
+
+Volume, state operasional, akun/hash password, dan API key identik sebelum/
+sesudah deploy dan setelah pemeriksaan browser. Backup SQLite konsisten,
+source, bundle, dan rollback: `/home/ebii-releases/sensors-20261010.xK5eAQ`.
+Rollback hanya frontend image; database dan Go container tetap dipertahankan.
+Pengiriman sensor, pemasangan meter, dan brush fisik belum diuji.
 
 Panduan teknisi data logger dengan interval **30 detik**, payload lengkap,
 pengaturan MQTT/HTTPS, timestamp, ACK/retry, buffer offline, dan kapasitas riwayat:
@@ -36,7 +48,7 @@ diatur logger; backend yang ada menerima interval tersebut tanpa perubahan API.
 Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 30 detik dengan database QA, bukan database produksi.
 
-## Rilis aktif 9 Oktober 2026
+## Riwayat rilis 9 Oktober 2026
 
 - Runtime frontend/Go `74fce91`; kedua container sehat. Volume, data, akun dan key tetap sama.
 - QA: 36 pemeriksaan interval nyata melalui HTTP dan rewrite MQTT WebSocket;
