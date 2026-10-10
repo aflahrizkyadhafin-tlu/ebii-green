@@ -12,8 +12,33 @@ Alur brush: akun berwenang → antrean SQLite → Go → perangkat → ACK → s
 
 Panduan firmware juga tersedia pada dashboard **Lanjutan → Perangkat & IoT →
 Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan dan
-payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
-Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
+payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta pemecahan masalah.
+
+## Panduan koneksi · revisi 5 · 10 Oktober 2026
+
+Acuan teknis terbaru: [PANDUAN-DATA-LOGGER-IOT.md](PANDUAN-DATA-LOGGER-IOT.md).
+Identitas contoh sesuai registrasi **BUMDes Amanah / Kolam 1**:
+Device ID dan Client ID/Username MQTT `ebii-amanah-kolam-01`.
+Alur Admin mengikuti modal registrasi, ikon pensil untuk edit, dan ikon kunci
+untuk ganti password. Password tidak disimpan pada dokumentasi publik.
+
+Panduan web memakai Times New Roman, judul rata tengah, identitas perangkat
+aktif pada unit pilihan, batas stale/offline terdaftar, dan 13 parameter
+termasuk DO, salinitas, serta meter listrik. Domain publik HTTPS/WSS tetap
+`ebii.sivia.web.id`; pengiriman logger dan polling HTTPS dashboard 30 detik.
+Perubahan ini tidak mengubah kontrak Go, data, atau kredensial perangkat.
+
+Verifikasi kandidat Linux: build, TypeScript, lint, 983 pemeriksaan komponen,
+54 perhitungan, 120 API, 102 UI, 43 modal perangkat, dan 45 UI IoT lulus.
+Payload panduan diuji melalui HTTP dan MQTT pada T+0/30/60 detik nyata:
+19 pemeriksaan parameter, ACK, deduplikasi lintas transport, dan riwayat lulus.
+Semua pengiriman tersebut memakai database serta perangkat QA terpisah.
+Setelah deploy frontend `46c6a55`, 309 pemeriksaan browser produksi baca-saja
+Admin/Petambak lulus. Kedua layanan dan tunnel sehat; fingerprint state, lima
+akun, satu kolam, satu perangkat/key, serta riwayat tetap sama. Runtime Go
+tidak diganti. Backup source, SQLite dan image sebelumnya tersedia di
+`/home/sivia/ebii-releases/iot-guide-20261010.FuzP42`.
+Bagian rilis di bawah mencatat riwayat implementasi sebelumnya.
 
 ## Mitra dan kolam/tambak · 10 Oktober 2026
 

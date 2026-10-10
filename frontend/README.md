@@ -2,6 +2,24 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Panduan koneksi perangkat · revisi 5 · 10 Oktober 2026
+
+**Lanjutan → Perangkat & IoT → Panduan koneksi alat ke EBII** memakai Times New
+Roman dengan judul rata tengah. Device ID, Client ID/username, nama, batas
+stale/offline, status brush, topik dan contoh ACK mengikuti perangkat terdaftar
+pada kolam/tambak pilihan. Pembacaan panduan tidak mengambil atau menampilkan
+password tersimpan; password tetap hanya muncul saat dibuat/diganti.
+
+Enam langkah mengikuti modal registrasi/edit/password dan satu field MQTT,
+13 parameter numerik, HTTPS/WSS pada `ebii.sivia.web.id`, ACK, buffer,
+kontrol brush serta interval 30 detik. Narasi yang sudah tidak digunakan dan
+penyebutan polling 15 detik di panduan dihapus. PDF privat disimpan terpisah
+di `deliverables/panduan`, tidak dimasukkan ke Git atau aset publik.
+
+Pemeriksaan SSR memastikan pemilihan perangkat, font, perataan, unit, parameter,
+identitas serta batas kesegaran; `scripts/check-release.mjs` memeriksa kondisi
+yang sama melalui browser tanpa mengirim telemetry atau mengganti password.
+
 ## Mitra dan Kolam/Tambak
 
 Struktur operasional: **mitra → banyak kolam/tambak → perangkat dan riwayat**.
