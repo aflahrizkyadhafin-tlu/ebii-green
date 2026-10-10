@@ -118,7 +118,7 @@ const BENEFITS = [
 ];
 
 const WORKFLOW = [
-  { icon: <Droplets className="w-5 h-5" />, label: "Sensor IoT", desc: "5 parameter air + Signal", color: "from-blue-500 to-cyan-500" },
+  { icon: <Droplets className="w-5 h-5" />, label: "Sensor IoT", desc: "7 parameter air + Signal + meter energi", color: "from-blue-500 to-cyan-500" },
   { icon: <Wifi className="w-5 h-5" />, label: "IoT Gateway", desc: "Transmisi real-time", color: "from-indigo-500 to-violet-500" },
   { icon: <BarChart3 className="w-5 h-5" />, label: "Dashboard", desc: "Visualisasi data", color: "from-teal-500 to-emerald-500" },
   { icon: <Brain className="w-5 h-5" />, label: "AI Models", desc: "Prediction & forecast", color: "from-violet-500 to-purple-500" },
@@ -132,6 +132,9 @@ const PARAMS = [
   { label: "Ammonia", icon: <Droplets className="w-4 h-4" />, value: "0.42", unit: "mg/L", color: "text-blue-600", ring: "ring-blue-500/30" },
   { label: "Nitrate", icon: <Cpu className="w-4 h-4" />, value: "12.5", unit: "mg/L", color: "text-indigo-600", ring: "ring-indigo-500/30" },
   { label: "Nitrite", icon: <Activity className="w-4 h-4" />, value: "0.18", unit: "mg/L", color: "text-violet-600", ring: "ring-violet-500/30" },
+  { label: "DO", icon: <Droplets className="w-4 h-4" />, value: "6.2", unit: "mg/L", color: "text-blue-600", ring: "ring-blue-500/30" },
+  { label: "Salinitas", icon: <Droplets className="w-4 h-4" />, value: "15", unit: "ppt", color: "text-teal-600", ring: "ring-teal-500/30" },
+  { label: "Meter kumulatif", icon: <Gauge className="w-4 h-4" />, value: "125.5", unit: "kWh", color: "text-orange-600", ring: "ring-orange-500/30" },
   { label: "Status", icon: <Shield className="w-4 h-4" />, value: "Normal", unit: "", color: "text-teal-600", ring: "ring-teal-500/30" },
 ];
 

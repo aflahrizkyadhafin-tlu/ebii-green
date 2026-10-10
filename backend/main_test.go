@@ -102,6 +102,7 @@ func TestHTTPAndRealtime(t *testing.T) {
 		want         int
 	}{
 		{`{"deviceId":"device-a","values":{"signalDbm":-65}}`, testKey, 200},
+		{`{"deviceId":"device-a","values":{"signalDbm":-65,"do":6.2,"salinity":15,"voltage":220,"current":0.5,"power":99,"energy":125.5,"powerFactor":0.9}}`, testKey, 200},
 		{`{"deviceId":"device-a","values":{"signalDbm":-65}}`, "", 401},
 		{`{"deviceId":"device-a","values":{"signalDbm":87}}`, testKey, 400},
 		{`{"deviceId":"device-a","note":"unavailable"}`, testKey, 503},
@@ -230,6 +231,7 @@ func testMQTTStorageAcknowledgement(t *testing.T, secureWebsocket bool) {
 		accepted bool
 	}{
 		{`{"deviceId":"device-a","timestamp":"2026-10-09T00:00:00Z","values":{"signalDbm":-65}}`, true},
+		{`{"deviceId":"device-a","timestamp":"2026-10-10T00:00:00Z","values":{"signalDbm":-65,"do":6.2,"salinity":15,"voltage":220,"current":0.5,"power":99,"energy":125.5,"powerFactor":0.9}}`, true},
 		{`{"timestamp":"2026-10-05T00:00:00Z","values":{"signalDbm":-65}}`, true},
 		{`{"deviceId":"device-b","values":{"signalDbm":-65}}`, false},
 		{`{"note":"unavailable","values":{"signalDbm":-65}}`, false},

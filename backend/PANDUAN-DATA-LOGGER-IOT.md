@@ -24,6 +24,10 @@ simpan Device ID dan API key**. Pasang pada konfigurasi logger; jangan memasukka
 API key ke URL, kode publik, atau log. Sinkronkan jam dengan NTP. Logger RS485/
 Modbus/CSV membutuhkan gateway pembentuk JSON bila tidak mendukung transport ini.
 
+Untuk satu logger sensor air + energy meter, pilih **Sensor air / gateway gabungan + meter**;
+gunakan satu Device ID. Meter terpisah didaftarkan dengan Device ID
+sendiri. Jenis **Meter mini aerator** wajib mengirim `power` atau `energy`.
+
 ## 2. Parameter dan payload
 
 | Parameter | Key dalam values | Satuan | Rentang API |
@@ -34,10 +38,19 @@ Modbus/CSV membutuhkan gateway pembentuk JSON bila tidak mendukung transport ini
 | Ammonia | ammonia | mg/L | 0 sampai 1000 |
 | Nitrate | nitrate | mg/L | 0 sampai 10000 |
 | Nitrite | nitrite | mg/L | 0 sampai 1000 |
+| DO | do | mg/L | 0 sampai 30 |
+| Salinitas | salinity | ppt | 0 sampai 100 |
+| Tegangan | voltage | V | 0 sampai 1000 |
+| Arus | current | A | 0 sampai 1000 |
+| Daya aktif | power | W | 0 sampai 1000000 |
+| Meter kumulatif | energy | kWh | 0 sampai 1000000000 |
+| Faktor daya | powerFactor | Tanpa satuan | 0 sampai 1 |
 
 Rentang API bukan batas aman budidaya. **Status dihitung sistem**, tidak dikirim
 sebagai sensor. Gunakan RSSI dBm, bukan persen/CSQ mentah. Bentuk kimia mengikuti
 alat dan SOP; TAN/NH3 serta NO3-N/NO3 tidak dikonversi otomatis.
+DO memakai mg/L, bukan persen saturasi. Salinitas memakai ppt; jangan memasukkan
+persen, mS/cm atau PSU tanpa konversi yang sesuai dengan alat.
 
 Satu payload digunakan untuk HTTPS dan MQTT. Contoh berikut hanya ilustrasi;
 ganti Device ID, angka, dan timestamp dengan pengukuran asli.
@@ -45,14 +58,21 @@ ganti Device ID, angka, dan timestamp dengan pengukuran asli.
 ```json
 {
   "deviceId": "DEVICE_ID_DARI_ADMIN",
-  "timestamp": "2026-10-09T00:00:00.000Z",
+  "timestamp": "2026-10-10T00:00:00.000Z",
   "values": {
     "signalDbm": -65,
     "temperature": 28.5,
     "ph": 7.4,
     "ammonia": 0.12,
     "nitrate": 15,
-    "nitrite": 0.08
+    "nitrite": 0.08,
+    "do": 6.2,
+    "salinity": 15,
+    "voltage": 220,
+    "current": 0.5,
+    "power": 99,
+    "energy": 125.5,
+    "powerFactor": 0.9
   }
 }
 ```
@@ -62,6 +82,24 @@ ganti Device ID, angka, dan timestamp dengan pengukuran asli.
 - Timestamp adalah **waktu ukur ISO 8601 UTC**; Z berarti UTC, bukan WIB.
 - receivedAt ditambahkan server. Gabungkan parameter satu pengukuran dalam satu frame.
 - Kiriman baru memakai waktu ukur baru; retry mempertahankan waktu dan nilai asli.
+- Kirim hanya parameter yang tersedia; payload lama tetap diterima. `running`
+  (boolean, di luar `values`) opsional hanya bila status operasi benar-benar terukur.
+
+### Pembacaan energy meter
+
+- `energy` adalah register kWh kumulatif, bukan kWh per 30 detik dan bukan Wh.
+- Konsumsi = meter akhir − meter awal dari Device ID yang sama. Perlu minimal
+  dua pembacaan; interval reset/penurunan meter dilewati, bukan dibuat positif.
+- Contoh ilustrasi: 125,500 → 125,501 kWh menghasilkan 0,001 kWh. Pembacaan
+  pertama saja belum cukup. `power` saja tidak menghasilkan konsumsi kWh terukur.
+- Laporan memakai interval penuh yang kedua waktunya berada dalam periode.
+  Data manual tidak masuk konsumsi meter IoT. Gateway gabungan juga dihitung.
+- Meter yang dijumlahkan harus mencakup beban berbeda; jangan menggabungkan
+  meter induk dan submeter yang mengukur listrik sama.
+- Emisi listrik = konsumsi kWh × faktor kg CO₂/kWh yang dikonfigurasi Admin
+  berikut sumber, tahun, dan wilayah. Tanpa faktor valid, emisi belum tersedia.
+- Atur batas DO dan salinitas pada **Pengaturan → Batas kualitas air** sesuai SOP.
+  Salinitas tanpa batas tersimpan ditampilkan sebagai **Belum ada batas**.
 
 ## 3. HTTPS
 
@@ -121,7 +159,7 @@ Last Will : off
   "inserted": 1,
   "duplicates": 0,
   "pondId": "TAMBAK_TUJUAN",
-  "timestamp": "2026-10-09T00:00:00.000Z"
+  "timestamp": "2026-10-10T00:00:00.000Z"
 }
 ```
 

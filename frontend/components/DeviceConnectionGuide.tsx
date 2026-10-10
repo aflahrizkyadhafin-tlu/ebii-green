@@ -1,15 +1,24 @@
 "use client";
 
 import { Text } from "./PreferencesProvider";
+import { TELEMETRY_METRICS, METRICS } from "@/lib/operations-types";
 
 const codeStyle = "mt-3 overflow-x-auto rounded-lg bg-slate-950 p-4 font-[inherit] text-sm leading-relaxed text-teal-100";
+
+function JsonExample({ value }: { value: object }) {
+  return <div className="mt-3 min-w-0 overflow-hidden rounded-xl border border-slate-200">
+    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-teal-700">JSON · UTF-8</div>
+    <pre data-testid="json-example" className="overflow-x-auto bg-white p-4 font-[inherit] text-sm leading-6 text-slate-800"><code>{JSON.stringify(value, null, 2).split("\n").map((line, i) => <span key={i}>{line.split(/("(?:[^"\\]|\\.)*"\s*:)/g).map((part, j) => <span key={j} className={part.endsWith(":") ? "font-bold text-teal-700" : undefined}>{part}</span>)}{"\n"}</span>)}</code></pre>
+  </div>;
+}
 
 /** Examples only: viewing this guide never sends data or operates a relay. */
 export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { deviceId?: string }) {
   const topic = `ebii/v1/devices/${deviceId}`;
-  const payload = JSON.stringify({ deviceId, timestamp: "2026-10-09T00:00:00.000Z", values: {
+  const payload = { deviceId, timestamp: "2026-10-10T00:00:00.000Z", values: {
     signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
-  } }, null, 2);
+    do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9,
+  } };
   const sectionStyle = "rounded-lg border border-slate-200 p-4";
   return (
     <section data-testid="device-connection-guide" style={{ fontFamily: '"Times New Roman", Times, serif' }} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm [&_code]:font-[inherit]">
@@ -27,17 +36,22 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead><tr className="border-b border-slate-200"><th className="py-2"><Text>Parameter</Text></th><th>JSON key</th><th><Text>Satuan</Text></th></tr></thead>
-              <tbody>{[["Signal", "signalDbm", "dBm"], ["Temp", "temperature", "°C"], ["pH", "ph", "tanpa satuan"], ["Ammonia", "ammonia", "mg/L"], ["Nitrate", "nitrate", "mg/L"], ["Nitrite", "nitrite", "mg/L"]].map(([label, key, unit]) => <tr key={key} className="border-b border-slate-100"><td className="py-2">{label}</td><td><code>{key}</code></td><td><Text>{unit}</Text></td></tr>)}</tbody>
+              <tbody>{TELEMETRY_METRICS.map((key) => <tr key={key} className="border-b border-slate-100"><td className="py-2"><Text>{METRICS[key].label}</Text></td><td><code>{key}</code></td><td><Text>{METRICS[key].unit || "tanpa satuan"}</Text></td></tr>)}</tbody>
             </table>
           </div>
-          <pre className={codeStyle}>{payload}</pre>
+          <JsonExample value={payload} />
           <p className="mt-3"><Text>Contoh ilustrasi: ganti angka dan timestamp dengan hasil ukur asli. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>
           <p className="mt-2"><Text>Signal memakai RSSI dBm. Bentuk kimia Ammonia/Nitrate/Nitrite mengikuti alat; tidak ada konversi TAN/NH3 atau NO3-N/NO3 otomatis.</Text></p>
-          <pre className={codeStyle}>{"Meter aerator (opsional): values.power = W; values.energy = kWh kumulatif.\nGunakan perangkat jenis aerator; wajib power atau energy.\nKonsumsi energi = selisih dua meter kumulatif dari perangkat yang sama."}</pre>
+          <p className="mt-2"><Text>DO dalam mg/L; salinitas dalam ppt. Jangan mengirim persen, mS/cm, atau PSU tanpa konversi alat yang sesuai. Energy meter: voltage (V), current (A), power (W), energy (kWh kumulatif), powerFactor (0–1).</Text></p>
+          <p className="mt-2"><Text>Gateway gabungan dapat mengirim sensor air dan meter dalam satu payload dengan Device ID yang sama. Meter terpisah memakai Device ID sendiri. Jenis aerator wajib power atau energy. Jangan menghitung meter induk dan submeter untuk beban yang sama.</Text></p>
+          <p className="mt-2"><Text>Konsumsi kWh = meter akhir − meter awal dari perangkat yang sama. Interval reset dilewati. Minimal dua pembacaan diperlukan; data manual tidak dihitung sebagai konsumsi meter IoT.</Text></p>
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>3. Koneksi HTTPS / HTTP</Text></summary>
-          <pre className={codeStyle}>{`POST https://ebii.sivia.id/api/iot/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json\n\n${payload}\n\nRespons baru: {"accepted":true,"inserted":1,"duplicates":0}\nRetry sama: {"accepted":true,"inserted":0,"duplicates":1}`}</pre>
+          <pre className={codeStyle}>{"POST https://ebii.sivia.id/api/iot/telemetry\nAuthorization: Bearer API_KEY_PERANGKAT\nContent-Type: application/json"}</pre>
+          <p className="mt-3"><Text>Body memakai JSON pada bagian 2. Contoh respons berhasil:</Text></p>
+          <JsonExample value={{ accepted: true, inserted: 1, duplicates: 0 }} />
+          <p className="mt-2"><Text>Retry frame yang sama: inserted=0, duplicates=1, accepted=true.</Text></p>
           <p className="mt-3"><Text>Verifikasi sertifikat HTTPS. Hapus buffer hanya setelah HTTP 2xx, accepted=true, dan inserted+duplicates=1. Jika gagal, retry frame dan timestamp yang sama.</Text></p>
         </details>
         <details className={sectionStyle}>
@@ -45,10 +59,20 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID" }: { devi
           <pre className={codeStyle}>{`URL: wss://ebii.sivia.id/mqtt\nHost: ebii.sivia.id\nPort: 443 (WSS)\nPath: /mqtt\nSubprotocol: mqtt\nProtocol: MQTT 3.1.1 / MQTT 5\nClient ID: ${deviceId}\nUsername: ${deviceId}\nPassword: API_KEY_PERANGKAT\nQoS: 1; Retain: false; Last Will: off\nPublish: ${topic}/telemetry\nSubscribe: ${topic}/telemetry/ack`}</pre>
           <p className="mt-3"><Text>Gunakan client MQTT yang mendukung WSS dan CA publik HTTPS untuk ebii.sivia.id. Jika logger hanya mendukung MQTT TCP, gunakan HTTPS. Jangan menonaktifkan TLS.</Text></p>
           <p className="mt-2"><Text>Payload sama seperti HTTPS, termasuk deviceId. Subscribe ACK sebelum publish dan setelah reconnect. PUBACK bukan bukti penyimpanan. Tunggu accepted=true, httpStatus 2xx, timestamp cocok, dan inserted+duplicates=1; baru hapus buffer.</Text></p>
+          <JsonExample value={{ accepted: true, httpStatus: 200, inserted: 1, duplicates: 0, pondId: "TAMBAK_TUJUAN", timestamp: payload.timestamp }} />
         </details>
         <details className={sectionStyle}>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>5. Brush ON/OFF dan pengaman firmware</Text></summary>
-          <pre className={codeStyle}>{`Subscribe command: ${topic}/brush/command\nPublish state: ${topic}/brush/state\nPublish command ACK: ${topic}/brush/ack\nSubscribe report ACK: ${topic}/brush/report-ack\n\nMQTT state: {"deviceId":"${deviceId}","state":"OFF","timestamp":"WAKTU_UKUR_UTC"}\nMQTT ACK: {"deviceId":"${deviceId}","commandId":"ID_PERINTAH","success":true,"state":"ON","timestamp":"WAKTU_UKUR_UTC"}\n\nHTTP (Bearer API key):\nGET https://ebii.sivia.id/api/iot/commands?deviceId=${encodeURIComponent(deviceId)}\nPOST https://ebii.sivia.id/api/iot/brush\nState: {"deviceId":"${deviceId}","state":"OFF","timestamp":"WAKTU_UKUR_UTC","acknowledgement":false}\nACK: {"deviceId":"${deviceId}","state":"ON","timestamp":"WAKTU_UKUR_UTC","acknowledgement":true,"commandId":"ID_PERINTAH","success":true}`}</pre>
+          <pre className={codeStyle}>{`Subscribe command: ${topic}/brush/command\nPublish state: ${topic}/brush/state\nPublish command ACK: ${topic}/brush/ack\nSubscribe report ACK: ${topic}/brush/report-ack`}</pre>
+          <p className="mt-3 font-semibold">MQTT state</p>
+          <JsonExample value={{ deviceId, state: "OFF", timestamp: "WAKTU_UKUR_UTC" }} />
+          <p className="mt-3 font-semibold">MQTT command ACK</p>
+          <JsonExample value={{ deviceId, commandId: "ID_PERINTAH", success: true, state: "ON", timestamp: "WAKTU_UKUR_UTC" }} />
+          <pre className={codeStyle}>{`HTTP (Bearer API key):\nGET https://ebii.sivia.id/api/iot/commands?deviceId=${encodeURIComponent(deviceId)}\nPOST https://ebii.sivia.id/api/iot/brush`}</pre>
+          <p className="mt-3 font-semibold">HTTP state</p>
+          <JsonExample value={{ deviceId, state: "OFF", timestamp: "WAKTU_UKUR_UTC", acknowledgement: false }} />
+          <p className="mt-3 font-semibold">HTTP command ACK</p>
+          <JsonExample value={{ deviceId, state: "ON", timestamp: "WAKTU_UKUR_UTC", acknowledgement: true, commandId: "ID_PERINTAH", success: true }} />
           <p className="mt-3"><Text>Brush nonaktif secara default. Relay OFF saat boot dan otomatis OFF lokal setelah durasi ON, juga saat jaringan putus. ON 1–60 detik; perintah kedaluwarsa setelah 30 detik.</Text></p>
           <p className="mt-2"><Text>Periksa deviceId, waktu, expiresAt, dan sequence. Simpan sequence terakhir; abaikan ID ganda, urutan lama, dan ON yang digantikan OFF. ACK setelah tindakan diterapkan; jika gagal, success=false dan state aktual.</Text></p>
           <p className="mt-2"><Text>Laporkan state tiap 30 detik. Laporan lebih lama dari 60 detik: UNKNOWN, ON ditolak. ACK laporan bukan verifikasi mekanis motor. Jangan mengaktifkan brush hanya untuk menguji sensor.</Text></p>

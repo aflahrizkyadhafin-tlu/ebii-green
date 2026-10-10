@@ -11,6 +11,7 @@ export type Metric =
   | "signalStrength"
   | "signalDbm"
   | "do"
+  | "salinity"
   | "voltage"
   | "current"
   | "power"
@@ -30,7 +31,8 @@ export const METRICS: Record<
   // Preserve the original percentage field; it is not interchangeable with RSSI.
   signalStrength: { label: "Sinyal lama (persen)", unit: "%", min: 0, max: 100 },
   signalDbm: { label: "Signal", unit: "dBm", min: -200, max: 0 },
-  do: { label: "Oksigen terlarut (DO)", unit: "mg/L", min: 0, max: 30 },
+  do: { label: "DO", unit: "mg/L", min: 0, max: 30 },
+  salinity: { label: "Salinitas", unit: "ppt", min: 0, max: 100 },
   voltage: { label: "Tegangan", unit: "V", min: 0, max: 1000 },
   current: { label: "Arus", unit: "A", min: 0, max: 1000 },
   power: { label: "Daya aktif", unit: "W", min: 0, max: 1000000 },
@@ -41,6 +43,7 @@ export const OPTIONAL_QUALITY_METRICS = [
   "ammonia",
   "nitrite",
   "nitrate",
+  "salinity",
   "alkali",
   "acid",
 ] as const;
@@ -229,11 +232,13 @@ export interface Snapshot extends Omit<OperationsState, "violations"> {
   totalReadings: number;
 }
 export const DASHBOARD_QUALITY_METRICS = [
-  "temperature", "ph", "ammonia", "nitrate", "nitrite",
+  "temperature", "ph", "ammonia", "nitrate", "nitrite", "do", "salinity",
 ] as const;
+export const ENERGY_METRICS = ["voltage", "current", "power", "energy", "powerFactor"] as const;
 export const DASHBOARD_SENSOR_METRICS = [
   "signalDbm", ...DASHBOARD_QUALITY_METRICS,
 ] as const;
+export const TELEMETRY_METRICS = [...DASHBOARD_SENSOR_METRICS, ...ENERGY_METRICS] as const;
 
 export function latestMetricReading(
   readings: Reading[], pondId: string, sourceId: string, metric: Metric,
@@ -313,11 +318,14 @@ export function energySummary(
     runHours: number;
     coveredHours: number;
   }[] = [];
-  for (const device of devices.filter((d) => d.kind === "aerator")) {
+  // A combined water logger can carry a meter; never merge counters across device IDs.
+  for (const device of devices.filter((d) => d.kind === "aerator" ||
+    readings.some((r) => r.deviceId === d.id && r.pondId === d.pondId && r.source === "device" && r.values.energy !== undefined))) {
     const rows = readings
       .filter(
         (r) =>
           r.deviceId === device.id &&
+          r.pondId === device.pondId &&
           r.source === "device" &&
           r.values.energy !== undefined,
       )

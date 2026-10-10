@@ -14,6 +14,21 @@ Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan d
 payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
+## Revisi sensor · 10 Oktober 2026 · lokal, belum dideploy
+
+Kontrak telemetry diperluas dengan `do` (mg/L), `salinity` (ppt), dan pembacaan
+meter `voltage`, `current`, `power`, `energy`, `powerFactor`. DO dan meter sudah
+didukung oleh transport Go; validasi penyimpanan bersama sekarang menambahkan
+salinitas dan alarm batas opsional. Tidak ada schema migration, reset akun,
+atau penulisan ulang data historis. Perangkat water gabungan yang membawa meter
+masuk laporan energi, dengan pemisahan Device ID dan tambak.
+
+Go race/vet serta cross-build Linux lulus. QA terisolasi memeriksa semua 13 field
+melalui HTTP dan MQTT WebSocket pada interval nyata 30 detik, penyimpanan raw
+dan hasil kalibrasi, duplikasi, dan alarm. PDF revisi 3: empat halaman A4 Times
+New Roman, tabel unit/rentang, JSON rapi, dan ACK/retry. SSH server timeout;
+runtime produksi belum diperbarui dan database produksi tidak diubah.
+
 Panduan teknisi data logger dengan interval **30 detik**, payload lengkap,
 pengaturan MQTT/HTTPS, timestamp, ACK/retry, buffer offline, dan kapasitas riwayat:
 [PANDUAN-DATA-LOGGER-IOT.md](PANDUAN-DATA-LOGGER-IOT.md). Interval sampling/upload
@@ -83,7 +98,14 @@ Contoh payload, **bukan hasil pengukuran produksi**:
     "ph": 7.4,
     "ammonia": 0.12,
     "nitrate": 15,
-    "nitrite": 0.08
+    "nitrite": 0.08,
+    "do": 6.2,
+    "salinity": 15,
+    "voltage": 220,
+    "current": 0.5,
+    "power": 99,
+    "energy": 125.5,
+    "powerFactor": 0.9
   }
 }
 ```
@@ -93,6 +115,17 @@ parameter nitrogen dalam mg/L sesuai identitas kimia alat. `signalStrength`
 lama tetap persen, tidak dikonversi. Status kualitas air dihitung dashboard,
 bukan angka sensor atau status brush. Timestamp adalah waktu ukur UTC/NTP;
 paket lama disimpan sebagai riwayat tanpa mengganti kondisi terkini.
+
+DO memakai `do` (mg/L, 0–30); salinitas `salinity` (ppt, 0–100).
+Energy meter memakai `voltage` (V), `current` (A), `power` (W), `energy`
+(kWh kumulatif), `powerFactor` (0–1). Validasi terpusat pada penyimpanan
+`frontend/lib/server/operations.ts` / `METRICS`; Go meneruskan nilai tanpa
+konversi satuan melalui HTTP maupun MQTT. Parameter baru tetap opsional untuk
+kompatibilitas logger lama. Gateway air gabungan dapat membawa meter pada
+Device ID yang sama dan dihitung di laporan energi; meter terpisah menggunakan
+ID terpisah. Hindari cakupan meter tumpang tindih. Minimum dua titik diperlukan
+untuk konsumsi; meter reset tidak dibuat sebagai konsumsi positif. Input manual
+tetap berlabel manual dan tidak dihitung sebagai meter IoT.
 
 Publish MQTT pada `ebii/v1/devices/DEVICE_ID/telemetry`; sertakan deviceId pada
 payload, sama dengan Client ID dan username. Backend masih menerima payload

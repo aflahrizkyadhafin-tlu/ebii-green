@@ -50,7 +50,7 @@ try {
     check(await page.getByText(label, { exact: true }).isVisible(), `Latest admin summary is visible: ${label}`);
   }
   const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
-  check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 6, "Missing measurements stay unavailable in all six sensor cards");
+  check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Missing measurements stay unavailable in all eight sensor cards");
   check(await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).count() === 0, "Latest simple view is the default");
   await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
   await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).waitFor();
@@ -65,15 +65,15 @@ try {
   assert(measuredPond, "Isolated seed pond is required for measured-data UI checks.");
   const measured = await page.request.post(base + "/api/operations", { data: {
     action: "reading.manual", pondId: measuredPond.id, timestamp: new Date().toISOString(),
-    values: { signalDbm: -65, signalStrength: 87, temperature: 28.4, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08 },
+    values: { signalDbm: -65, signalStrength: 87, temperature: 28.4, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08, do: 6.2, salinity: 16 },
     note: "Pengukuran uji UI pada database lokal terisolasi.",
   } });
   check(measured.ok(), "Measured-data fixture is written only to the isolated test database");
   await page.getByRole("button", { name: "Perbarui", exact: true }).click();
   await page.getByLabel("Tambak", { exact: true }).selectOption(measuredPond.id);
-  for (const value of ["-65", "28,4", "7,4", "0,12", "15", "0,08"])
+  for (const value of ["-65", "28,4", "7,4", "0,12", "15", "0,08", "6,2", "16"])
     await quality.getByText(value, { exact: true }).waitFor();
-  check(true, "All six measured fields reach the latest cards without demo fallback");
+  check(true, "All eight measured fields reach the latest cards without demo fallback");
   const partial = await page.request.post(base + "/api/operations", { data: {
     action: "reading.manual", pondId: measuredPond.id, timestamp: new Date().toISOString(),
     values: { ammonia: 0 }, note: "Nilai nol terukur; paket parsial uji UI.",
@@ -99,18 +99,18 @@ try {
     await sensorTable.getByRole("button", { name: format, exact: true }).click();
     const download = await pendingDownload;
     const bytes = await readFile(await download.path());
-    check(download.suggestedFilename().startsWith("EBII-Data-Sensor-Tambak-"), `${format} exports the six-field sensor table`);
+    check(download.suggestedFilename().startsWith("EBII-Data-Sensor-Tambak-"), `${format} exports the sensor and meter table`);
     check(bytes.length > 100, `${format} sensor report is nonempty`);
     if (format === "CSV") {
       const csv = bytes.toString("utf8");
-      check(["Signal (dBm)", "Temp (°C)", "pH", "Ammonia (mg/L)", "Nitrate (mg/L)", "Nitrite (mg/L)", "Status"].every((label) => csv.includes(label)), "Sensor CSV contains every requested field and unit");
+      check(["Signal (dBm)", "Temp (°C)", "pH", "Ammonia (mg/L)", "Nitrate (mg/L)", "Nitrite (mg/L)", "DO (mg/L)", "Salinitas (ppt)", "Meter kumulatif (kWh)", "Status"].every((label) => csv.includes(label)), "Sensor CSV contains every requested field and unit");
       check(csv.includes('"-65"') && !csv.includes('"87"'), "Export preserves measured dBm without treating legacy percent as RSSI");
     } else check(format === "PDF" ? bytes.subarray(0, 5).toString() === "%PDF-" : bytes.subarray(0, 2).toString() === "PK", `${format} sensor report has a valid file signature`);
   }
   await page.goto(base + "/dashboard");
   await page.getByTestId("latest-dashboard").waitFor();
   await page.getByLabel("Tambak", { exact: true }).selectOption("pond-001");
-  check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 6, "Switching ponds never carries measurements into a different pond");
+  check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Switching ponds never carries measurements into a different pond");
   await page.screenshot({
     path: output + "/overview-desktop.png",
     fullPage: false,
@@ -172,6 +172,9 @@ try {
   await page
     .getByLabel("Temp (°C)", { exact: true })
     .fill("28.4");
+  await page.getByLabel("DO (mg/L)", { exact: true }).fill("6.2");
+  await page.getByLabel("Salinitas (ppt)", { exact: true }).fill("15");
+  await page.getByLabel("Meter kumulatif (kWh)", { exact: true }).fill("125.5");
   await page
     .getByLabel("Alat ukur, lokasi sampling, dan catatan *", { exact: true })
     .fill("Uji UI otomatis pada database lokal.");
@@ -179,7 +182,8 @@ try {
   await page
     .getByText("Data berhasil disimpan di server.", { exact: true })
     .waitFor();
-  check(true, "Manual Temp form saves successfully");
+  const manualSnapshot = await (await page.request.get(base + "/api/operations")).json();
+  check(manualSnapshot.readings.some((r) => r.source === "manual" && r.values.do === 6.2 && r.values.salinity === 15 && r.values.energy === 125.5), "Manual form saves DO, salinity and meter kWh without inventing an IoT source");
   const history = page.locator("section").filter({ has: page.getByRole("heading", { name: "Riwayat & ekspor", exact: true }) });
   for (const format of ["CSV", "Excel", "PDF"]) {
     const downloadPromise = page.waitForEvent("download");
@@ -266,7 +270,7 @@ try {
   await farmerPage.screenshot({ path: `${output}/petambak-mobile.png`, fullPage: false });
   check(errors.length === 0, `No browser runtime errors after dashboard interactions: ${errors.join("; ")}`);
   console.log(
-    `PASS ${checks} UI assertions: admin/petambak login, latest navigation, six measured fields and status, database-backed views, 13 pages, exports, and responsive layouts.`,
+    `PASS ${checks} UI assertions: admin/petambak login, latest navigation, eight measured fields and status, manual DO/salinity/meter, database-backed views, 13 pages, exports, and responsive layouts.`,
   );
 } finally {
   await browser.close();

@@ -10,7 +10,7 @@ import {
 import type { Snapshot } from "./operations-types";
 type Result = { id?: string; apiKey?: string; [key: string]: unknown };
 export function visibleSnapshot(snapshot: Snapshot): Snapshot {
-  const removed = ["do", "alkali", "acid"];
+  const removed = ["alkali", "acid"];
   const removedAlarms = new Set(snapshot.alarms.filter((alarm) => removed.includes(alarm.code)).map((alarm) => alarm.id));
   return { ...snapshot,
     alarms: snapshot.alarms.filter((alarm) => !removed.includes(alarm.code)),

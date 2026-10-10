@@ -92,7 +92,8 @@ func TestIntegrationThirtySecondTelemetry(t *testing.T) {
 		t.Fatal("QA MQTT ACK subscription failed", token.Error())
 	}
 	checks++
-	values := map[string]float64{"signalDbm": -65, "temperature": 28.5, "ph": 7.4, "ammonia": 0.12, "nitrate": 15, "nitrite": 0.08}
+	values := map[string]float64{"signalDbm": -65, "temperature": 28.5, "ph": 7.4, "ammonia": 0.12, "nitrate": 15, "nitrite": 0.08,
+		"do": 6.2, "salinity": 15, "voltage": 220, "current": 0.5, "power": 99, "energy": 125.5, "powerFactor": 0.9}
 	publish := func(payload []byte, timestamp string, inserted, duplicates float64) {
 		t.Helper()
 		token := mqttClient.Publish(topic(mqttID, "telemetry"), 1, false, payload)
@@ -179,5 +180,5 @@ func TestIntegrationThirtySecondTelemetry(t *testing.T) {
 	}
 	call("DELETE", "/api/auth", "", nil)
 	transport, _ := url.Parse(brokerURL)
-	t.Logf("PASS %d interval checks: HTTP and MQTT %s, T+0/30/60 real send times, six sensors, SQLite history, receipt time, duplicate retries, and no false stale/offline alarms.", checks, transport.Scheme)
+	t.Logf("PASS %d interval checks: HTTP and MQTT %s, T+0/30/60 real send times, water sensors including DO/salinity and energy meter, SQLite history, receipt time, duplicate retries, and no false stale/offline alarms.", checks, transport.Scheme)
 }

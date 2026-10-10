@@ -2,12 +2,33 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Pembaruan sensor · 10 Oktober 2026 · belum dideploy
+
+- DO `do` (mg/L), salinitas `salinity` (ppt), serta energy meter V/A/W/kWh/PF
+  tersedia pada input, grafik, riwayat, dan ekspor. Kartu air tetap terpisah dari
+  panel meter agar dashboard sederhana. Batas DO dan salinitas dapat diatur;
+  alarm/notifikasi DO lama ditampilkan kembali tanpa mengubah penyimpanan.
+- Logger gabungan dapat mengirim 13 nilai numerik dalam satu frame. Payload
+  lama tetap diterima; parameter tidak terbaca boleh dihilangkan. Identitas
+  perangkat, autentikasi, interval 30 detik, domain, dan isolasi akun tetap sama.
+- Panduan web memakai blok JSON berindentasi, field yang ditandai, serta contoh
+  ACK dan brush terpisah. PDF revisi 3 berisi empat halaman A4, font Times New
+  Roman tersemat; setiap halaman dirender dan diperiksa. PDF lama dipertahankan.
+- QA lokal: Go race/vet dan cross-build Linux; lint/TypeScript; build produksi
+  webpack Node 22 tanpa mock font; validasi/rentang, alarm, kalibrasi, raw values,
+  serta HTTP/MQTT/SQLite diuji. Pengiriman nyata T+0/30/60 lulus untuk semua field.
+  Browser memeriksa Admin/Petambak, responsivitas, font/domain, JSON, dan ekspor.
+- SSH server timeout saat pemeriksaan; situs publik tetap merespons HTTP 200.
+  Belum ada pembaruan image/binary server atau perubahan database produksi.
+  Build image Linux dan verifikasi produksi menunggu akses SSH/VPN pulih.
+  Pengujian sensor, meter, dan brush fisik belum dilakukan.
+
 ## Delapan modul
 
 1. **Perangkat & Integrasi IoT**: registrasi meter/sensor, API key per perangkat (hanya tampil sekali), rotasi, online/stale/offline, waktu pengukuran dan waktu diterima.
-2. **Pusat Alarm**: Temp/pH dan batas Ammonia, Nitrate, Nitrite, kehilangan telemetri, anomali daya, pemulihan, acknowledgement terpisah, penanggung jawab, catatan tindakan, antrean Telegram/WhatsApp dan retry. Worker memeriksa kondisi setiap 60 detik walaupun browser ditutup. Alarm parameter lama tidak ditampilkan, tanpa menghapus rekamannya.
+2. **Pusat Alarm**: Temp/pH/DO dan batas Ammonia, Nitrate, Nitrite, Salinitas, kehilangan telemetri, anomali daya, pemulihan, acknowledgement terpisah, penanggung jawab, catatan tindakan, antrean Telegram/WhatsApp dan retry. Worker memeriksa kondisi setiap 60 detik walaupun browser ditutup. Alarm Alkali/Acid tidak ditampilkan, tanpa menghapus rekamannya.
 3. **Aerator Intelligence**: V/A/W/kWh/PF, status running, jam operasi terkonfirmasi, alarm beban rendah/tinggi/operasi di luar ekspektasi yang menetap selama durasi konfigurasi. expectedOn adalah ekspektasi, bukan perintah kendali atau scheduler otomatis.
-4. **Monitoring Sensor**: Signal (dBm), Temp (°C), pH, Ammonia (mg/L), Nitrate (mg/L), Nitrite (mg/L), dan Status. Pencatatan perangkat/manual, pemisahan sumber, grafik, riwayat, dan ekspor. Parameter Alkali, Acid, dan DO tidak ada pada antarmuka aktif.
+4. **Monitoring Sensor**: Signal (dBm), Temp (°C), pH, Ammonia (mg/L), Nitrate (mg/L), Nitrite (mg/L), DO (mg/L), Salinitas (ppt), dan Status. Input manual, grafik, riwayat, dan ekspor juga menerima V/A/W/kWh/PF; data manual tidak dianggap sebagai konsumsi meter IoT. Dashboard menempatkan lima pembacaan meter pada panel tersendiri. Alkali dan Acid tetap tidak ditampilkan, tanpa menghapus data lama.
 5. **Logbook & Siklus**: tebar, pakan, pergantian air, kematian, sampling, panen, biaya/tindakan, tutup siklus, estimasi survival dan FCR berbasis catatan. Siklus ditutup tidak menerima catatan tambahan.
 6. **Biaya, Energi & Karbon**: selisih meter aktual, tarif terkonfigurasi, biaya logbook/perawatan, intensitas kWh/kg panen, perbandingan baseline estimasi, faktor emisi dengan sumber/tahun/wilayah. Tidak ada faktor emisi atau tarif universal yang dikarang.
 7. **Perawatan & Kalibrasi**: rencana/jatuh tempo, penyelesaian dan biaya, koefisien skala/offset sensor. Data mentah disimpan; koreksi hanya berlaku untuk pembacaan berikutnya, tidak menulis ulang sejarah.
@@ -19,7 +40,7 @@ Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT 
 
 Landing page, login, demo tamu, dan dashboard memakai light mode serta bahasa Indonesia secara bawaan, termasuk ketika tema perangkat pengguna gelap. Tombol bulan/matahari dan pemilih ID/EN tersedia di navigasi. Pilihan disimpan setahun pada cookie `ebii_theme` dan `ebii_language`; server memvalidasi nilainya dan menginisialisasi HTML sebelum halaman dirender. Tidak ada perubahan pada cookie autentikasi, akun, password, atau database.
 
-Logo tetap menggunakan aset asli `EBII Green System Logo - Light.png` dan `EBII Green System Logo - Dark.png`. Enam parameter sensor beserta Status berlaku pada kartu, riwayat, formulir manual, pilihan grafik/model, kalibrasi, dan batas kualitas air. URL lama `/dashboard/do` dialihkan ke `/dashboard/sensors`. Data/API legacy tetap kompatibel; menghapus parameter dari antarmuka tidak menghapus data historis atau mengubah batas DO yang tersimpan. Angka, nama tambak/perangkat, catatan pengguna, rupiah, dan waktu WIB tetap mempertahankan data asal.
+Logo tetap menggunakan aset asli `EBII Green System Logo - Light.png` dan `EBII Green System Logo - Dark.png`. Delapan field sensor beserta Status berlaku pada kartu, riwayat, formulir manual, pilihan grafik/model, dan kalibrasi sensor air. Batas DO dapat diubah kembali; salinitas memakai pasangan batas opsional. URL lama `/dashboard/do` tetap dialihkan ke halaman sensor terpadu. Data/API legacy tetap kompatibel, tanpa menghapus data historis. Nama tambak/perangkat, catatan pengguna, rupiah, dan waktu WIB tetap mempertahankan data asal.
 
 `npm run check:preferences` memeriksa render komponen kedua role, inisialisasi cookie, ID/EN, logo, parameter, data kosong, dan non-mutasi data tanpa membuka server atau database. Router/jaringan dan dimensi grafik menggunakan stub; ini bukan pemeriksaan visual browser. Pengujian Playwright pada `scripts/check-release.mjs` juga mencakup penggantian tema/bahasa dan persistensi setelah reload.
 
@@ -101,12 +122,19 @@ Gunakan endpoint realtime `POST https://ebii.sivia.id/api/iot/telemetry`.
 MQTT melalui domain tersedia pada `wss://ebii.sivia.id/mqtt` (443, subprotocol
 `mqtt`, client mendukung WSS), diproxy ke listener Go internal tanpa port baru
 yang dipublikasikan. Client ID = username = deviceId; password = API key.
-Payload mempertahankan deviceId, timestamp, dan enam parameter sensor; kirim
-setiap 30 detik. Logger tanpa WSS menggunakan HTTPS. Panduan ringkas:
+Payload mempertahankan deviceId, timestamp, delapan field sensor (termasuk DO
+dan salinitas), serta lima field energy meter opsional; kirim setiap 30 detik.
+Logger tanpa WSS dapat menggunakan HTTPS jika didukung. Panduan ringkas:
 [PANDUAN-DATA-LOGGER-IOT.md](../backend/PANDUAN-DATA-LOGGER-IOT.md).
 Panduan di Perangkat & IoT memakai Times New Roman; font bagian web lain tidak
 diubah. Instalasi firmware, pemasangan meter aman, dan validasi sensor tetap
 pekerjaan lapangan.
+
+Gateway gabungan jenis water dapat mengirim sensor dan meter pada Device ID yang
+sama. Selisih meter kWh dari gateway ini masuk laporan energi, tanpa mencampur
+sumber/tambak. Meter terpisah memakai Device ID berbeda. Hindari penghitungan
+ganda meter induk/submeter yang mengukur beban sama. Satu pembacaan belum cukup
+untuk konsumsi; tanpa cakupan interval, konsumsi/emisi ditampilkan belum tersedia.
 
 ## Makna perhitungan
 

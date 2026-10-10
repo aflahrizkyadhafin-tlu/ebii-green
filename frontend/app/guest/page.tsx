@@ -37,6 +37,9 @@ const DEMO_SENSORS = [
   { label: "Ammonia", value: "0.42", unit: "mg/L", icon: <Droplets className="h-3.5 w-3.5" />, status: "Normal" },
   { label: "Nitrate", value: "12.5", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
   { label: "Nitrite", value: "0.18", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
+  { label: "DO", value: "6.2", unit: "mg/L", icon: <Droplets className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
+  { label: "Salinitas", value: "15", unit: "ppt", icon: <Droplets className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
+  { label: "Meter kumulatif", value: "125.5", unit: "kWh", icon: <Zap className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
 ];
 
 const TOUR_ITEMS: {
@@ -74,7 +77,7 @@ const TOUR_ITEMS: {
 ];
 
 const WORKFLOW = [
-  { title: "Sensor membaca air", desc: "Lima parameter air dan Signal dicatat, lalu status dihitung.", icon: <Droplets className="h-5 w-5" /> },
+  { title: "Sensor membaca air", desc: "Tujuh parameter air, Signal, dan meter energi dicatat; status air dihitung sistem.", icon: <Droplets className="h-5 w-5" /> },
   { title: "Data terkirim aman", desc: "Gateway IoT menghubungkan tambak ke platform.", icon: <Wifi className="h-5 w-5" /> },
   { title: "AI memberi insight", desc: "Prediction dan forecast mendukung keputusan.", icon: <Brain className="h-5 w-5" /> },
   { title: "Tindakan lebih tepat", desc: "Aerasi dan energi dapat dioptimalkan.", icon: <Zap className="h-5 w-5" /> },
@@ -87,6 +90,9 @@ const PARAMETERS = [
   { name: "Ammonia (mg/L)", desc: "Limbah organik", icon: <Droplets className="h-4 w-4" /> },
   { name: "Nitrate (mg/L)", desc: "Hasil nitrifikasi", icon: <Activity className="h-4 w-4" /> },
   { name: "Nitrite (mg/L)", desc: "Risiko toksisitas", icon: <Activity className="h-4 w-4" /> },
+  { name: "DO (mg/L)", desc: "Oksigen terlarut", icon: <Droplets className="h-4 w-4" /> },
+  { name: "Salinitas (ppt)", desc: "Kadar garam", icon: <Droplets className="h-4 w-4" /> },
+  { name: "Meter kumulatif (kWh)", desc: "Energi listrik terukur", icon: <Zap className="h-4 w-4" /> },
   { name: "Status", desc: "Kondisi berdasarkan data dan batas", icon: <ShieldCheck className="h-4 w-4" /> },
 ];
 

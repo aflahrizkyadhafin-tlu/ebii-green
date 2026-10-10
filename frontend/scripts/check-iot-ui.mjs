@@ -36,14 +36,32 @@ try {
   };
   await report("OFF");
   await controls.getByText("OFF", { exact: true }).waitFor();
-  await page.getByLabel("Sumber data kualitas air", { exact: true }).selectOption(device.id);
+  const waterSource = page.getByLabel("Sumber data kualitas air", { exact: true });
+  if (await waterSource.count()) await waterSource.selectOption(device.id);
   const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
+  const energySummary = page.locator("section").filter({ has: page.getByRole("heading", { name: "Energi & Karbon · 24 Jam Terakhir", exact: true }) });
+  const beforeText = await energySummary.getByText("Konsumsi listrik", { exact: true }).locator("..").locator("p").last().textContent();
+  const beforeKwh = Number(beforeText.replaceAll(".", "").replace(",", ".").replace(" kWh", "")) || 0;
   const metric = await page.request.post(base + "/api/iot/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: {
-    deviceId: device.id, timestamp: new Date().toISOString(), values: { signalDbm: -72, temperature: 29.1, ph: 7.8, ammonia: 0, nitrate: 12, nitrite: 0.06 },
+    deviceId: device.id, timestamp: new Date().toISOString(), values: { signalDbm: -72, temperature: 29.1, ph: 7.8, ammonia: 0, nitrate: 12, nitrite: 0.06, do: 6.2, salinity: 16, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9 },
   } });
-  check(metric.ok(), "Six-field reading is accepted through HTTP Go");
-  for (const value of ["-72", "29,1", "7,8", "0", "12", "0,06"]) await quality.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
-  check(true, "All six measured fields refresh without clicking refresh or waiting for the 15-second poll");
+  check(metric.ok(), "All 13 numeric fields are accepted through HTTP Go");
+  for (const value of ["-72", "29,1", "7,8", "0", "12", "0,06", "6,2", "16"]) await quality.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
+  check(true, "All eight sensor fields refresh without clicking refresh or waiting for the 15-second poll");
+  await page.getByLabel("Sumber meter", { exact: true }).selectOption(device.id);
+  const meter = page.getByTestId("energy-meter-readings");
+  for (const value of ["220 V", "0,5 A", "99 W", "125,5 kWh", "0,9"]) await meter.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
+  check(true, "Combined gateway meter values refresh live in their own panel");
+  const partialMeter = await page.request.post(base + "/api/iot/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: {
+    deviceId: device.id, timestamp: new Date().toISOString(), values: { energy: 125.501 },
+  } });
+  check(partialMeter.ok(), "Partial cumulative meter frame is accepted");
+  await meter.getByText("125,501 kWh", { exact: true }).waitFor({ timeout: 6000 });
+  check(await quality.getByText("6,2", { exact: true }).isVisible(), "Meter-only updates preserve the latest DO measurement");
+  const expectedKwh = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(beforeKwh + 0.001) + " kWh";
+  await energySummary.getByText(expectedKwh, { exact: true }).waitFor({ timeout: 6000 });
+  check(true, "Combined water gateway consumption uses two cumulative readings, not a sum of counters");
+  await page.screenshot({ path: output + "/water-and-meter-desktop.png", fullPage: true });
   page.on("dialog", (dialog) => dialog.accept()); // Only a virtual controller in this loopback fixture.
   await controls.getByRole("button", { name: "Brush ON", exact: true }).click();
   await controls.getByText("Perintah ON: Dalam antrean", { exact: true }).waitFor();
@@ -74,6 +92,12 @@ try {
   await page.goto(base + "/dashboard/devices");
   const guide = page.getByTestId("device-connection-guide");
   await guide.getByRole("heading", { name: "Panduan koneksi alat ke EBII", exact: true }).waitFor();
+  await guide.getByText("2. Parameter dan contoh payload", { exact: true }).click();
+  const json = JSON.parse(await guide.getByTestId("json-example").first().innerText());
+  check(json.values.do === 6.2 && json.values.salinity === 15 && json.values.energy === 125.5 && typeof json.deviceId === "string", "Highlighted JSON remains valid and copyable with explicit Device ID and all new fields");
+  for (const block of await guide.getByTestId("json-example").all())
+    check(typeof JSON.parse(await block.textContent()) === "object", "Every telemetry, ACK and brush example is valid copyable JSON");
+  await guide.screenshot({ path: output + "/connection-guide-json.png" });
   check(await page.getByText("Aktifkan kontrol brush pada perangkat", { exact: true }).isVisible(), "Admin can explicitly provision firmware-ready brush capability");
   await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
   check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
@@ -94,5 +118,5 @@ try {
   await page.waitForURL(base + "/");
   check((await page.request.get(base + "/api/operations")).status() === 401, "Logout revokes authorization while background updates remain stopped");
   check(errors.length === 0, "No browser runtime or console errors: " + errors.join("; "));
-  console.log("PASS " + checks + " IoT UI assertions: live six-field updates, firmware-confirmed brush controls, HTTP command fallback, responsive layouts and provisioning.");
+  console.log("PASS " + checks + " IoT UI assertions: live water/meter updates, cumulative kWh, firmware-confirmed brush controls, HTTP command fallback, pretty JSON, responsive layouts and provisioning.");
 } finally { await browser.close(); }

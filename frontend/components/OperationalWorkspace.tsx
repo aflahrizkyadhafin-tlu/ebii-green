@@ -25,6 +25,8 @@ import {
   energySummary,
   DASHBOARD_QUALITY_METRICS,
   DASHBOARD_SENSOR_METRICS,
+  ENERGY_METRICS,
+  TELEMETRY_METRICS,
   latestMetricReading,
   dashboardMetricStatus,
   dashboardSourceStatus,
@@ -51,7 +53,7 @@ export type OperationMode =
   | "users"
   | "account";
 const TITLES: Record<OperationMode, [string, string]> = {
-  overview: ["Dashboard Tambak", "Pantau Signal, Temp, pH, Ammonia, Nitrate, Nitrite, dan status kualitas air berdasarkan data server."],
+  overview: ["Dashboard Tambak", "Pantau kualitas air termasuk DO dan salinitas, sinyal perangkat, serta pembacaan energy meter berdasarkan data server."],
   devices: [
     "Perangkat & Integrasi IoT",
     "Daftarkan perangkat, atur interval kesehatan, lalu kirim telemetri melalui HTTPS dengan API key khusus perangkat.",
@@ -90,7 +92,7 @@ const TITLES: Record<OperationMode, [string, string]> = {
   ],
   settings: [
     "Threshold Kualitas Air",
-    "Atur batas Temp, pH, Ammonia, Nitrate, dan Nitrite per tambak sesuai SOP budidaya.",
+    "Atur batas Temp, pH, Ammonia, Nitrate, Nitrite, DO, dan Salinitas per tambak sesuai SOP budidaya.",
   ],
   users: [
     "Pengguna & Cakupan Akses",
@@ -559,6 +561,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const { t } = usePreferences();
   const { mode } = usePetambakMode();
   const [selectedSource, setSelectedSource] = useState("");
+  const [selectedMeter, setSelectedMeter] = useState("");
   const [metric, setMetric] = useState<Metric>("ph");
   const pond = data.ponds.find((p) => p.id === pondId);
   const now = Date.parse(data.now);
@@ -577,6 +580,9 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const online = devices.filter((d) => deviceHealth(d, now) === "online");
   const energy = energySummary(data.readings, devices, now - 24 * 3600000, now);
   const hasEnergy = energy.coveredHours > 0;
+  const meters = devices.filter((d) => d.kind === "aerator" || data.readings.some((r) =>
+    r.deviceId === d.id && r.pondId === pondId && ENERGY_METRICS.some((key) => r.values[key] !== undefined)));
+  const meterId = meters.some((d) => d.id === selectedMeter) ? selectedMeter : meters[0]?.id;
   const hasFactor = data.settings.carbonFactor !== null &&
     Number.isFinite(data.settings.carbonFactor) && data.settings.carbonSource.trim() &&
     /^20\d{2}$/.test(data.settings.carbonYear) && data.settings.carbonRegion.trim();
@@ -592,6 +598,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
     const value = reading?.values[key];
     const range = key === "ph" ? { min: pond.phMin, max: pond.phMax } :
       key === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
+      key === "do" ? { min: pond.doMin, max: pond.doMax } :
       pond.qualityLimits?.[key];
     const status = connectionError && reading ? "Data lama" : dashboardMetricStatus(data, pondId, source, key, now);
     const label = METRICS[key].label;
@@ -647,13 +654,27 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <div data-testid="sensor-status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
               <div><p className="text-xs font-semibold text-slate-500"><Text>Status</Text></p><p className="mt-1 text-sm font-bold text-slate-800"><Text>{overall}</Text></p></div>
               <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
-              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti lima parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</Text></p>
+              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti tujuh parameter terukur, kesegaran data, dan batas tambak; bukan status kendali aerator.</Text></p>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan tambak.</Text></p>
               <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
+          <Card title="Pembacaan Energy Meter">
+            {meters.length > 0 && <label className="mb-3 block max-w-sm text-xs font-semibold text-slate-500"><Text>Sumber meter</Text><select aria-label={t("Sumber meter")} className={`${inputStyle} mt-1`} value={meterId} onChange={(event) => setSelectedMeter(event.target.value)}>
+              {meters.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select></label>}
+            <div data-testid="energy-meter-readings" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {ENERGY_METRICS.map((key) => {
+                const reading = meterId ? latestMetricReading(data.readings, pondId, meterId, key) : undefined;
+                const device = meters.find((d) => d.id === meterId);
+                const fresh = !connectionError && reading && device && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
+                return <div key={key} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{reading ? fmt(reading.values[key], 3) : "—"} {METRICS[key].unit}</p><p className="mt-1 text-xs text-slate-500"><Text>{!reading ? "Belum ada data" : fresh ? "Terbaru" : "Data lama"}</Text>{reading ? ` · ${time(reading.timestamp)}` : ""}</p></div>;
+              })}
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Meter kWh adalah angka kumulatif, bukan konsumsi per kiriman. Data logger gabungan dapat mengirim sensor air dan meter dalam satu payload.</Text></p>
+          </Card>
           <Card title="Energi & Karbon · 24 Jam Terakhir">
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -730,7 +751,7 @@ function Devices({
       type: "select",
       value: editing?.kind,
       options: [
-        { value: "water", label: "Sensor kualitas air / gateway" },
+        { value: "water", label: "Sensor air / gateway gabungan + meter" },
         { value: "aerator", label: "Meter mini aerator" },
       ],
     },
@@ -1187,13 +1208,13 @@ function Sensors({
     .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   const latest = rows[0];
-  const numericFields = DASHBOARD_SENSOR_METRICS;
-  const sensorHead = ["Waktu ukur", "Sumber", "Signal (dBm)", "Temp (°C)", "pH", "Ammonia (mg/L)", "Nitrate (mg/L)", "Nitrite (mg/L)", "Status"];
+  const numericFields = TELEMETRY_METRICS;
+  const sensorHead = ["Waktu ukur", "Sumber", ...TELEMETRY_METRICS.map((key) => `${METRICS[key].label}${METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}`), "Status"];
   const sensorRows = subset.readings
-    .filter((r) => r.pondId === pondId && DASHBOARD_SENSOR_METRICS.some((key) => r.values[key] !== undefined))
+    .filter((r) => r.pondId === pondId && TELEMETRY_METRICS.some((key) => r.values[key] !== undefined))
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp)).map((r) => [
       time(r.timestamp), r.deviceId ? data.devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId : "Manual",
-      ...DASHBOARD_SENSOR_METRICS.map((key) => r.values[key] ?? ""),
+      ...TELEMETRY_METRICS.map((key) => r.values[key] ?? ""),
       dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
     ]);
   return (
@@ -1249,7 +1270,7 @@ function Sensors({
                 value={metric}
                 onChange={(event) => setMetric(event.target.value as Metric)}
               >
-                {DASHBOARD_SENSOR_METRICS.map((key) => (
+                {TELEMETRY_METRICS.map((key) => (
                   <option key={key} value={key}>
                     <Text>{METRICS[key].label}</Text>
                   </option>
@@ -1380,7 +1401,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
           },
           {
             label: "Energi tercatat · 24 jam",
-            value: `${fmt(summary.kwh, 4)} kWh`,
+            value: summary.coveredHours > 0 ? `${fmt(summary.kwh, 4)} kWh` : "Belum tersedia",
             note: `${fmt(summary.coveredHours)} jam-perangkat terukur`,
           },
           {
@@ -1793,14 +1814,13 @@ function Costs({
         items={[
           {
             label: "Energi meter aktual",
-            value: `${fmt(summary.kwh, 4)} kWh`,
+            value: summary.coveredHours > 0 ? `${fmt(summary.kwh, 4)} kWh` : "Belum tersedia",
             note: `Cakupan ${fmt(summary.coveredHours)} jam-perangkat; ${summary.resets} reset meter dilewati`,
           },
           {
             label: "Biaya listrik",
-            value: settings.tariffPerKwh
-              ? money(energyCost)
-              : "Tarif belum diatur",
+            value: summary.coveredHours === 0 ? "Belum tersedia" : settings.tariffPerKwh
+              ? money(energyCost) : "Tarif belum diatur",
             note: settings.tariffPerKwh
               ? `${money(settings.tariffPerKwh)} / kWh`
               : "Isi tarif sesuai tagihan / golongan pelanggan",
@@ -1887,9 +1907,8 @@ function Costs({
               Emisi penggunaan listrik terestimasi
             </Text></p>
             <p className="mt-2 text-xl font-bold">
-              <Text>{settings.carbonFactor !== null
-                ? `${fmt(summary.kwh * settings.carbonFactor)} kg CO₂e`
-                : "Faktor belum diatur"}</Text>
+              <Text>{summary.coveredHours === 0 ? "Belum tersedia" : settings.carbonFactor !== null
+                ? `${fmt(summary.kwh * settings.carbonFactor)} kg CO₂e` : "Faktor belum diatur"}</Text>
             </p>
           </div>
         </div>
@@ -2527,7 +2546,7 @@ function Thresholds({
   const { t } = usePreferences();
   const pond = data.ponds.find((p) => p.id === pondId);
   if (!pond) return null;
-  const chemistryMetrics = DASHBOARD_QUALITY_METRICS.filter((metric) => metric !== "temperature" && metric !== "ph");
+  const chemistryMetrics = DASHBOARD_QUALITY_METRICS.filter((metric) => metric !== "temperature" && metric !== "ph" && metric !== "do");
   return (
     <Card
       title={`${t("Batas kualitas air")} · ${pond.name}`}
@@ -2537,6 +2556,22 @@ function Thresholds({
         key={pond.id}
         reset={false}
         fields={[
+          {
+            name: "doMin",
+            label: "DO minimum (mg/L)",
+            type: "number",
+            min: 0,
+            max: 30,
+            value: pond.doMin,
+          },
+          {
+            name: "doMax",
+            label: "DO maksimum (mg/L)",
+            type: "number",
+            min: 0,
+            max: 30,
+            value: pond.doMax,
+          },
           {
             name: "phMin",
             label: "pH minimum",

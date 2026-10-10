@@ -82,13 +82,13 @@ try {
     const snapshot = await response.json();
     check(snapshot.user.role === role, "Role is determined by the server");
     const quality = page.locator('[aria-label="Kualitas Air Tambak"]');
-    check(await quality.getByTestId("sensor-card").count() === 6, "Exactly six measured sensor cards");
-    for (const label of ["Signal", "Temp", "pH", "Ammonia", "Nitrate", "Nitrite", "Status"])
+    check(await quality.getByTestId("sensor-card").count() === 8, "Exactly eight measured sensor cards");
+    for (const label of ["Signal", "Temp", "pH", "Ammonia", "Nitrate", "Nitrite", "DO", "Salinitas", "Status"])
       check(await quality.getByText(label, { exact: true }).isVisible(), "Required field is visible: " + label);
     check(await quality.getByText("dBm", { exact: true }).isVisible(), "Signal has dBm units");
     check(await quality.getByText("Alkali", { exact: true }).count() === 0 && await quality.getByText("Acid", { exact: true }).count() === 0, "Legacy optional slots are absent from the requested dashboard");
     if (!snapshot.readings.length) {
-      check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 6, "Missing values are never fabricated");
+      check(await quality.getByTestId("sensor-card").getByText("Belum ada data", { exact: true }).count() === 8, "Missing values are never fabricated");
       check(await page.getByTestId("sensor-status").getByText("Normal", { exact: true }).count() === 0, "Empty pond is not marked normal");
     }
     await logo(page.locator("header"), "Light");
@@ -148,12 +148,12 @@ try {
     check((await guide.locator("pre").first().evaluate((element) => getComputedStyle(element).fontFamily)).includes("Times New Roman"), "Technical code blocks inherit Times New Roman");
     check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(await guide.innerText()), "Guide uses domains without exposing numeric IP addresses");
     await guide.getByText("5. Brush ON/OFF dan pengaman firmware", { exact: true }).click();
-    check(await guide.locator("pre").filter({ hasText: "acknowledgement\":false" }).isVisible(), "Brush HTTP examples include state and ACK distinction");
+    check(await guide.getByTestId("json-example").filter({ hasText: '"acknowledgement": false' }).isVisible(), "Brush HTTP examples include state and ACK distinction");
     if (role === "admin") await page.screenshot({ path: output + "/admin-device-guide.png", fullPage: true, animations: "disabled" });
     for (const route of ["sensors", "settings", "maintenance", "ai-evaluation"]) {
       await page.goto(base + "/dashboard/" + route);
       const labels = await page.locator("main label, main option, main th").allTextContents();
-      check(labels.every((label) => !/Oksigen|Alkalinitas|Keasaman|\bDO\b|\bAcid\b/.test(label)), "No retired parameter controls on " + route);
+      check(labels.every((label) => !/Alkalinitas|Keasaman|\bAcid\b/.test(label)), "No retired parameter controls on " + route);
     }
     await page.goto(base + "/dashboard");
     await page.getByTestId("latest-dashboard").waitFor();
@@ -183,5 +183,5 @@ try {
     await context.close();
   }
   check(errors.length === 0, "No browser runtime or console errors: " + errors.join("; "));
-  console.log("PASS " + checks + " read-only release checks: latest dashboard, six sensors plus Status, original logos, account scope, responsive views, modules, and logout.");
+  console.log("PASS " + checks + " read-only release checks: latest dashboard, eight sensors plus Status, meter panel, original logos, account scope, responsive views, modules, and logout.");
 } finally { await browser.close(); }

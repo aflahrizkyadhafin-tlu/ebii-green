@@ -314,6 +314,28 @@ check(snapshot.readings.some((r) => r.deviceId === waterId && r.values.signalDbm
 await send(waterKey, { deviceId: waterId, timestamp: iso(10), values: { signalDbm: 87 } }, 400);
 await send(waterKey, { deviceId: waterId, timestamp: iso(20), values: { signalDbm: -201 } }, 400);
 await act({ action: "reading.manual", pondId, timestamp: iso(30), values: { signalDbm: -72, temperature: 28, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08 }, note: "Enam parameter pada basis data pengujian terisolasi." }, farmer);
+const extended = { signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
+  do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9 };
+const extendedTime = iso(100);
+await send(waterKey, { deviceId: waterId, timestamp: extendedTime, values: extended });
+snapshot = (await request("/api/operations", { cookie: farmer })).result;
+const extendedStored = snapshot.readings.find((r) => r.deviceId === waterId && r.timestamp === extendedTime);
+check(Object.entries(extended).every(([key, value]) => extendedStored.rawValues[key] === value), "All 13 numeric fields retain raw values in SQLite");
+check(extendedStored.values.do === 6.4 && extendedStored.values.salinity === 15 && extendedStored.values.energy === 125.5, "DO calibration and unmodified salinity/kWh coexist in one gateway");
+for (const [metric, invalid] of [["salinity", -1], ["salinity", 101], ["do", 31], ["energy", -0.1], ["powerFactor", 1.1], ["salinity", "15"], ["salinity", null]])
+  await send(waterKey, { deviceId: waterId, timestamp: iso(200), values: { [metric]: invalid } }, 400);
+await act({ action: "pond.threshold", pondId, doMin: 4, doMax: 12, phMin: 6.8, phMax: 8.2,
+  temperatureMin: 26, temperatureMax: 32, salinityMin: 10, salinityMax: 25 }, farmer);
+await send(waterKey, { deviceId: waterId, timestamp: iso(300), values: { salinity: 30 } });
+snapshot = (await request("/api/operations", { cookie: farmer })).result;
+check(snapshot.alarms.some((a) => a.deviceId === waterId && a.code === "salinity" && a.active), "Salinity beyond configured ppt bounds raises an alarm");
+await send(waterKey, { deviceId: waterId, timestamp: iso(-100000), values: { salinity: 15 } });
+snapshot = (await request("/api/operations", { cookie: farmer })).result;
+check(snapshot.alarms.some((a) => a.deviceId === waterId && a.code === "salinity" && a.active), "Late in-range salinity does not clear current alarm evidence");
+await send(waterKey, { deviceId: waterId, timestamp: iso(400), values: { salinity: 15 } });
+snapshot = (await request("/api/operations", { cookie: farmer })).result;
+check(!snapshot.alarms.some((a) => a.deviceId === waterId && a.code === "salinity" && a.active), "Newer in-range salinity clears the alarm");
+await act({ action: "reading.manual", pondId, timestamp: iso(500), values: extended, note: "Input lengkap DO, salinitas, dan meter; bukan telemetri IoT." }, farmer);
 snapshot = (await request("/api/operations", { cookie: farmer })).result;
 check(snapshot.readings.some((r) => r.values.signalDbm === -72 && r.recordedBy === "user-002"), "Farmer manual dBm keeps operator audit and access scope");
 const {
