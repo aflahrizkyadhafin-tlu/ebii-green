@@ -15,6 +15,26 @@ Panduan koneksi alat ke EBII**. Enam langkah mencakup registrasi Admin, satuan d
 payload, HTTPS, MQTT WSS, brush beserta fallback HTTP, serta troubleshooting.
 Contoh hanya ilustrasi; membuka panduan tidak mengirim data atau perintah relay.
 
+## Mitra dan kolam/tambak · 10 Oktober 2026
+
+Frontend/penyimpanan produksi sekarang `80429db`; runtime Go tetap `114e348`
+karena kontrak transport tidak berubah. Snapshot meneruskan `partners`,
+`pond.partnerId` dan `pond.kind` tanpa membuat database kedua. `pondId`, Device
+ID, kredensial, MQTT/HTTPS, brush dan interval 30 detik tetap kompatibel.
+Backend aplikasi menyaring mitra berdasarkan penugasan kolam/tambak akun;
+memiliki satu unit tidak otomatis memberi akses seluruh unit mitra tersebut.
+
+Data produksi: **BUMDes Amanah → Kolam 1**. Lima akun/hash password, ID unit
+pertama, penanggung jawab, threshold dan tabel perangkat/operasional dipertahankan.
+Dua unit contoh kosong dicadangkan sebelum dikeluarkan. Backup konsisten dan
+image sebelumnya: `/home/sivia/ebii-releases/partners-20261010.tCfUKa`.
+Uji candidate Linux lulus 51 hirarki/backup/RBAC, 114 API, 83 browser operasional,
+85 MQTT/provisioning, 45 browser IoT, 11 browser mitra serta Go race/vet.
+Integrasi lokal lulus 50 + 36 pengiriman T+0/30/60 detik. Produksi lulus 277
+pemeriksaan browser baca-saja dan penolakan MQTT WSS untuk identitas tak terdaftar;
+sidik operasional tidak berubah karena QA browser. Pengujian tulis hanya di QA;
+sensor, meter dan brush fisik belum diuji. Bagian di bawah adalah riwayat.
+
 ## Migrasi server dan domain · 10 Oktober 2026
 
 ### Realtime MQTT dan registrasi kredensial
@@ -54,7 +74,7 @@ Uji tulis hanya pada database QA: `frontend/scripts/check-mqtt-dashboard.mjs`,
 `check-iot-ui.mjs`, `check-operations.mjs`, serta Go test/race/vet. Jangan
 menjalankan pengiriman data simulasi atau brush untuk memverifikasi produksi.
 
-Rilis aktif frontend/Go `114e348` sudah diterapkan. Kedua layanan sehat; sidik
+Pada rilis realtime sebelumnya, frontend/Go `114e348` diterapkan. Kedua layanan sehat; sidik
 state, akun/password dan device key identik sebelum/sesudah deploy serta setelah
 QA produksi. Candidate Linux lulus 85 MQTT/provisioning, 112 API dan 45 browser
 IoT; Go race/vet lulus. Integrasi lokal 48 + 36 pengiriman T+0/30/60 lulus, termasuk

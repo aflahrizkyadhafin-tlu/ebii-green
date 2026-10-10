@@ -1,6 +1,6 @@
 # EBII Green System · Operasional 2026
 
-Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
+Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan penugasan kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
 ## Mitra dan Kolam/Tambak
 
@@ -34,7 +34,53 @@ Pengujian tulis hanya pada QA loopback: `scripts/check-partners.mjs`
 (formulir nyata dan tampilan), serta suite MQTT/API/browser sebelumnya.
 Jangan menjalankan suite penulisan terhadap database produksi.
 
-## Rilis aktif · realtime dan registrasi perangkat · 10 Oktober 2026
+## Rilis aktif · mitra dan kolam/tambak · 10 Oktober 2026
+
+Frontend produksi menggunakan `80429db` pada `https://ebii.sivia.web.id`, di
+`/home/sivia/sivia-ebii`. Go tetap `114e348`: transport tidak berubah dan
+container Go tidak direstart. Hierarki baru memakai SQLite, penugasan akun,
+protokol perangkat dan modul yang sama; tidak ada database tambahan.
+
+- Data produksi telah dikoreksi menjadi **BUMDes Amanah → Kolam 1** dengan
+  jenis unit **Kolam**. `pond-001`, akun penanggung jawab, threshold, serta
+  lima akun/hash password dipertahankan. Luas belum diketahui ditampilkan
+  **Belum diisi**, bukan luas contoh. Dua unit contoh kosong Sekuro B/C
+  dikeluarkan setelah backup; tidak ada perangkat/riwayat terkait kedua unit.
+- Admin dapat menambah mitra BUMDes/Perusahaan/lainnya, kemudian beberapa
+  kolam/tambak pada mitra tersebut. Pemilih Mitra dan Kolam/Tambak berlaku
+  lintas modul; pendaftaran alat mencantumkan nama mitra dan unit.
+  Hak akses tetap per penugasan unit, bukan otomatis seluruh mitra.
+- Image Linux `ebii-green-system-frontend:partners-tCfUKa` dibangun normal
+  dengan webpack/TypeScript. Candidate memakai SQLite sementara, bukan volume
+  produksi: 51 pemeriksaan hirarki/backup/RBAC, 114 API, 83 browser operasional,
+  85 MQTT/provisioning, 45 browser IoT dan 11 browser mitra lulus.
+  Lokal juga lulus lint/TypeScript, 54 kalkulasi, 928 komponen, Go race/vet,
+  50 integrasi dan 36 pengiriman HTTP/MQTT nyata pada T+0/30/60 detik.
+  Go race/vet Linux lulus. Audit dependency produksi: nol kerentanan.
+- Kedua layanan sehat, tunnel memiliki empat koneksi siap, HTTPS publik normal
+  dan HTTP dialihkan 308. Probe MQTT WSS menolak identitas tak terdaftar.
+  MQTT realtime serta polling HTTPS 30 detik tidak berubah. Pengujian tulis
+  hanya pada QA; tidak ada telemetry/brush uji atau mitra contoh baru di produksi.
+- Produksi lulus 277 pemeriksaan browser baca-saja: login dan cakupan kedua
+  role, hierarki mitra/unit, formulir admin, snapshot MQTT sesungguhnya,
+  pergantian HTTPS/MQTT, sensor/meter, panduan, modul, tema/bahasa, logo dan
+  viewport 320/390/768/1440. Screenshot dashboard, manajemen mitra dan ponsel
+  diperiksa; tidak ada runtime/console error. Sidik data operasional setelah
+  browser identik dengan sesudah koreksi konfigurasi.
+- Backup SQLite konsisten sebelum koreksi, salinan backup wajib script,
+  source bundle, log build dan sidik data berada di
+  `/home/sivia/ebii-releases/partners-20261010.tCfUKa`. Seluruh state selain
+  konfigurasi mitra/unit, tabel akun/hash password, device key dan tabel brush
+  identik sebelum/sesudah koreksi. Integrity check SQLite lulus.
+  Image sebelumnya: `ebii-green-system-frontend:before-partners-tCfUKa`.
+  Rollback image tidak boleh menimpa database dengan backup lama setelah
+  terdapat transaksi baru. Dua unit contoh lama masih dapat ditelaah dari backup.
+- Volume workspace lokal sempat tidak terpasang; pengerjaan memakai salinan
+  Git terpisah. Setelah volume kembali tersedia, commit disinkronkan ke
+  repository server dan workspace asli tanpa mengubah berkas pengguna di luar
+  scope. Sensor, energy meter dan brush fisik belum diuji.
+
+## Riwayat rilis · realtime dan registrasi perangkat · 10 Oktober 2026
 
 Frontend dan Go produksi memakai commit `114e348` pada
 `https://ebii.sivia.web.id`, di `/home/sivia/sivia-ebii`. Kedua container sehat;
