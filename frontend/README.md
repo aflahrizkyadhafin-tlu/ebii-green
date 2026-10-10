@@ -18,9 +18,41 @@ docker compose --env-file /home/sivia/ebii-config/project.env ps
 systemctl status ebii-cloudflared.service ebii-mqtt-tls.timer
 ```
 
-Migrasi memerlukan backup SQLite konsisten, identitas akun/key yang sama,
-sertifikat MQTT untuk domain baru dengan CA lama, dan pemeriksaan HTTPS/WSS
-publik. Jangan menjalankan dua database produksi independen setelah cutover.
+Migrasi selesai: runtime frontend `daa6847`; image
+`ebii-green-system-frontend:migration-20261010-2BcgNa`. Image Go `74fce91`
+dipindahkan utuh; kode transport tidak berubah. Kedua container sehat, tunnel
+memiliki empat koneksi siap, serta unit tunnel/timer TLS aktif saat boot.
+
+- SQLite disalin konsisten setelah menghentikan hanya dua layanan EBII lama;
+  pemeriksaan integritas lulus dan berkas hasil restore identik. Sidik state,
+  akun/hash password, serta API key tetap sama setelah login/logout QA. Lima
+  akun dan tiga tambak dipertahankan; tidak ada pembacaan sensor yang dikarang.
+- Build Linux webpack/TypeScript normal, Go race/vet/build, 112 API terisolasi,
+  54 kalkulasi, 880 komponen, dan 260 browser HTTPS baca-saja lulus. Browser
+  memeriksa Admin/Petambak, delapan sensor, meter, JSON, tema/bahasa, logo,
+  serta responsivitas. Screenshot dashboard, dark/mobile, dan panduan diperiksa.
+- DNS publik Cloudflare/Google/Tailscale sudah menjawab domain baru. Cache
+  NXDOMAIN macOS sempat tertinggal; QA eksternal memakai A record publik
+  dengan hostname/SNI dan verifikasi sertifikat tetap aktif. HTTPS normal
+  dari server baru, WSS publik dari server baru dan workspace, serta penolakan
+  endpoint tanpa autentikasi lulus. Tidak ada publish sensor/brush ke produksi.
+- Token integrasi dan CA lama identik; sertifikat MQTT baru sesuai hostname,
+  chain valid, dan renewal kedua tidak menerbitkan ulang sertifikat yang valid.
+  Toolchain Go 1.27.1/dependensi tersedia di `/home/sivia/ebii-tools`; rebuild
+  tanpa stamp VCS menghasilkan binary identik dengan binary yang dipindahkan.
+- Server lama hanya menjalankan pengalihan HTTP 308 ke domain baru pada port
+  8094. Container frontend/Go lama dan timer TLS lama dihentikan; volume lama
+  disimpan untuk pemulihan. Tidak ada dua database produksi aktif. Aplikasi
+  lain di server baru mempertahankan container ID yang sama.
+- Backup SQLite, source/config awal, bundle, dan log verifikasi tersedia di
+  `/home/sivia/ebii-releases/migration-20261010.2BcgNa`. Cadangan asal tetap di
+  `/home/ebii-releases/migration-20261010.RkHcUn` pada server lama. Jangan
+  mengaktifkan database lama sebagai produksi setelah ada transaksi baru;
+  hentikan penulisan dan salin balik backup konsisten terbaru terlebih dahulu.
+- PDF panduan revisi 4 memakai domain baru, empat halaman A4 dan Times New
+  Roman tersemat; seluruh halaman diperiksa. Dokumen sebelumnya dipertahankan.
+  Logger harus memakai endpoint baru; sensor, meter, dan brush fisik belum diuji.
+
 Bagian rilis sebelumnya di bawah adalah riwayat server/domain lama.
 
 ## Riwayat rilis · sensor dan energy meter · 10 Oktober 2026
@@ -214,7 +246,7 @@ Pemeriksaan API/UI **membuat data pengujian**; hanya menerima hostname loopback.
 
 ## Deployment & data
 
-Dari root proyek: docker compose build frontend, kemudian docker compose up -d --no-deps frontend. Port tetap **8094**, named volume ebii_data dipasang pada /app/data, healthcheck /api/health. Reverse proxy HTTPS harus meneruskan Host/X-Forwarded-Host serta X-Forwarded-Proto agar pemeriksaan origin dan cookie secure sesuai domain publik. Database lokal pengujian tidak ikut build (data diabaikan).
+Dari root proyek server baru: `docker compose --env-file /home/sivia/ebii-config/project.env build frontend`, kemudian `docker compose --env-file /home/sivia/ebii-config/project.env up -d --no-deps frontend`. Port host **127.0.0.1:8094**, named volume `ebii-green-system_ebii_data` dipasang pada `/app/data`, healthcheck `/api/health`. File env mempertahankan nama project; jangan menjalankan Compose tanpa file tersebut pada direktori baru. Tunnel HTTPS meneruskan Host/X-Forwarded-Host serta X-Forwarded-Proto agar pemeriksaan origin dan cookie secure sesuai domain publik. Database lokal pengujian tidak ikut build.
 
 Sebelum update simpan archive source dan tag image container aktif untuk rollback. Setelah pemasangan periksa health lokal/domain publik, login, log container, dan mount volume. Untuk rollback gunakan source/image backup, **pertahankan volume database**. Jangan menjalankan docker compose down -v.
 

@@ -29,8 +29,24 @@ project/volume `ebii-green-system`. Install unit `ebii-cloudflared.service`
 untuk tunnel khusus EBII dan `ebii-mqtt-tls.service`/`.timer` untuk renewal.
 Kredensial tunnel tidak disimpan dalam source; frontend port 8094 hanya
 loopback, sedangkan HTTP Go dan WebSocket broker tetap Docker-internal.
-Backup dan verifikasi data wajib dilakukan sebelum cutover; riwayat di bawah
-mencatat deployment sebelumnya, bukan hasil verifikasi server baru.
+Migrasi selesai: frontend/penyimpanan `daa6847`, Go image `74fce91`; kedua
+container sehat. DNS dan tunnel khusus aktif, sertifikat domain baru terverifikasi,
+serta timer renewal aktif saat boot. Token/CA lama tetap identik. Salinan SQLite
+final dan sidik akun/hash password, API key, serta state operasional cocok
+sebelum/sesudah migrasi dan pemeriksaan browser. Data uji hanya pada SQLite QA.
+
+Build Linux, 112 pemeriksaan API terisolasi, Go race/vet/build, dan 260 browser
+HTTPS baca-saja lulus. HTTPS/WSS publik, autentikasi negatif, dan pembaruan
+sertifikat idempoten diperiksa. QA workspace memakai A record publik selama
+cache NXDOMAIN macOS tertinggal; TLS hostname tetap diverifikasi.
+Toolchain/dependensi Go dipindahkan ke `/home/sivia/ebii-tools`; binary rebuild
+tanpa stamp VCS identik dengan binary lama. Service Go tidak ditulis ulang.
+
+Backup: `/home/sivia/ebii-releases/migration-20261010.2BcgNa`. Server lama hanya
+mengalihkan HTTP 308 ke domain baru; kedua container penulis database dan timer
+TLS lama dihentikan, volume tidak dihapus. Jangan mengaktifkan kembali database
+lama tanpa menyinkronkan transaksi terbaru dari server baru. PDF panduan revisi
+4 memakai domain baru; alat fisik belum diuji. Bagian berikut adalah riwayat.
 
 ## Riwayat rilis · sensor dan energy meter · 10 Oktober 2026
 
@@ -211,12 +227,12 @@ MQTT memakai Mochi MQTT, bukan parser buatan. Binary produksi CGO_ENABLED=0.
 
 ```sh
 cd /home/sivia/sivia-ebii/backend
-mkdir -p /home/ebii-tools/go-tmp
-export GOCACHE=/home/ebii-tools/go-cache GOMODCACHE=/home/ebii-tools/go-modules GOTMPDIR=/home/ebii-tools/go-tmp
-/home/ebii-tools/go1.27.1/go/bin/go test ./...
-/home/ebii-tools/go1.27.1/go/bin/go vet ./...
-CGO_ENABLED=0 /home/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
-docker compose -f ../docker-compose.yml build iot
+mkdir -p /home/sivia/ebii-tools/go-tmp
+export GOCACHE=/home/sivia/ebii-tools/go-cache GOMODCACHE=/home/sivia/ebii-tools/go-modules GOTMPDIR=/home/sivia/ebii-tools/go-tmp
+/home/sivia/ebii-tools/go1.27.1/go/bin/go test ./...
+/home/sivia/ebii-tools/go1.27.1/go/bin/go vet ./...
+CGO_ENABLED=0 /home/sivia/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
+docker compose --env-file /home/sivia/ebii-config/project.env -f ../docker-compose.yml build iot
 ```
 
 Dockerfile runtime mengemas binary yang sudah dibangun. Container non-root,
