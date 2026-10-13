@@ -3,7 +3,9 @@ import { useState, type ReactNode } from "react";
 import { Text } from "./PreferencesProvider";
 import TablePagination from "./TablePagination";
 
-export default function DataTable({ head, rows, resetKey = "" }: { head: string[]; rows: ReactNode[][]; resetKey?: string }) {
+export default function DataTable<T>({ head, rows, resetKey = "", renderRow }: {
+  head: string[]; rows: T[]; resetKey?: string; renderRow?: (row: T, index: number) => ReactNode[];
+}) {
   const [paging, setPaging] = useState({ key: resetKey, page: 1 });
   const size = 8, page = paging.key === resetKey ? paging.page : 1;
   const active = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
@@ -15,7 +17,7 @@ export default function DataTable({ head, rows, resetKey = "" }: { head: string[
         </tr></thead>
         <tbody>{rows.length ? rows.slice((active - 1) * size, active * size).map((row, i) =>
           <tr key={(active - 1) * size + i} className="border-b border-slate-100 align-top">
-            {row.map((cell, j) => <td key={j} className="min-w-24 px-3 py-3 text-slate-700">{cell}</td>)}
+            {(renderRow ? renderRow(row, (active - 1) * size + i) : row as ReactNode[]).map((cell, j) => <td key={j} className="min-w-24 px-3 py-3 text-slate-700">{cell}</td>)}
           </tr>) : <tr><td colSpan={head.length} className="p-6 text-center text-slate-500"><Text>Belum ada data untuk tampilan ini.</Text></td></tr>}</tbody>
       </table>
     </div>

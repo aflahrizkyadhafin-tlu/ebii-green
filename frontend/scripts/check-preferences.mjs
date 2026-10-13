@@ -207,4 +207,11 @@ try {
   element.props.value.setTheme("light");
   check(!values.at(-1).includes("Secure"), "Loopback HTTP can save preferences without a Secure-cookie mismatch");
 } finally { delete globalThis.document; delete globalThis.location; }
+const { default: DataTable } = load(resolve(root, "components/DataTable.tsx"));
+let formattedRows = 0;
+const lazyRows = Array.from({ length: 50000 }, (_, index) => ({ index }));
+const lazyTable = render(DataTable, { head: ["Index"], rows: lazyRows, renderRow: (row) => { formattedRows++; return [row.index]; } });
+check(formattedRows === 8, "Large tables format only the visible eight rows rather than all 50,000");
+check((lazyTable.match(/<tr/g) ?? []).length === 9, "Lazy table renders the header and one page");
+check(render(DataTable, { head: ["Index"], rows: [["legacy"]] }).includes("legacy"), "Existing preformatted table callers still render");
 console.log(`PASS ${checks} non-visual preference/component checks: default light, cookie initialization, ID/EN, theme logos, both roles, eight sensors plus Status, energy meter, legacy filtering, and preserved source data.`);

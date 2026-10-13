@@ -1,5 +1,5 @@
 import { METRICS, deviceHealth } from "./operations-types";
-import type { AIRun, Metric, Pond, Reading, Snapshot } from "./operations-types";
+import type { AIRun, ForecastPair, Metric, Pond, Reading, Snapshot } from "./operations-types";
 
 export type AnalysisPoint = { timestamp: string; value: number };
 export const ANALYSIS_REASONS = {
@@ -77,6 +77,8 @@ export type Projection = {
   latest: number;
   modelKind: "linear" | "persistence";
   mae: number;
+  rmse: number;
+  validationPairs: ForecastPair[];
   linearMae: number;
   baselineMae: number;
   validationCount: number;
@@ -86,33 +88,76 @@ export type Projection = {
 function project(series: SensorSeries, metric: Metric, targetAt: number, horizonMs: number): Projection | undefined {
   if (series.reason) return;
   const points = series.points, tolerance = series.sampleMinutes * 60000 * 1.5;
+  const times = points.map((point) => Date.parse(point.timestamp));
   const origins: { index: number; target: AnalysisPoint }[] = [];
+  let nearest = 4;
   for (let i = 3; i < points.length - 1; i++) {
-    const expected = Date.parse(points[i].timestamp) + horizonMs;
-    if (expected > Date.parse(points.at(-1)!.timestamp)) continue;
-    let nearest: AnalysisPoint | undefined;
-    for (let j = i + 1; j < points.length; j++)
-      if (!nearest || Math.abs(Date.parse(points[j].timestamp) - expected) < Math.abs(Date.parse(nearest.timestamp) - expected)) nearest = points[j];
-    if (nearest && Math.abs(Date.parse(nearest.timestamp) - expected) <= tolerance) origins.push({ index: i, target: nearest });
+    const expected = times[i] + horizonMs;
+    if (expected > times.at(-1)!) continue;
+    nearest = Math.max(nearest, i + 1);
+    while (nearest + 1 < times.length && Math.abs(times[nearest + 1] - expected) < Math.abs(times[nearest] - expected)) nearest++;
+    if (Math.abs(times[nearest] - expected) <= tolerance) origins.push({ index: i, target: points[nearest] });
   }
   const tests = origins.slice(-12);
   if (tests.length < 3) return;
   const conf = METRICS[metric];
   const bound = (value: number) => Math.max(conf.min, Math.min(conf.max, value));
   let linearError = 0, baselineError = 0;
+  const results: (ForecastPair & { linear: number })[] = [];
   for (const { index, target } of tests) {
     const train = points.slice(Math.max(0, index - 59), index + 1);
-    linearError += Math.abs(bound(fit(train).predict(Date.parse(target.timestamp))) - target.value);
-    baselineError += Math.abs(train.at(-1)!.value - target.value);
+    const linear = bound(fit(train).predict(times[index] + horizonMs)), baseline = train.at(-1)!.value;
+    linearError += Math.abs(linear - target.value);
+    baselineError += Math.abs(baseline - target.value);
+    results.push({ originAt: points[index].timestamp, targetAt: new Date(times[index] + horizonMs).toISOString(),
+      actualAt: target.timestamp, predicted: linear, actual: target.value, baseline, linear });
   }
   const linearMae = linearError / tests.length, baselineMae = baselineError / tests.length;
   const modelKind = linearMae < baselineMae ? "linear" : "persistence";
+  const validationPairs = results.map(({ linear, ...pair }) => ({ ...pair, predicted: modelKind === "linear" ? linear : pair.baseline! }));
+  const rmse = Math.sqrt(validationPairs.reduce((sum, pair) => sum + (pair.predicted - pair.actual) ** 2, 0) / validationPairs.length);
   const model = fit(points.slice(-60)), latest = points.at(-1)!.value;
   const predict = (at: number) => modelKind === "linear" ? model.predict(at) : latest;
   const rawPredicted = predict(targetAt);
-  return { predicted: bound(rawPredicted), rawPredicted, latest, modelKind, linearMae, baselineMae,
+  return { predicted: bound(rawPredicted), rawPredicted, latest, modelKind, linearMae, baselineMae, rmse, validationPairs,
     mae: modelKind === "linear" ? linearMae : baselineMae, validationCount: tests.length, slopePerHour: model.slope,
     predict: (at) => bound(predict(at)) };
+}
+
+export function historicalValidation(series: SensorSeries, metric: Metric, horizonMinutes?: number) {
+  if (series.points.length < 7 || (series.reason && !["stale", "disabled"].includes(series.reason))) return;
+  const points = horizonMinutes === undefined ? series.points.slice(0, -1) : series.points;
+  const latestAt = Date.parse(points.at(-1)!.timestamp);
+  const horizon = horizonMinutes === undefined
+    ? Date.parse(series.points.at(-1)!.timestamp) - latestAt : horizonMinutes * 60000;
+  if (!Number.isFinite(horizon) || horizon <= 0 || (horizonMinutes !== undefined && (!Number.isInteger(horizonMinutes) || horizonMinutes < 15 || horizonMinutes > 360))) return;
+  return project({ ...series, points, reason: undefined }, metric, latestAt + horizon, horizon);
+}
+
+export function evaluatePairs(pairs: Pick<ForecastPair, "predicted" | "actual">[], tolerance?: number) {
+  const errors = pairs.filter((pair) => Number.isFinite(pair.predicted) && Number.isFinite(pair.actual))
+    .map((pair) => ({ error: Math.abs(pair.predicted - pair.actual), scale: Math.max(1, Math.abs(pair.predicted), Math.abs(pair.actual)) }))
+    .filter((pair) => Number.isFinite(pair.error));
+  const count = errors.length;
+  const hasTolerance = tolerance !== undefined && Number.isFinite(tolerance) && tolerance >= 0;
+  const hits = hasTolerance ? errors.filter((pair) => pair.error <= tolerance! + Number.EPSILON * pair.scale * 4).length : undefined;
+  return { count, mae: count ? errors.reduce((sum, pair) => sum + pair.error, 0) / count : undefined,
+    rmse: count ? Math.sqrt(errors.reduce((sum, pair) => sum + pair.error ** 2, 0) / count) : undefined,
+    hits, accuracy: count >= 3 && hits !== undefined ? hits / count * 100 : undefined };
+}
+
+export function defaultAccuracyTolerance(limits?: { min: number; max: number }) {
+  return limits && Number.isFinite(limits.min) && Number.isFinite(limits.max) && limits.max > limits.min
+    ? Number(((limits.max - limits.min) * 0.1).toPrecision(12)) : undefined;
+}
+
+export function forecastOutcomePair(run: AIRun): ForecastPair | undefined {
+  const created = Date.parse(run.createdAt), target = Date.parse(run.targetAt), actual = Date.parse(run.actualAt ?? "");
+  const windowMinutes = run.sampleMinutes ?? 15;
+  if (!Number.isFinite(run.actual) || !Number.isFinite(run.predicted) || !Number.isFinite(created) || !Number.isFinite(target) ||
+      !Number.isFinite(windowMinutes) || windowMinutes <= 0 || !Number.isFinite(actual) || target <= created || actual < target ||
+      actual - target > Math.min(900, Math.max(60, windowMinutes * 60)) * 1000) return;
+  return { originAt: run.createdAt, targetAt: run.targetAt, actualAt: run.actualAt!, predicted: run.predicted, actual: run.actual!, baseline: run.latest };
 }
 
 export function currentEstimate(series: SensorSeries, metric: Metric) {

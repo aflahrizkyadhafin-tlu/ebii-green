@@ -1,6 +1,6 @@
 "use client";
 import { Text, usePreferences } from "@/components/PreferencesProvider";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -39,7 +39,7 @@ import {
   dashboardMetricStatus,
   dashboardSourceStatus,
 } from "@/lib/operations-types";
-import type { AIRun, Device, Metric, Snapshot } from "@/lib/operations-types";
+import type { AIRun, Device, ForecastPair, Metric, Reading, Snapshot } from "@/lib/operations-types";
 import Table from "./DataTable";
 import DateRangeFilter, { useDateRange } from "./DateRangeFilter";
 import { canAccessPond } from "@/lib/pond-access";
@@ -50,7 +50,9 @@ import DeviceConnectionGuide from "./DeviceConnectionGuide";
 import ForecastChart from "./ForecastChart";
 import EnergySimulationChart from "./EnergySimulationChart";
 import { ENERGY_SIMULATION, generateEnergySimulation } from "@/lib/energy-simulation";
-import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, metricRange, rangeStatus, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
+import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, defaultAccuracyTolerance, evaluatePairs, forecastOutcomePair,
+  historicalValidation, metricRange, rangeStatus, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
+import type { SensorSeries } from "@/lib/sensor-analysis";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 
 export type OperationMode =
@@ -141,14 +143,8 @@ const money = (value: number) =>
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(value);
-const time = (value?: string) =>
-  value
-    ? new Date(value).toLocaleString("id-ID", {
-        timeZone: "Asia/Jakarta",
-        dateStyle: "medium",
-        timeStyle: "short",
-      }) + " WIB"
-    : "Belum ada";
+const timeFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+const time = (value?: string) => value ? timeFormat.format(new Date(value)) + " WIB" : "Belum ada";
 const localNow = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
@@ -509,11 +505,13 @@ function DownloadReport({
   title,
   head,
   rows,
+  rowCount,
   description = "Laporan berdasarkan data server; estimasi ditandai.",
 }: {
   title: string;
   head: string[];
-  rows: (string | number)[][];
+  rows: (string | number)[][] | (() => (string | number)[][]);
+  rowCount?: number;
   description?: string;
 }) {
   const [error, setError] = useState(""),
@@ -522,13 +520,14 @@ function DownloadReport({
     setPending(format);
     setError("");
     try {
+      const reportRows = typeof rows === "function" ? rows() : rows;
       const safe = (value: string | number) =>
         typeof value === "string" && /^[=+\-@\t\r]/.test(value)
           ? `'${value}`
           : value;
       const filename = `EBII-${title.replace(/[^a-zA-Z0-9-]/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
       if (format === "CSV") {
-        const csv = [head, ...rows]
+        const csv = [head, ...reportRows]
           .map((row) =>
             row
               .map((value) => `"${String(safe(value)).replace(/"/g, '""')}"`)
@@ -548,7 +547,7 @@ function DownloadReport({
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(
           workbook,
-          XLSX.utils.aoa_to_sheet([head, ...rows.map((row) => row.map(safe))]),
+          XLSX.utils.aoa_to_sheet([head, ...reportRows.map((row) => row.map(safe))]),
           "EBII",
         );
         XLSX.writeFile(workbook, filename + ".xlsx");
@@ -567,7 +566,7 @@ function DownloadReport({
         autoTable(pdf, {
           startY: 30,
           head: [head],
-          body: rows,
+          body: reportRows,
           styles: { fontSize: 8, overflow: "linebreak" },
           headStyles: { fillColor: [15, 118, 110] },
         });
@@ -586,7 +585,7 @@ function DownloadReport({
           <button
             key={format}
             type="button"
-            disabled={!rows.length || Boolean(pending)}
+            disabled={!(typeof rows === "function" ? rowCount : rows.length) || Boolean(pending)}
             onClick={() => void download(format)}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
@@ -1222,33 +1221,32 @@ function Sensors({
   const { t } = usePreferences();
   const [metric, setMetric] = useState<Metric>("ph"),
     [chartType, setChartType] = useState<MeasuredChartType>("line"),
+    [chartView, setChartView] = useState<"realtime" | "history">("history"),
     [selectedSource, setSelectedSource] = useState(""),
     [manualOpen, setManualOpen] = useState(false);
   const pond = data.ponds.find((p) => p.id === pondId);
   const range = useDateRange(data.now, "24", true);
-  const subset = {
-    ...data,
-    readings: data.readings.filter((r) => range.contains(r.timestamp)),
-  };
-  const available = subset.readings
-    .filter((r) => r.pondId === pondId && r.values[metric] !== undefined)
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-  const sources = [...new Set([
+  const { from, to, valid } = range;
+  const pondReadings = useMemo(() => data.readings.filter((r) => r.pondId === pondId), [data.readings, pondId]);
+  const filtered = useMemo(() => pondReadings.filter((r) => valid && Date.parse(r.timestamp) >= from && Date.parse(r.timestamp) <= to)
+    .sort((a, b) => a.timestamp < b.timestamp ? 1 : a.timestamp > b.timestamp ? -1 : 0),
+    [pondReadings, from, to, valid]);
+  const available = useMemo(() => filtered.filter((r) => r.values[metric] !== undefined), [filtered, metric]);
+  const sources = useMemo(() => [...new Set([
     ...data.devices.filter((d) => d.pondId === pondId).map((d) => d.id),
-    ...data.readings.filter((r) => r.pondId === pondId).map((r) => r.deviceId ?? "manual"),
+    ...pondReadings.map((r) => r.deviceId ?? "manual"),
     "manual",
-  ])];
+  ])], [data.devices, pondId, pondReadings]);
   const source = sources.includes(selectedSource) ? selectedSource : available[0]?.deviceId ?? (available.length ? "manual" : sources[0]);
-  const rows = available.filter((r) => (r.deviceId ?? "manual") === source);
+  const rows = useMemo(() => available.filter((r) => (r.deviceId ?? "manual") === source), [available, source]);
   const latest = rows[0];
   const sensorHead = ["Waktu ukur", "Sumber", ...TELEMETRY_METRICS.map((key) => `${METRICS[key].label}${METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}`), "Status"];
-  const sensorRows = subset.readings
-    .filter((r) => r.pondId === pondId && TELEMETRY_METRICS.some((key) => r.values[key] !== undefined))
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp)).map((r) => [
+  const sensorRows = useMemo(() => filtered.filter((r) => TELEMETRY_METRICS.some((key) => r.values[key] !== undefined)), [filtered]);
+  const sensorRow = (r: Reading) => [
       time(r.timestamp), r.deviceId ? data.devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId : "Manual",
       ...TELEMETRY_METRICS.map((key) => r.values[key] ?? ""),
       dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
-    ]);
+    ];
   return (
     <>
       <Stats
@@ -1290,6 +1288,12 @@ function Sensors({
         ]}
       />
       <Card title="Grafik riwayat sensor" description="Pilih sensor, jenis grafik, sumber data, dan periode. Ringkasan serta riwayat parameter mengikuti sumber yang dipilih.">
+        <div className="mb-4 flex flex-wrap gap-2" aria-label={t("Tampilan grafik sensor")}>
+          {(["history", "realtime"] as const).map((view) => <button key={view} type="button" aria-pressed={chartView === view}
+            className={chartView === view ? buttonStyle : "rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"} onClick={() => setChartView(view)}>
+            <Text>{view === "history" ? "Riwayat periode" : "Realtime terbaru"}</Text>
+          </button>)}
+        </div>
         <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
               Sensor
@@ -1318,17 +1322,20 @@ function Sensors({
               {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : data.devices.find((d) => d.id === id)?.name ?? id}</option>)}
             </select>
           </label>
-          <div className={range.selection.period === "custom" ? "sm:col-span-2 xl:col-span-4" : ""}><DateRangeFilter range={range} /></div>
+          <div className={range.selection.period === "custom" ? "sm:col-span-2 xl:col-span-4" : ""}><DateRangeFilter range={{ ...range,
+            setSelection: (next) => { setChartView("history"); range.setSelection(next); },
+          }} /></div>
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-slate-700"><Text>{METRICS[metric].label}</Text>{METRICS[metric].unit ? ` (${METRICS[metric].unit})` : ""}</p>
           <button type="button" className={buttonStyle} onClick={() => setManualOpen(true)} aria-haspopup="dialog"><Plus className="h-4 w-4" /><Text>Input manual</Text></button>
         </div>
-        <Trend data={subset} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} />
+        <Trend data={{ ...data, readings: chartView === "history" ? filtered : pondReadings }} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} view={chartView} />
+        {chartView === "realtime" && <p className="mt-2 text-xs text-slate-500"><Text>Grafik realtime memakai pembacaan terbaru. Ringkasan, tabel, dan ekspor tetap mengikuti periode yang dipilih.</Text></p>}
       </Card>
       <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
-        <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rows={sensorRows} /></div>
-        <Table resetKey={range.key} head={sensorHead} rows={sensorRows.map((row) => row.map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—"))} />
+        <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rowCount={sensorRows.length} rows={() => sensorRows.map(sensorRow)} /></div>
+        <Table resetKey={range.key} head={sensorHead} rows={sensorRows} renderRow={(record) => sensorRow(record).map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—")} />
       </Card>
       {manualOpen && <ManualReadingModal pond={pond!} execute={execute} onClose={() => setManualOpen(false)} />}
       <Card title="Riwayat & ekspor">
@@ -1346,7 +1353,8 @@ function Sensors({
               "Satuan",
               "Catatan",
             ]}
-            rows={rows.map((r) => [
+            rowCount={rows.length}
+            rows={() => rows.map((r) => [
               pond?.name ?? "",
               time(r.timestamp),
               time(r.receivedAt),
@@ -1362,7 +1370,7 @@ function Sensors({
         <Table
           head={["Waktu ukur", "Nilai", "Sumber", "Diterima server", "Catatan"]}
           resetKey={`${range.key}:${source}:${metric}`}
-          rows={rows.map((r) => [
+          rows={rows} renderRow={(r) => [
             time(r.timestamp),
             `${fmt(r.values[metric])} ${METRICS[metric].unit}`,
             r.source === "device"
@@ -1371,7 +1379,7 @@ function Sensors({
               : "Manual",
             time(r.receivedAt),
             r.note ?? "—",
-          ])}
+          ]}
         />
       </Card>
     </>
@@ -2303,6 +2311,64 @@ function MaintenanceView({
     </>
   );
 }
+function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
+  analyses: { key: Metric; series: SensorSeries; limits?: { min: number; max: number } }[];
+  runs: AIRun[]; kind: "current" | "forecast"; horizon: number; selected: Metric; onSelect: (metric: Metric) => void;
+}) {
+  const { t } = usePreferences();
+  const [display, setDisplay] = useState<"historical" | "actual">("historical");
+  const [tolerances, setTolerances] = useState<Partial<Record<Metric, string>>>({});
+  const actual = kind === "forecast" && display === "actual";
+  const historical = useMemo(() => analyses.map((item) => ({ ...item,
+    model: historicalValidation(item.series, item.key, kind === "current" ? undefined : horizon),
+  })), [analyses, kind, horizon]);
+  const entries = historical.map((item) => {
+    const pairs: ForecastPair[] = actual ? runs.filter((run) => run.metric === item.key).flatMap((run) => {
+      const pair = forecastOutcomePair(run); return pair ? [pair] : [];
+    }) : item.model?.validationPairs ?? [];
+    const value = tolerances[item.key] ?? String(defaultAccuracyTolerance(item.limits) ?? "");
+    const tolerance = value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : undefined;
+    return { ...item, pairs, value, tolerance, evaluation: evaluatePairs(pairs, tolerance) };
+  });
+  const chosen = entries.find((item) => item.key === selected)!;
+  const name = actual ? "Hasil aktual peramalan" : "Validasi historis model";
+  const score = (item: typeof chosen) => item.evaluation.accuracy !== undefined ? `${fmt(item.evaluation.accuracy)}%`
+    : item.evaluation.count < 3 ? t("Butuh 3 pasangan uji") : t("Isi toleransi valid");
+  const head = ["Parameter", "Jenis evaluasi", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"];
+  const report = entries.map((item) => [METRICS[item.key].label, name, item.evaluation.count,
+    item.evaluation.mae ?? "", item.evaluation.rmse ?? "", item.tolerance ?? "", item.evaluation.hits ?? "",
+    item.evaluation.accuracy ?? "", METRICS[item.key].unit, kind === "current" ? "1 langkah" : `${horizon} menit`]);
+  const pairRow = (pair: ForecastPair) => [time(pair.originAt), time(pair.targetAt), time(pair.actualAt),
+    pair.predicted, pair.actual, Math.abs(pair.predicted - pair.actual),
+    chosen.tolerance === undefined ? t("Isi toleransi valid") : evaluatePairs([pair], chosen.tolerance).hits ? t("Dalam toleransi") : t("Di luar toleransi"), METRICS[selected].unit || t("tanpa satuan")];
+  return <Card title="Akurasi dan error per parameter" description="Evaluasi memakai pasangan prediksi dan pengukuran yang dapat diperiksa. Klik parameter untuk melihat setiap hasil uji.">
+    <div data-testid="ai-accuracy" data-evaluation={actual ? "actual" : "historical"}>
+      {kind === "forecast" && <div className="mb-4 flex flex-wrap gap-2">{(["historical", "actual"] as const).map((value) => <button key={value} type="button"
+        aria-pressed={display === value} className={display === value ? buttonStyle : "rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"}
+        onClick={() => setDisplay(value)}><Text>{value === "actual" ? "Hasil aktual peramalan" : "Validasi historis model"}</Text></button>)}</div>}
+      <p className="mb-3 text-xs leading-relaxed text-slate-500"><Text>Akurasi dalam toleransi = jumlah error absolut yang tidak melebihi toleransi ÷ jumlah pasangan uji × 100%. Persentase ditampilkan setelah sedikitnya 3 pasangan uji; ini bukan probabilitas keberhasilan prediksi berikutnya.</Text></p>
+      <p className="mb-4 text-xs leading-relaxed text-slate-500"><Text>Toleransi awal adalah asumsi 10% dari lebar rentang threshold kolam. Sesuaikan dengan alat atau SOP. Mengubah toleransi evaluasi tidak mengubah threshold kualitas air.</Text></p>
+      <p className="mb-4 text-xs text-slate-500"><Text>{actual ? "Hasil aktual mengikuti periode dan horizon terpilih; hanya pengukuran setelah target yang memenuhi toleransi waktu pencocokan dihitung." : "Validasi historis dipakai untuk membandingkan model pada riwayat sumber yang sama; data lama tetap dapat dievaluasi secara historis."}</Text> · {kind === "current" ? t("Prediksi satu langkah") : `${horizon} ${t("menit")}`}</p>
+      {!actual && <p className="mb-4 text-xs text-slate-500"><Text>Validasi historis memakai segmen data berkesinambungan dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.</Text></p>}
+      <DownloadReport title={`Evaluasi-AI-${actual ? "Aktual" : "Historis"}`} head={[...head, "Satuan", "Horizon"]} rows={report} />
+      <Table head={["Parameter", "Model terpilih", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"]} rows={entries}
+        renderRow={(item) => [<button key="parameter" type="button" className="font-semibold text-teal-700 underline" onClick={() => onSelect(item.key)}>{t(METRICS[item.key].label)}</button>,
+          actual ? t("Peramalan tersimpan") : item.model ? t(item.model.modelKind === "linear" ? "Regresi lokal" : "Nilai terakhir") : "—",
+          item.evaluation.count, item.evaluation.mae === undefined ? "—" : `${fmt(item.evaluation.mae, 4)} ${METRICS[item.key].unit}`,
+          item.evaluation.rmse === undefined ? "—" : `${fmt(item.evaluation.rmse, 4)} ${METRICS[item.key].unit}`,
+          <div key="tolerance"><input type="number" min={0} step="any" className={`${inputStyle} min-w-28`} aria-label={`${t("Toleransi galat")} ${t(METRICS[item.key].label)}`}
+            value={item.value} onChange={(event) => setTolerances({ ...tolerances, [item.key]: event.target.value })} /><span className="text-xs text-slate-500">{METRICS[item.key].unit || t("tanpa satuan")}</span></div>,
+          item.evaluation.hits === undefined || !item.evaluation.count ? "—" : `${item.evaluation.hits} / ${item.evaluation.count}`, score(item)]} />
+      <div className="mt-5" data-testid="ai-error-pairs">
+        <p className="mb-3 text-sm font-bold">{t(METRICS[selected].label)} ({METRICS[selected].unit || t("tanpa satuan")}) · <Text>{name}</Text></p>
+        <DownloadReport title={`Pasangan-Evaluasi-AI-${METRICS[selected].label}`} head={["Dibuat dari riwayat sampai", "Target", "Waktu ukur", "Prediksi", "Terukur", "Galat absolut", "Hasil toleransi", "Satuan"]}
+          rows={() => chosen.pairs.map(pairRow)} rowCount={chosen.pairs.length} />
+        <Table resetKey={`${selected}:${actual}`} head={["Dibuat dari riwayat sampai", "Target", "Waktu ukur", "Prediksi", "Terukur", "Galat absolut", "Hasil toleransi", "Satuan"]}
+          rows={chosen.pairs} renderRow={(pair) => pairRow(pair).map((value) => typeof value === "number" ? fmt(value, 4) : value)} />
+      </div>
+    </div>
+  </Card>;
+}
 function AIView({ data, execute, pondId, mode, connectionError }: {
   data: Snapshot; execute: Execute; pondId: string; mode: OperationMode; connectionError: boolean;
 }) {
@@ -2322,12 +2388,12 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
   const now = Math.max(clock, Date.parse(data.now));
   const pond = data.ponds.find((p) => p.id === pondId);
   const devices = data.devices.filter((d) => d.pondId === pondId);
-  const sources = [...new Set([
+  const measuredSources = [...new Set([
     ...devices.filter((d) => d.kind === "water").map((d) => d.id),
     ...data.readings.filter((r) => r.pondId === pondId && DASHBOARD_SENSOR_METRICS.some((key) => Number.isFinite(r.values[key])))
       .map((r) => r.deviceId ?? "manual"),
   ])];
-  if (!sources.length) sources.push("manual");
+  const sources = measuredSources.length ? measuredSources : ["manual"];
   const source = sources.includes(selectedSource) ? selectedSource : sources[0];
   const sourceName = source === "manual" ? t("Pengukuran manual") : devices.find((d) => d.id === source)?.name ?? source;
   const analyses = DASHBOARD_SENSOR_METRICS.map((key) => {
@@ -2346,7 +2412,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
   const runs = data.aiRuns.filter((r) => r.pondId === pondId && (r.deviceId ?? "manual") === source && r.metric === metric && range.contains(r.createdAt))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const run = runs.find((r) => r.id === selected);
-  const evaluated = runs.filter((r) => r.error !== undefined && r.actualAt && r.actualAt >= r.targetAt);
+  const evaluated = runs.filter((r) => forecastOutcomePair(r));
   const showRecommendations = mode === "ai" || mode === "ai-recommendation";
   const showForecast = mode === "ai" || mode === "ai-forecast";
   const modelName = (kind?: string) => kind === "linear" ? t("Regresi lokal") : kind === "persistence" ? t("Nilai terakhir") : t("Belum cukup data");
@@ -2428,6 +2494,9 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         <p className="mt-3 text-xs text-slate-500"><Text>Status kondisi mengikuti nilai terukur dan batas kolam. Estimasi belum menggantikan pemeriksaan lapangan.</Text></p>
       </Card>
     </>}
+    {(mode === "ai-prediction" || showForecast) && <AIAccuracy key={`${pondId}:${source}:${mode}`} analyses={analyses}
+      runs={data.aiRuns.filter((r) => r.pondId === pondId && (r.deviceId ?? "manual") === source && r.horizonMinutes === horizon && range.contains(r.createdAt))}
+      kind={mode === "ai-prediction" ? "current" : "forecast"} horizon={horizon} selected={metric} onSelect={setMetric} />}
     {showForecast && <>
       <Card title="Pratinjau peramalan" description="Pratinjau dihitung otomatis dari riwayat yang tersedia. Simpan hasil untuk mencocokkannya dengan pengukuran setelah waktu target.">
         <label className="mb-4 block max-w-xs text-xs font-semibold text-slate-500"><Text>Horizon peramalan</Text>
@@ -2469,7 +2538,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         <div className="mb-4"><DateRangeFilter range={range} /></div>
         <Stats items={[
           { label: "Peramalan tersimpan", value: runs.length }, { label: "Tercocokkan dengan pengukuran", value: evaluated.length },
-          { label: "MAE aktual", value: evaluated.length ? `${fmt(evaluated.reduce((sum, r) => sum + r.error!, 0) / evaluated.length, 4)} ${METRICS[metric].unit}` : "Belum tersedia" },
+          { label: "MAE aktual", value: evaluated.length ? `${fmt(evaluatePairs(evaluated.map((r) => forecastOutcomePair(r)!)).mae!, 4)} ${METRICS[metric].unit}` : "Belum tersedia" },
           { label: "Umpan balik petambak", value: runs.filter((r) => r.feedback).length },
         ]} />
         <p className="my-4 text-xs text-slate-500"><Text>Riwayat dan galat hanya untuk parameter serta sumber yang dipilih. Pengukuran sebelum target tidak dihitung sebagai hasil aktual.</Text></p>
@@ -2490,6 +2559,7 @@ function AIDetail({ run, execute, onClose }: { run: AIRun; execute: Execute; onC
       <p><Text>Target</Text>: {time(run.targetAt)}</p>
       <p><Text>Tren per jam:</Text> {fmt(run.slopePerHour, 4)} {METRICS[run.metric].unit}</p>
       <p><Text>MAE validasi / pembanding:</Text> {fmt(run.mae, 4)} / {fmt(run.baselineMae, 4)} {METRICS[run.metric].unit}</p>
+      <p><Text>RMSE validasi</Text>: {run.rmse === undefined ? "—" : `${fmt(run.rmse, 4)} ${METRICS[run.metric].unit}`}</p>
       <p>{run.count} <Text>titik waktu</Text> · {run.validationCount ?? "—"} <Text>uji kronologis</Text></p>
     </div>
     {run.trainingFrom && <p className="mt-3 text-xs text-slate-500"><Text>Rentang pengukuran</Text>: {time(run.trainingFrom)} – {time(run.trainingTo)} · {run.rawCount} <Text>paket dalam 24 jam</Text></p>}

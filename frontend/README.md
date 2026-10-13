@@ -2,6 +2,66 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Grafik periode dan evaluasi akurasi AI · 13 Oktober 2026
+
+**Monitoring Sensor** membuka **Riwayat periode** secara bawaan: 24 jam,
+7 hari, preset lain, atau tanggal dan waktu custom WIB. Grafik memakai seluruh
+rentang terpilih dan maksimal 400 pengukuran asli: titik awal/akhir serta
+minimum/maksimum per bucket waktu. Lonjakan tidak diratakan menjadi rerata.
+**Realtime terbaru** menampilkan maksimal 200 pembacaan terbaru sumber terpilih;
+ringkasan, tabel, dan ekspor tetap memakai filter periode. Mengubah periode
+mengaktifkan riwayat kembali. Polling/MQTT tetap memakai alur pembaruan semula.
+
+Tabel memformat hanya delapan baris yang sedang terlihat; CSV/Excel/PDF baru
+menyiapkan seluruh baris saat diminta. Pembatasan titik grafik tidak membatasi
+isi ekspor. Uji tiga navigasi baru dengan snapshot identik berisi 4.961 pembacaan
+menghasilkan median 1.505 ms pada image lama dan 254 ms pada image baru (sekitar
+83% lebih cepat). Uji lokal ini mengisolasi biaya tampilan; waktu situs publik
+juga bergantung jaringan dan respons server. Snapshot operasional penuh tetap
+dikirim melalui API yang sama.
+
+**Prediksi Saat Ini** dan **Peramalan / Evaluasi AI** menampilkan delapan parameter
+secara terpisah: jumlah pasangan uji, MAE, RMSE, toleransi galat, jumlah hasil
+dalam toleransi, dan persentasenya. Klik parameter untuk memeriksa waktu asal
+riwayat, target, waktu pengukuran pembanding, prediksi, nilai terukur, error
+absolut, serta satuannya; seluruh pasangan dapat diekspor.
+
+- MAE = rerata error absolut; RMSE = akar rerata kuadrat error. Satuannya mengikuti
+  parameter, termasuk pH, dBm negatif, dan konsentrasi nol. Nilai tidak dibagi
+  pembacaan aktual untuk menghasilkan MAPE. Dasar evaluasi mengikuti
+  [Forecasting: Principles and Practice](https://otexts.com/fpp3/toolbox.html#evaluating-point-forecast-accuracy)
+  dan [validasi dengan asal waktu bergulir](https://otexts.com/fpp3/toolbox.html#time-series-cross-validation).
+- **Akurasi dalam toleransi** adalah aturan proyek: jumlah pasangan dengan
+  error absolut ≤ toleransi / jumlah pasangan × 100%. Toleransi awal **asumsi
+  10% lebar threshold kolam**, dapat diubah pada tampilan sesuai alat/SOP;
+  ini bukan spesifikasi akurasi sensor atau standar budidaya. Threshold kolam
+  tidak berubah. Persentase memerlukan sedikitnya tiga pasangan valid dan
+  toleransi nonnegatif; nilai kosong/tidak valid tidak menghasilkan persentase.
+- **Validasi historis model** memakai segmen berkesinambungan dalam 24 jam
+  terakhir, uji satu langkah untuk prediksi saat ini atau horizon terpilih
+  untuk peramalan. Setiap fold hanya melatih pada data sebelum target.
+  Model dipilih pada maksimum 12 fold yang sama, sehingga skor ini adalah
+  validasi untuk pemilihan model, bukan estimasi independen akurasi masa depan.
+  Riwayat lama/nonaktif boleh dievaluasi retrospektif; peramalan terkini tetap
+  ditahan bila pembacaan tidak segar. Horizon dengan bukti kurang tidak diisi.
+- **Hasil aktual peramalan** hanya menghitung hasil tersimpan dari kolam,
+  sumber, horizon, dan periode yang dipilih, dengan pengukuran pada/setelah
+  target dalam jendela pencocokan 1–15 menit menurut interval sampling.
+  Hasil lama sebelum target dikeluarkan. Belum ada ramalan tercocokkan berarti
+  belum ada skor aktual; tidak dibuat ramalan atau pengukuran fiktif.
+- Ramalan baru menyimpan RMSE dan semua pasangan validasi di samping metadata
+  sebelumnya. Riwayat lama tetap kompatibel tanpa perubahan skema atau reset.
+
+Pengujian khusus: `npm run check:charts` (50.000 pembacaan, cakupan sehari,
+minimum/maksimum, batas titik, isolasi sumber), `npm run check:analysis`
+(MAE/RMSE/pasangan, kronologi, nol/dBm, toleransi, data lama dan target aktual),
+dan `npm run check:preferences` (format delapan dari 50.000 baris). Uji browser
+`check-sensor-ui.mjs`, `check-ai.mjs`, dan `check-workspace-ui.mjs` dijalankan
+pada SQLite QA terisolasi; uji rilis produksi hanya membaca data operasional.
+Lint, TypeScript, build Docker, 241 uji analisis, 17 grafik, 1.344 komponen/
+preferensi, 191 UI sensor, 117 API/UI AI, 215 UI operasional, 139 API operasional,
+66 kalkulasi, 66 rentang waktu/akses, dan 31 simulasi energi lulus.
+
 ## Waktu mulai dan akhir Monitoring Sensor · 13 Oktober 2026
 
 Pada **Monitoring Sensor → Periode → Custom**, tersedia tanggal awal,

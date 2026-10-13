@@ -184,6 +184,14 @@ export interface Maintenance {
   offset?: number;
   cost: number;
 }
+export interface ForecastPair {
+  originAt: string;
+  targetAt: string;
+  actualAt: string;
+  predicted: number;
+  actual: number;
+  baseline?: number;
+}
 export interface AIRun {
   id: string;
   pondId: string;
@@ -196,6 +204,8 @@ export interface AIRun {
   latest: number;
   count: number;
   mae: number;
+  rmse?: number;
+  validationPairs?: ForecastPair[];
   baselineMae: number;
   slopePerHour: number;
   model: string;

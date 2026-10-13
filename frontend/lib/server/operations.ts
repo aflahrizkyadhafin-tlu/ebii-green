@@ -539,7 +539,7 @@ function forecast(
     createdAt: new Date(now).toISOString(), targetAt: result.targetAt,
     horizonMinutes: horizon, predicted: result.predicted, rawPredicted: result.rawPredicted,
     latest: result.latest, count: Math.min(60, series.points.length),
-    mae: result.mae, baselineMae: result.baselineMae, linearMae: result.linearMae,
+    mae: result.mae, rmse: result.rmse, validationPairs: result.validationPairs, baselineMae: result.baselineMae, linearMae: result.linearMae,
     slopePerHour: result.slopePerHour, modelKind: result.modelKind,
     model: result.modelKind === "linear"
       ? "Regresi linier lokal v2; validasi bergulir sesuai horizon"

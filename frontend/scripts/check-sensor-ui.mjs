@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 
 const base = process.env.EBII_TEST_URL || "http://127.0.0.1:3115";
 assert(["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname), "Sensor write checks require isolated loopback QA.");
@@ -129,6 +129,29 @@ try {
     await dialog.getByRole("button", { name: "Tutup", exact: true }).last().click();
     await page.locator("dialog").waitFor({ state: "detached" });
   }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const denseStart = Date.now() - 23 * 3600000;
+  const dense = Array.from({ length: 1801 }, (_, i) => ({ timestamp: new Date(denseStart + i * 23 * 3600000 / 1800).toISOString(), values: { ph: i === 300 ? 2 : i === 1300 ? 13 : 7.4 } }));
+  for (let i = 0; i < dense.length; i += 100) {
+    const response = await context.request.post(base + "/api/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: { deviceId: device.id, readings: dense.slice(i, i + 100) } });
+    check(response.ok(), "Dense period fixture accepted");
+  }
+  await page.reload();
+  await page.getByLabel("Mitra", { exact: true }).selectOption(partner.id);
+  await page.getByLabel("Kolam/Tambak", { exact: true }).selectOption(pond.id);
+  await sensor.waitFor(); await source.selectOption(device.id); await sensor.selectOption("ph");
+  check(await trend.getAttribute("data-view") === "history", "Monitoring opens with selected-period history");
+  check(Number(await trend.getAttribute("data-raw-count")) >= 1804 && Number(await trend.getAttribute("data-point-count")) <= 400, "Dense full-period chart is bounded without dropping its raw cohort");
+  check(Date.parse(await trend.getAttribute("data-first-at")) === Date.parse(dense[0].timestamp) && Date.parse(await trend.getAttribute("data-last-at")) === Date.parse(dense.at(-1).timestamp), "Period chart spans the first and final readings of the selected day");
+  const archive = page.locator("section").filter({ has: page.getByRole("heading", { name: "Riwayat & ekspor", exact: true }) });
+  const denseDownload = page.waitForEvent("download"); await archive.getByRole("button", { name: "CSV", exact: true }).click();
+  const denseCSV = await readFile(await (await denseDownload).path(), "utf8");
+  check(denseCSV.split("\n").filter(Boolean).length === Number(await trend.getAttribute("data-raw-count")) + 1, "CSV includes every reading rather than the chart sample or visible table page");
+  await page.getByRole("button", { name: "Realtime terbaru", exact: true }).click();
+  check(await trend.getAttribute("data-view") === "realtime" && await trend.getAttribute("data-point-count") === "200", "Realtime remains available independently with 200 latest points");
+  const realtimeAt = await trend.getAttribute("data-first-at");
+  await page.getByLabel("Periode", { exact: true }).selectOption("168");
+  check(await trend.getAttribute("data-view") === "history" && Date.parse(await trend.getAttribute("data-first-at")) < Date.parse(realtimeAt), "Changing the period selects its full history automatically");
   await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
   await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
   check(await page.getByRole("combobox", { name: "Chart type", exact: true }).isVisible(), "Chart controls follow English language");

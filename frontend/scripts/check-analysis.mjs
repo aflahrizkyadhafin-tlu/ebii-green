@@ -8,7 +8,7 @@ const compile = (file) => ts.transpileModule(readFileSync(new URL(file, import.m
 const moduleUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
 const typesUrl = moduleUrl(compile("../lib/operations-types.ts"));
 const code = compile("../lib/sensor-analysis.ts").replace('from "./operations-types"', `from "${typesUrl}"`);
-const { sensorSeries, sensorForecast, currentEstimate, matchesForecastActual } = await import(moduleUrl(code));
+const { sensorSeries, sensorForecast, currentEstimate, matchesForecastActual, historicalValidation, evaluatePairs, defaultAccuracyTolerance, forecastOutcomePair } = await import(moduleUrl(code));
 let checks = 0;
 const check = (value, label) => { assert(value, label); checks++; };
 const equal = (actual, expected, label) => { assert.equal(actual, expected, label); checks++; };
@@ -122,4 +122,46 @@ equal(matchesForecastActual(run, actual(2, { values: { temperature: 28 } })), fa
 equal(matchesForecastActual({ ...run, actualAt: actual(4).timestamp }, actual(2)), true, "A closer post-target observation improves the match");
 equal(matchesForecastActual({ ...run, actualAt: actual(1).timestamp }, actual(2)), false, "A worse post-target observation does not replace the match");
 equal(matchesForecastActual({ ...run, actualAt: actual(-0.1).timestamp }, actual(2)), true, "A legacy pre-target match is replaced by eligible post-target evidence");
+
+for (const projection of [result, estimate, constantForecast, noisyForecast, bounded]) {
+  equal(projection.validationPairs.length, projection.validationCount, "Every validation error has an inspectable test pair");
+  const evaluation = evaluatePairs(projection.validationPairs, 0.14);
+  close(evaluation.mae, projection.mae, "Stored MAE agrees with inspectable pairs");
+  close(evaluation.rmse, projection.rmse, "Stored RMSE agrees with inspectable pairs");
+  for (const pair of projection.validationPairs) {
+    check(Date.parse(pair.originAt) < Date.parse(pair.targetAt) && Date.parse(pair.originAt) < Date.parse(pair.actualAt), "Training ends strictly before each held-out target");
+    check(Number.isFinite(pair.baseline), "Last-value comparison is available for every historical pair");
+  }
+}
+const irregular = { points: Array.from({ length: 81 }, (_, i) => {
+  const at = epoch + i * 60000 + (i % 2 ? 10000 : 0);
+  return { timestamp: iso(at), value: 7 + (at - epoch) / 60000 * 0.001 };
+}), rawCount: 81, sampleMinutes: 1 };
+const irregularModel = historicalValidation(irregular, "ph", 15);
+equal(irregularModel.modelKind, "linear", "Irregular linear history still chooses its measured best model");
+check(irregularModel.rmse > 0, "Nearby actual timestamps do not conceal horizon mismatch error");
+for (const pair of irregularModel.validationPairs) close(pair.predicted, 7 + (Date.parse(pair.targetAt) - epoch) / 60000 * 0.001, "Historical predictions target the requested horizon rather than the observed measurement time");
+const errors = [{ predicted: 1, actual: 0 }, { predicted: -65, actual: -67 }, { predicted: 0, actual: 0 }];
+let evaluation = evaluatePairs(errors, 1);
+close(evaluation.mae, 1, "Absolute errors support zero and negative measurements");
+close(evaluation.rmse, Math.sqrt(5 / 3), "RMSE squares errors before averaging");
+close(evaluation.accuracy, 200 / 3, "Accuracy counts inclusive tolerance hits");
+equal(evaluation.hits, 2, "Tolerance boundary is inclusive");
+equal(evaluatePairs(errors.slice(0, 2), 1).accuracy, undefined, "Fewer than three pairs never produce a percentage");
+for (const tolerance of [undefined, -1, NaN, Infinity]) {
+  equal(evaluatePairs(errors, tolerance).accuracy, undefined, "Missing or invalid tolerance prevents a percentage");
+  close(evaluatePairs(errors, tolerance).mae, 1, "Invalid tolerance does not hide absolute error");
+}
+close(evaluatePairs([{ predicted: 7.4, actual: 7.3 }], 0.1).hits, 1, "Floating-point boundary does not reject a matching pH error");
+equal(evaluatePairs([{ predicted: NaN, actual: 1 }, { predicted: 1, actual: Infinity }], 1).count, 0, "Nonfinite values cannot inflate the evaluation sample");
+equal(evaluatePairs([], 1).mae, undefined, "Empty cohorts have no invented zero error");
+equal(defaultAccuracyTolerance({ min: 6.8, max: 8.2 }), 0.14, "Initial pH tolerance is an explicit 10 percent range assumption");
+equal(defaultAccuracyTolerance({ min: -70, max: 0 }), 7, "Signal tolerance uses range width rather than a negative percentage error");
+for (const limits of [undefined, { min: 1, max: 1 }, { min: 2, max: 1 }, { min: NaN, max: 2 }]) equal(defaultAccuracyTolerance(limits), undefined, "Invalid bounds cannot create an accuracy tolerance");
+check(historicalValidation(stale, "ph", 15)?.validationPairs.length >= 3, "Stale history remains usable for clearly retrospective evaluation");
+check(historicalValidation(disabledSeries, "ph")?.validationPairs.length >= 3, "Disabled sources retain historical one-step evaluation");
+equal(historicalValidation(stale, "ph", 360), undefined, "Historical evaluation cannot fabricate unsupported horizons");
+const outcome = { ...run, predicted: 7.5, actual: 7.4, actualAt: actual(2).timestamp };
+check(forecastOutcomePair(outcome), "Valid post-target evidence is available for actual evaluation");
+for (const extra of [{ actualAt: actual(-1).timestamp }, { actualAt: actual(61).timestamp }, { actual: undefined }, { predicted: NaN }, { sampleMinutes: NaN }, { actualAt: "invalid" }, { targetAt: run.createdAt }]) equal(forecastOutcomePair({ ...outcome, ...extra }), undefined, "Invalid or legacy pre-target results do not count as actual accuracy");
 console.log(`PASS ${checks} analysis assertions: high-frequency history, no target leakage, chronological validation, model selection, clipping, gaps, scope, freshness, and actual matching.`);
