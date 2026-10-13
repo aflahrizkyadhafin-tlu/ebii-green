@@ -71,6 +71,11 @@ sendiri. Jenis **Meter mini aerator** wajib mengirim `power` atau `energy`.
 | Daya aktif | power | W | 0 sampai 1000000 |
 | Meter kumulatif | energy | kWh | 0 sampai 1000000000 |
 | Faktor daya | powerFactor | Tanpa satuan | 0 sampai 1 |
+| Frekuensi listrik | frequently | Hz | 0 sampai 1000 |
+
+`frequently` adalah field opsional di dalam `values`, memakai angka Hz, bukan
+interval pengiriman. Ejaan key dipertahankan sesuai kontrak logger. Payload lama
+tanpa field ini tetap diterima; nilai di luar rentang API, teks dan null ditolak.
 
 Rentang API bukan batas aman budidaya. **Status dihitung sistem**, tidak dikirim
 sebagai sensor. Gunakan RSSI dBm, bukan persen/CSQ mentah. Bentuk kimia mengikuti
@@ -98,7 +103,8 @@ pembacaan terbaru; Device ID berikut sesuai registrasi BUMDes Amanah, Kolam 1.
     "current": 0.5,
     "power": 99,
     "energy": 125.5,
-    "powerFactor": 0.9
+    "powerFactor": 0.9,
+    "frequently": 50
   }
 }
 ```

@@ -111,7 +111,7 @@ for (const language of ["id", "en"]) {
   check((html.match(/<details/g) ?? []).length === 6, "Six connection guide steps");
   for (const path of ["telemetry", "telemetry/ack", "brush/command", "brush/state", "brush/ack", "brush/report-ack"])
     check(html.includes("ebii/v1/devices/device-example-123/" + path), "Guide topics use one consistent device identity: " + path);
-  for (const key of ["signalDbm", "temperature", "ph", "ammonia", "nitrate", "nitrite", "do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
+  for (const key of ["signalDbm", "temperature", "ph", "ammonia", "nitrate", "nitrite", "do", "salinity", "voltage", "current", "power", "energy", "powerFactor", "frequently"])
     check(html.includes(key), "Guide documents supported sensor: " + key);
   check(html.includes("https://ebii.sivia.web.id/api/iot/telemetry"), "Guide uses realtime Go HTTP endpoint");
   check(html.replace(/<[^>]*>/g, "").includes("acknowledgement&quot;: false") && html.replace(/<[^>]*>/g, "").includes("acknowledgement&quot;: true"), "HTTP brush examples explicitly distinguish state and command ACK");

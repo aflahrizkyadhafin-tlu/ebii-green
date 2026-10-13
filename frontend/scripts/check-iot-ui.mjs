@@ -51,14 +51,14 @@ try {
   const beforeKwh = Number(beforeText.replaceAll(".", "").replace(",", ".").replace(" kWh", "")) || 0;
   const beforeMqttGets = operationsGets;
   const metric = await page.request.post(base + "/api/iot/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: {
-    deviceId: device.id, timestamp: new Date().toISOString(), values: { signalDbm: -72, temperature: 29.1, ph: 7.8, ammonia: 0, nitrate: 12, nitrite: 0.06, do: 6.2, salinity: 16, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9 },
+    deviceId: device.id, timestamp: new Date().toISOString(), values: { signalDbm: -72, temperature: 29.1, ph: 7.8, ammonia: 0, nitrate: 12, nitrite: 0.06, do: 6.2, salinity: 16, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9, frequently: 50.1 },
   } });
-  check(metric.ok(), "All 13 numeric fields are accepted through HTTP Go");
+  check(metric.ok(), "All 14 numeric fields are accepted through HTTP Go");
   for (const value of ["-72", "29,1", "7,8", "0", "12", "0,06", "6,2", "16"]) await quality.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
   check(operationsGets === beforeMqttGets, "Sensor data arrives in MQTT snapshots without an HTTPS snapshot fetch");
   await page.getByLabel("Sumber meter", { exact: true }).selectOption(device.id);
   const meter = page.getByTestId("energy-meter-readings");
-  for (const value of ["220 V", "0,5 A", "99 W", "125,5 kWh", "0,9"]) await meter.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
+  for (const value of ["220 V", "0,5 A", "99 W", "125,5 kWh", "0,9", "50,1 Hz"]) await meter.getByText(value, { exact: true }).waitFor({ timeout: 6000 });
   check(true, "Combined gateway meter values refresh live in their own panel");
   const partialMeter = await page.request.post(base + "/api/iot/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: {
     deviceId: device.id, timestamp: new Date().toISOString(), values: { energy: 125.501 },

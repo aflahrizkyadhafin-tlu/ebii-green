@@ -184,7 +184,7 @@ try {
       if (route === "sensors") {
         const trend = page.getByTestId("measured-trend");
         await page.getByLabel("Sensor", { exact: true }).waitFor();
-        check(await page.getByLabel("Sensor", { exact: true }).locator("option").count() === 13, "Monitoring offers eight sensors and five meter parameters");
+        check(await page.getByLabel("Sensor", { exact: true }).locator("option").count() === 14, "Monitoring offers eight sensors and six meter parameters");
         for (const type of ["line", "area", "bar"]) {
           await page.getByLabel("Jenis grafik", { exact: true }).selectOption(type);
           await page.waitForFunction((type) => document.querySelector('[data-testid="measured-trend"]')?.getAttribute("data-chart-type") === type, type);
@@ -196,7 +196,7 @@ try {
         await manual.click();
         const dialog = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true });
         await dialog.waitFor();
-        check(await dialog.locator("input[type=number]").count() === 13, "Manual modal exposes all optional measurements");
+        check(await dialog.locator("input[type=number]").count() === 14, "Manual modal exposes all optional measurements");
         await page.screenshot({ path: output + "/" + role + "-manual-modal.png", fullPage: false, animations: "disabled" });
         await page.keyboard.press("Escape");
         await page.locator("dialog").waitFor({ state: "detached" });
@@ -257,8 +257,8 @@ try {
     await guide.getByText("2. Parameter dan contoh payload", { exact: true }).click();
     const payload = JSON.parse(await guide.getByTestId("json-example").first().innerText());
     if (guideDevice) check(payload.deviceId === guideDevice.id, "Guide JSON uses the registered Device ID, not a generic placeholder");
-    check(typeof payload.deviceId === "string" && Object.keys(payload.values).length === 13, "Copyable logger JSON retains Device ID and 13 numeric fields");
-    for (const key of ["do", "salinity", "voltage", "current", "power", "energy", "powerFactor"])
+    check(typeof payload.deviceId === "string" && Object.keys(payload.values).length === 14, "Copyable logger JSON retains Device ID and 14 numeric fields");
+    for (const key of ["do", "salinity", "voltage", "current", "power", "energy", "powerFactor", "frequently"])
       check(typeof payload.values[key] === "number", "Guide documents numeric field: " + key);
     await guide.getByText("3. Koneksi HTTPS / HTTP", { exact: true }).click();
     check(await guide.locator("pre").filter({ hasText: "POST https://ebii.sivia.web.id/api/iot/telemetry" }).isVisible(), "Current HTTPS contract is readable");

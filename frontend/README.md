@@ -2,6 +2,32 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Telemetri `values.frequently` · 13 Oktober 2026
+
+Logger dapat menambahkan `"frequently": 50` di dalam objek `values`.
+Key tetap memakai ejaan `frequently`; maknanya diasumsikan frekuensi listrik
+dalam Hz, mengikuti kelompok pembacaan meter pada payload. Field opsional ini
+menerima angka JSON terbatas 0–1000, termasuk nol dan pecahan, tanpa konversi.
+Rentang tersebut adalah batas penerimaan API, bukan ambang kesehatan listrik.
+Teks, null, angka negatif dan di atas 1000 ditolak secara atomik. Logger lama
+tanpa field ini tetap kompatibel; server tidak mengisi frekuensi yang hilang.
+
+Validasi bersama menerima field melalui HTTPS langsung, gateway Go dan MQTT;
+nilai asli dan nilai tersimpan tetap tersedia pada SQLite/snapshot. Parameter
+juga tersedia di panel meter dashboard, Monitoring Sensor (grafik, tabel,
+input manual dan ekspor), serta status/tren listrik aerator. Field listrik
+ini tidak masuk penilaian kualitas air nila atau kalkulasi konsumsi kWh,
+dan kalibrasinya dilakukan pada alat. Contoh payload dan panduan koneksi
+dashboard menyertakan field ini. Tidak diperlukan migrasi atau reset database.
+
+Verifikasi pada image Docker dan database QA terisolasi: 139 pemeriksaan API
+operasional, 91 MQTT, 45 UI IoT, 166 UI sensor/grafik, 66 kalkulasi dan 1.275
+preferensi/komponen lulus, bersama build, TypeScript dan ESLint. Pengiriman
+HTTP/Go/MQTT menyimpan field ke SQLite dan snapshot, termasuk nilai pecahan;
+nol dan batas 1000 diterima, sedangkan tipe/rentang tidak valid ditolak.
+Grafik ketiga jenis, input manual, tampilan meter realtime, bahasa Inggris
+dan layar ponsel diuji tanpa sensor atau aktuator fisik.
+
 ## Rekomendasi, prediksi saat ini dan peramalan · 13 Oktober 2026
 
 Ketiga menu kini mempunyai fungsi tersendiri:

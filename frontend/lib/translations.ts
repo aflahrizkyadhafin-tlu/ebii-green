@@ -55,6 +55,8 @@ export const ENGLISH: Record<string, string> = {
   "Pratinjau belum tersimpan. Hasil mengikuti data saat ini dan dapat berubah saat pengukuran baru masuk.": "The preview has not been saved. Results follow current data and may change as new measurements arrive.",
   "Koneksi terganggu. Perbarui data sebelum analisis.": "Connection interrupted. Refresh the data before analysis.",
   "menit": "minutes",
+  "Frekuensi listrik": "Electrical frequency",
+  "Frekuensi listrik memakai key frequently di dalam values, dalam Hz (0–1000). Field ini opsional; contoh 50 adalah angka JSON, bukan teks atau interval pengiriman.": "Electrical frequency uses the frequently key inside values, in Hz (0–1000). This field is optional; 50 is a JSON number, not text or the sending interval.",
   "Gunakan sumber yang sama dan horizon yang mempunyai sedikitnya tiga uji historis. Data terbaru harus masih segar.": "Use the same source and a horizon with at least three historical tests. The latest data must still be fresh.",
   "MAE aktual": "Actual MAE",
   "Aktual / kesalahan": "Actual / error",

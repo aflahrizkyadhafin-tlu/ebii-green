@@ -998,7 +998,7 @@ export function execute(user: AppUser, payload: unknown) {
             Object.keys(METRICS) as Metric[],
           );
           if (
-            ["energy", "power", "current", "voltage", "powerFactor"].includes(
+            ["energy", "power", "current", "voltage", "powerFactor", "frequently"].includes(
               metric,
             )
           )

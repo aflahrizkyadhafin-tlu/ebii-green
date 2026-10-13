@@ -98,12 +98,12 @@ try {
   await subscribe(farmerViewer, adminCredentials.topic, true);
   await subscribe(viewer, "ebii/v1/dashboard/#", true);
   await subscribe(viewer, `ebii/v1/devices/${device.id}/brush/command`, true);
-  const values = { signalDbm: -71, temperature: 29.2, ph: 7.5, ammonia: 0.13, nitrate: 16, nitrite: 0.07, do: 6.4, salinity: 17, voltage: 221, current: 0.6, power: 110, energy: 130, powerFactor: 0.9 };
+  const values = { signalDbm: -71, temperature: 29.2, ph: 7.5, ammonia: 0.13, nitrate: 16, nitrite: 0.07, do: 6.4, salinity: 17, voltage: 221, current: 0.6, power: 110, energy: 130, powerFactor: 0.9, frequently: 50 };
   const timestamp = new Date().toISOString();
   field.publish(`ebii/v1/devices/${device.id}/telemetry`, JSON.stringify({ deviceId: device.id, timestamp, values }), { qos: 1 });
   await waitFor(() => receipt?.accepted, "Persisted MQTT receipt for custom field credentials");
   await waitFor(() => adminSnapshot.readings.some((row) => row.deviceId === device.id && row.timestamp === timestamp) && farmerSnapshot.readings.some((row) => row.deviceId === device.id && row.timestamp === timestamp), "MQTT snapshots deliver all persisted sensor data");
-  check(Object.keys(values).every((key) => adminSnapshot.readings.find((row) => row.timestamp === timestamp && row.deviceId === device.id).values[key] === values[key]), "All 13 numeric fields survive MQTT dashboard delivery");
+  check(Object.keys(values).every((key) => adminSnapshot.readings.find((row) => row.timestamp === timestamp && row.deviceId === device.id).values[key] === values[key]), "All 14 numeric fields survive MQTT dashboard delivery");
   for (let batch = 0; batch < 7; batch++) {
     await call("/api/iot/telemetry", { key: input.password, data: { deviceId: device.id, readings: Array.from({ length: 20 }, (_, index) => ({ timestamp: new Date(Date.now() - 600000 - (batch * 20 + index) * 1000).toISOString(), values, note: "x".repeat(900) })) } });
   }

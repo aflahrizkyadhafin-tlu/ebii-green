@@ -21,7 +21,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
   const topic = `ebii/v1/devices/${deviceId}`;
   const payload = { deviceId, timestamp: "2026-10-10T00:00:00.000Z", values: {
     signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
-    do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9,
+    do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9, frequently: 50,
   } };
   const sectionStyle = "rounded-lg border border-slate-200 p-4";
   return (
@@ -52,6 +52,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
           <p className="mt-3"><Text>Isi angka dan timestamp dengan hasil pembacaan terbaru. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>
           <p className="mt-2"><Text>Signal memakai RSSI dBm. Bentuk kimia Ammonia/Nitrate/Nitrite mengikuti alat; tidak ada konversi TAN/NH3 atau NO3-N/NO3 otomatis.</Text></p>
           <p className="mt-2"><Text>DO dalam mg/L; salinitas dalam ppt. Jangan mengirim persen, mS/cm, atau PSU tanpa konversi alat yang sesuai. Energy meter: voltage (V), current (A), power (W), energy (kWh kumulatif), powerFactor (0–1).</Text></p>
+          <p className="mt-2"><Text>Frekuensi listrik memakai key frequently di dalam values, dalam Hz (0–1000). Field ini opsional; contoh 50 adalah angka JSON, bukan teks atau interval pengiriman.</Text></p>
           <p className="mt-2"><Text>Gateway gabungan dapat mengirim sensor air dan meter dalam satu payload dengan Device ID yang sama. Meter terpisah memakai Device ID sendiri. Jenis aerator wajib power atau energy. Jangan menghitung meter induk dan submeter untuk beban yang sama.</Text></p>
           <p className="mt-2"><Text>Konsumsi kWh = meter akhir − meter awal dari perangkat yang sama. Interval reset dilewati. Minimal dua pembacaan diperlukan; data manual tidak dihitung sebagai konsumsi meter IoT.</Text></p>
         </details>

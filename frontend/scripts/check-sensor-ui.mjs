@@ -31,7 +31,7 @@ try {
   const empty = await act({ action: "pond.save", partnerId: partner.id, name: "Kolam Kosong", kind: "kolam", location: "Isolated QA", userId: "user-002" });
   const device = await act({ action: "device.save", pondId: pond.id, name: "Logger A", kind: "water" });
   const other = await act({ action: "device.save", pondId: pond.id, name: "Logger B", kind: "water" });
-  const values = { signalDbm: -65, temperature: 28.4, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08, do: 6.2, salinity: 0, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9 };
+  const values = { signalDbm: -65, temperature: 28.4, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08, do: 6.2, salinity: 0, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9, frequently: 50.1 };
   for (const age of [48 * 3600000, 90000, 60000, 30000]) {
     const response = await context.request.post(base + "/api/telemetry", { headers: { authorization: "Bearer " + device.apiKey }, data: { deviceId: device.id, timestamp: new Date(Date.now() - age).toISOString(), values: { ...values, ph: age <= 60000 ? 7.6 : 7.4, temperature: age <= 60000 ? 28.6 : 28.4, signalDbm: age <= 60000 ? -67 : -65 } } });
     check(response.ok(), "Isolated device fixture accepted");
@@ -47,7 +47,7 @@ try {
   const chartType = page.getByLabel("Jenis grafik", { exact: true });
   const source = page.getByLabel("Sumber data", { exact: true });
   await sensor.waitFor();
-  check(await sensor.locator("option").count() === 13, "All eight sensors and five meter parameters are selectable");
+  check(await sensor.locator("option").count() === 14, "All eight sensors and six meter parameters are selectable");
   check(await page.locator("main input[type=number]").count() === 0, "Manual inputs do not clutter the monitoring page");
   await source.selectOption(device.id);
   for (const metric of Object.keys(values)) {
@@ -78,7 +78,7 @@ try {
   await open.click();
   let dialog = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true });
   await dialog.waitFor();
-  check(await dialog.locator('input[type="number"]').count() === 13, "Modal contains all 13 optional numeric inputs");
+  check(await dialog.locator('input[type="number"]').count() === 14, "Modal contains all 14 optional numeric inputs");
   check(await page.evaluate(() => document.body.style.overflow === "hidden" && document.querySelector("dialog").contains(document.activeElement)), "Modal locks background scrolling and moves focus inside");
   await page.keyboard.press("Shift+Tab");
   check(await page.evaluate(() => document.querySelector("dialog").contains(document.activeElement)), "Keyboard focus stays in the native modal");
@@ -96,6 +96,7 @@ try {
   await dialog.getByLabel("DO (mg/L)", { exact: true }).fill("6.3");
   await dialog.getByLabel("Ammonia (mg/L)", { exact: true }).fill("0");
   await dialog.getByLabel("Meter kumulatif (kWh)", { exact: true }).fill("126.5");
+  await dialog.getByLabel("Frekuensi listrik (Hz)", { exact: true }).fill("50.2");
   await dialog.getByLabel("Alat ukur, lokasi sampling, dan catatan *", { exact: true }).fill("Saved from sensor modal QA");
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
@@ -112,7 +113,7 @@ try {
   await page.unroute("**/api/operations");
   const saved = (await snapshot()).readings.filter((reading) => reading.pondId === pond.id && reading.note === "Saved from sensor modal QA");
   check(saved.length === 1 && saved[0].pondId === pond.id && saved[0].source === "manual" && !saved[0].deviceId, "One real modal submission is stored only in the selected pond as manual");
-  check(saved[0].values.ammonia === 0 && saved[0].values.do === 6.3 && saved[0].values.energy === 126.5 && !Object.hasOwn(saved[0].values, "ph"), "Measured zero is preserved and empty inputs are omitted");
+  check(saved[0].values.ammonia === 0 && saved[0].values.do === 6.3 && saved[0].values.energy === 126.5 && saved[0].values.frequently === 50.2 && !Object.hasOwn(saved[0].values, "ph"), "Measured zero is preserved and empty inputs are omitted");
   await dialog.getByRole("button", { name: "Tutup", exact: true }).last().click();
   await page.locator("dialog").waitFor({ state: "detached" });
   await page.waitForFunction(() => document.body.style.overflow !== "hidden");
@@ -133,7 +134,7 @@ try {
   check(await page.getByRole("combobox", { name: "Chart type", exact: true }).isVisible(), "Chart controls follow English language");
   await page.getByRole("button", { name: "Manual input", exact: true }).click();
   await page.getByRole("dialog", { name: "Record a Manual Measurement", exact: true }).waitFor();
-  for (const label of ["Salinity (ppt)", "Voltage (V)", "Current (A)", "Active power (W)", "Cumulative meter (kWh)", "Power factor (unitless)"])
+  for (const label of ["Salinity (ppt)", "Voltage (V)", "Current (A)", "Active power (W)", "Cumulative meter (kWh)", "Power factor (unitless)", "Electrical frequency (Hz)"])
     check(await page.getByLabel(label, { exact: true }).isVisible(), "Modal field is localized: " + label);
   await page.screenshot({ path: output + "/manual-dark-en.png", fullPage: false, animations: "disabled" });
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
@@ -143,5 +144,5 @@ try {
   check(await page.getByText("No measurements yet", { exact: false }).count() > 0, "Empty chart remains explicit, not fabricated");
   check((await snapshot()).users.length === original.users.length, "Existing accounts retained");
   check(errors.length === 0, "No unexpected browser errors: " + errors.join("; "));
-  console.log("PASS " + checks + " sensor UI checks: 13 parameters x 3 real chart types, source/period/pond isolation, native manual modal, validation, pending save, persisted zero values, keyboard focus, responsive layouts and ID/EN dark mode.");
+  console.log("PASS " + checks + " sensor UI checks: 14 parameters x 3 real chart types, source/period/pond isolation, native manual modal, validation, pending save, persisted zero values, keyboard focus, responsive layouts and ID/EN dark mode.");
 } finally { await browser.close(); }

@@ -1439,6 +1439,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             "Daya",
             "Tegangan / arus",
             "Faktor daya",
+            "Frekuensi listrik",
             "Operasi terukur",
             "Jadwal",
             "Rentang daya",
@@ -1455,6 +1456,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
                 : `${fmt(reading.values.power)} W`,
               `${fmt(reading?.values.voltage)} V / ${fmt(reading?.values.current)} A`,
               fmt(reading?.values.powerFactor),
+              reading?.values.frequently === undefined ? "Belum tersedia" : `${fmt(reading.values.frequently)} Hz`,
               reading?.running === undefined
                 ? "Belum dikirim"
                 : reading.running
@@ -1480,7 +1482,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             value={metric}
             onChange={(event) => setMetric(event.target.value as Metric)}
           >
-            {["power", "voltage", "current", "energy", "powerFactor"].map(
+            {["power", "voltage", "current", "energy", "powerFactor", "frequently"].map(
               (key) => (
                 <option key={key} value={key}>
                   <Text>{METRICS[key as Metric].label}</Text>

@@ -16,7 +16,8 @@ export type Metric =
   | "current"
   | "power"
   | "energy"
-  | "powerFactor";
+  | "powerFactor"
+  | "frequently";
 export const METRICS: Record<
   Metric,
   { label: string; unit: string; min: number; max: number }
@@ -38,6 +39,7 @@ export const METRICS: Record<
   power: { label: "Daya aktif", unit: "W", min: 0, max: 1000000 },
   energy: { label: "Meter kumulatif", unit: "kWh", min: 0, max: 1000000000 },
   powerFactor: { label: "Faktor daya", unit: "", min: 0, max: 1 },
+  frequently: { label: "Frekuensi listrik", unit: "Hz", min: 0, max: 1000 },
 };
 export const OPTIONAL_THRESHOLD_METRICS = [
   "signalDbm",
@@ -257,7 +259,7 @@ export interface Snapshot extends Omit<OperationsState, "violations"> {
 export const DASHBOARD_QUALITY_METRICS = [
   "temperature", "ph", "ammonia", "nitrate", "nitrite", "do", "salinity",
 ] as const;
-export const ENERGY_METRICS = ["voltage", "current", "power", "energy", "powerFactor"] as const;
+export const ENERGY_METRICS = ["voltage", "current", "power", "energy", "powerFactor", "frequently"] as const;
 export const DASHBOARD_SENSOR_METRICS = [
   "signalDbm", ...DASHBOARD_QUALITY_METRICS,
 ] as const;

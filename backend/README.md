@@ -247,7 +247,8 @@ Contoh payload, **bukan hasil pengukuran produksi**:
     "current": 0.5,
     "power": 99,
     "energy": 125.5,
-    "powerFactor": 0.9
+    "powerFactor": 0.9,
+    "frequently": 50
   }
 }
 ```
@@ -260,7 +261,9 @@ paket lama disimpan sebagai riwayat tanpa mengganti kondisi terkini.
 
 DO memakai `do` (mg/L, 0–30); salinitas `salinity` (ppt, 0–100).
 Energy meter memakai `voltage` (V), `current` (A), `power` (W), `energy`
-(kWh kumulatif), `powerFactor` (0–1). Validasi terpusat pada penyimpanan
+(kWh kumulatif), `powerFactor` (0–1), dan `frequently` (frekuensi listrik Hz,
+0–1000). `frequently` opsional, berada di dalam `values`, dan tidak mengatur
+interval pengiriman. Ejaan key ini mengikuti kontrak logger. Validasi terpusat pada penyimpanan
 `frontend/lib/server/operations.ts` / `METRICS`; Go meneruskan nilai tanpa
 konversi satuan melalui HTTP maupun MQTT. Parameter baru tetap opsional untuk
 kompatibilitas logger lama. Gateway air gabungan dapat membawa meter pada

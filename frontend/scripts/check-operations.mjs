@@ -319,15 +319,22 @@ await send(waterKey, { deviceId: waterId, timestamp: iso(10), values: { signalDb
 await send(waterKey, { deviceId: waterId, timestamp: iso(20), values: { signalDbm: -201 } }, 400);
 await act({ action: "reading.manual", pondId, timestamp: iso(30), values: { signalDbm: -72, temperature: 28, ph: 7.4, ammonia: 0, nitrate: 15, nitrite: 0.08 }, note: "Enam parameter pada basis data pengujian terisolasi." }, farmer);
 const extended = { signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
-  do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9 };
+  do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9, frequently: 50.1 };
 const extendedTime = iso(100);
 await send(waterKey, { deviceId: waterId, timestamp: extendedTime, values: extended });
 snapshot = (await request("/api/operations", { cookie: farmer })).result;
 const extendedStored = snapshot.readings.find((r) => r.deviceId === waterId && r.timestamp === extendedTime);
-check(Object.entries(extended).every(([key, value]) => extendedStored.rawValues[key] === value), "All 13 numeric fields retain raw values in SQLite");
+check(Object.entries(extended).every(([key, value]) => extendedStored.rawValues[key] === value), "All 14 numeric fields retain raw values in SQLite");
+check(extendedStored.values.frequently === 50.1, "values.frequently preserves fractional Hz without conversion");
 check(extendedStored.values.do === 6.4 && extendedStored.values.salinity === 15 && extendedStored.values.energy === 125.5, "DO calibration and unmodified salinity/kWh coexist in one gateway");
-for (const [metric, invalid] of [["salinity", -1], ["salinity", 101], ["do", 31], ["energy", -0.1], ["powerFactor", 1.1], ["salinity", "15"], ["salinity", null]])
+for (const [metric, invalid] of [["salinity", -1], ["salinity", 101], ["do", 31], ["energy", -0.1], ["powerFactor", 1.1], ["salinity", "15"], ["salinity", null], ["frequently", -1], ["frequently", 1001], ["frequently", "50"], ["frequently", null]])
   await send(waterKey, { deviceId: waterId, timestamp: iso(200), values: { [metric]: invalid } }, 400);
+for (const [index, frequently] of [0, 1000].entries()) {
+  const timestamp = iso(210 + index);
+  await send(waterKey, { deviceId: waterId, timestamp, values: { frequently } });
+  const latest = (await request("/api/operations", { cookie: farmer })).result;
+  check(latest.readings.some((r) => r.deviceId === waterId && r.timestamp === timestamp && r.values.frequently === frequently && r.rawValues.frequently === frequently), "Frequency API accepts either boundary including zero");
+}
 await act({ action: "pond.threshold", pondId, doMin: 4, doMax: 12, phMin: 6.8, phMax: 8.2,
   temperatureMin: 26, temperatureMax: 32, salinityMin: 10, salinityMax: 25 }, farmer);
 await send(waterKey, { deviceId: waterId, timestamp: iso(300), values: { salinity: 30 } });
