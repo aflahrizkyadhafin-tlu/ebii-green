@@ -127,7 +127,7 @@ for (const language of ["id", "en"]) {
   check(html.includes("90 / 300") && !html.includes("120 / 600"), "Guide freshness values follow device configuration");
   check(!html.includes("15 detik") && !html.includes("mechanical motor verification") && !html.includes("verifikasi mekanis"), "Guide removes obsolete polling and disclaimer narratives");
 }
-const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "settings", "account"];
+const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "ai-recommendation", "ai-prediction", "ai-forecast", "settings", "account"];
 for (const role of ["admin", "petambak"]) {
   snapshot = visibleSnapshot({ ...original, user: { ...original.user, role }, users: [original.user] });
   for (const language of ["id", "en"]) {
@@ -146,6 +146,13 @@ for (const role of ["admin", "petambak"]) {
         check(html.includes(language === "id" ? "Edit batas kualitas air" : "Edit water-quality limits") && html.includes("Temp"), "Threshold summary and modal action follow language");
         for (const label of ["Signal", "Ammonia", "Nitrate", "Nitrite", language === "en" ? "Salinity" : "Salinitas", "dBm", "ppt"])
           check(text(html).includes(label), "Threshold summary contains parameter/unit: " + label);
+      }
+      if (mode.startsWith("ai")) {
+        check(html.includes('data-module="' + mode + '"'), "Analysis module keeps its distinct identity: " + mode);
+        check(html.includes(language === "id" ? "Sumber analisis" : "Analysis source"), "Analysis source selector is localized");
+        if (mode === "ai-recommendation") check(!html.includes('data-testid="forecast-chart"') && html.includes(language === "id" ? "Verifikasi data sebelum penanganan" : "Verify data before intervention"), "Recommendations identify incomplete measured data without fabricating a forecast");
+        if (mode === "ai-prediction") check(html.includes(language === "id" ? "Estimasi pada sampel terbaru" : "Estimate at the Latest Sample") && !html.includes(language === "id" ? "Pratinjau peramalan" : "Forecast Preview"), "Current estimates have their own measured-versus-estimated view");
+        if (mode === "ai-forecast") check(html.includes(language === "id" ? "Pratinjau peramalan" : "Forecast Preview") && !html.includes(language === "id" ? "Rekomendasi berbasis kondisi terukur" : "Measured-condition recommendations"), "Forecast page has a distinct preview and history");
       }
       if (mode === "devices") {
         check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");

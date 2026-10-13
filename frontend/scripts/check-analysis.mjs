@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+
+const compile = (file) => ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const moduleUrl = (code) => `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+const typesUrl = moduleUrl(compile("../lib/operations-types.ts"));
+const code = compile("../lib/sensor-analysis.ts").replace('from "./operations-types"', `from "${typesUrl}"`);
+const { sensorSeries, sensorForecast, currentEstimate, matchesForecastActual } = await import(moduleUrl(code));
+let checks = 0;
+const check = (value, label) => { assert(value, label); checks++; };
+const equal = (actual, expected, label) => { assert.equal(actual, expected, label); checks++; };
+const close = (actual, expected, label) => check(Math.abs(actual - expected) < 1e-8, label);
+const epoch = Date.parse("2026-10-13T00:00:00Z"), now = epoch + 60 * 60000;
+const iso = (at) => new Date(at).toISOString();
+const reading = (minute, values, deviceId = "water-a", pondId = "pond-a") => ({
+  id: `${pondId}-${deviceId}-${minute}`, pondId, deviceId, source: deviceId ? "device" : "manual",
+  timestamp: iso(epoch + minute * 60000), receivedAt: iso(now), values,
+});
+const snapshot = (readings, at = now) => ({
+  ponds: [{ id: "pond-a", monitoringEnabled: true, phMin: 6.8, phMax: 8.2 }],
+  devices: [{ id: "water-a", pondId: "pond-a", enabled: true, lastReceivedAt: iso(at), lastMeasuredAt: iso(at), staleAfterSeconds: 120, offlineAfterSeconds: 600 }],
+  readings,
+});
+const dense = Array.from({ length: 1801 }, (_, i) => reading(i / 30, { ph: 7 + i / 30 * 0.005 }));
+const original = JSON.stringify(dense);
+let data = snapshot(dense), series = sensorSeries(data, "pond-a", "water-a", "ph", now);
+equal(series.rawCount, 1801, "All valid high-frequency measurements contribute to time selection");
+check(series.points.length >= 60 && series.points.length <= 62, "Two-second packets become distinct one-minute time points");
+check(Date.parse(series.points.at(-1).timestamp) - Date.parse(series.points[0].timestamp) > 58 * 60000, "Full hour retained instead of last 120 packets");
+equal(series.reason, undefined, "An hour of high-frequency data is available for analysis");
+let result = sensorForecast(series, "ph", 15, now).result;
+check(result, "15-minute forecasting works with real-world high-frequency cadence");
+equal(result.modelKind, "linear", "A linear signal selects the regression model");
+close(result.predicted, 7.375, "Forecast is evaluated at the actual future target timestamp");
+close(result.slopePerHour, 0.3, "Slope is expressed per hour");
+check(result.mae < result.baselineMae && result.validationCount >= 3, "Horizon-specific historical tests outperform persistence on a linear signal");
+equal(result.points.at(-1).timestamp, iso(now + 15 * 60000), "Timeline includes the exact requested target");
+equal(result.points.length, 7, "Forecast timeline is bounded");
+equal(JSON.stringify(dense), original, "Analysis never mutates or sorts stored input in place");
+equal(sensorForecast(series, "ph", 360, now).reason, "validation", "Six-hour forecasts are unavailable with only one hour of history");
+for (const horizon of [0, 14, 15.5, 361, NaN]) equal(sensorForecast(series, "ph", horizon, now).reason, "validation", "Invalid horizon rejected: " + horizon);
+const estimate = currentEstimate(series, "ph");
+check(estimate, "Current estimate is available from preceding history");
+close(estimate.predicted, 7.3, "Current estimate targets the latest measurement timestamp");
+close(estimate.error, 0, "Current estimate reports actual measurement error");
+const changed = { ...series, points: series.points.map((p, i) => i === series.points.length - 1 ? { ...p, value: 9 } : p) };
+const changedEstimate = currentEstimate(changed, "ph");
+close(changedEstimate.predicted, estimate.predicted, "Latest observed target is excluded from current model training and validation");
+close(changedEstimate.error, 1.7, "A surprise target is exposed as error, not fitted away");
+
+const constant = snapshot(Array.from({ length: 61 }, (_, i) => reading(i, { temperature: 28 })));
+const constantSeries = sensorSeries(constant, "pond-a", "water-a", "temperature", now);
+const constantForecast = sensorForecast(constantSeries, "temperature", 15, now).result;
+equal(constantForecast.modelKind, "persistence", "Tied validation errors select the simpler persistence model");
+equal(constantForecast.predicted, 28, "Constant measured input stays constant");
+equal(constantForecast.mae, 0, "Constant validation error remains zero without a fabricated confidence percentage");
+let seed = 42;
+const noisy = snapshot(Array.from({ length: 121 }, (_, i) => {
+  seed = (1664525 * seed + 1013904223) >>> 0;
+  return reading(i / 2, { temperature: 28 + (seed / 2 ** 32 - 0.5) });
+}));
+const noisyForecast = sensorForecast(sensorSeries(noisy, "pond-a", "water-a", "temperature", now), "temperature", 15, now).result;
+check(noisyForecast.mae <= noisyForecast.baselineMae, "Model selection does not claim better error than its measured baseline");
+equal(noisyForecast.confidence, undefined, "No invented confidence percentage");
+
+const extendedNow = epoch + 80 * 60000;
+const physical = snapshot(Array.from({ length: 81 }, (_, i) => reading(i, { ph: 9 + 0.05 * i })), extendedNow);
+const bounded = sensorForecast(sensorSeries(physical, "pond-a", "water-a", "ph", extendedNow), "ph", 30, extendedNow).result;
+close(bounded.rawPredicted, 14.5, "Unbounded model result is retained for explanation");
+equal(bounded.predicted, 14, "Forecast is bounded only by the physical parameter range");
+check(bounded.points.every((p) => p.value <= 14 && p.value >= 0), "Entire forecast timeline respects physical bounds");
+check(bounded.predicted > physical.ponds[0].phMax, "Operating thresholds never clamp an unsafe forecast into a normal value");
+const fullDayNow = epoch + 24 * 3600000;
+const fullDay = snapshot(Array.from({ length: 1441 }, (_, i) => reading(i, { temperature: 20 + i * 0.005 })), fullDayNow);
+const fullDaySeries = sensorSeries(fullDay, "pond-a", "water-a", "temperature", fullDayNow);
+check(fullDaySeries.points.length <= 241, "A full day has bounded analysis cost");
+check(sensorForecast(fullDaySeries, "temperature", 360, fullDayNow).result, "Longer horizons become available when sufficient historical validation exists");
+
+const mixed = snapshot([...dense, ...dense.map((r) => ({ ...r, pondId: "pond-b", values: { ph: 12 } })),
+  ...dense.map((r) => ({ ...r, deviceId: "water-b", values: { ph: 13 } })),
+  ...dense.map((r) => ({ ...r, deviceId: undefined, source: "manual", values: { ph: 6 } })),
+  reading(61, { ph: 14 }), reading(59.5, { ph: NaN }), reading(59.6, { ph: 15 }),
+  { ...reading(59.7, { ph: 7 }), timestamp: "invalid" }]);
+const isolated = sensorSeries(mixed, "pond-a", "water-a", "ph", now);
+equal(isolated.rawCount, dense.length, "Other ponds, sources, future times, nonfinite values, and physical violations are excluded");
+close(sensorForecast(isolated, "ph", 15, now).result.predicted, result.predicted, "Foreign data cannot alter a scoped forecast");
+const manual = sensorSeries(mixed, "pond-a", "manual", "ph", now);
+equal(sensorForecast(manual, "ph", 15, now).result.predicted, 6, "Manual measurements are modeled independently");
+const zero = snapshot(Array.from({ length: 61 }, (_, i) => reading(i, { ammonia: 0 })));
+equal(sensorForecast(sensorSeries(zero, "pond-a", "water-a", "ammonia", now), "ammonia", 15, now).result.predicted, 0, "Measured zeros survive sampling, fitting, and forecasting");
+const signal = snapshot(Array.from({ length: 61 }, (_, i) => reading(i, { signalDbm: -65 })));
+equal(sensorForecast(sensorSeries(signal, "pond-a", "water-a", "signalDbm", now), "signalDbm", 15, now).result.predicted, -65, "Negative RSSI retains its exact unit and sign");
+equal(sensorSeries(zero, "pond-a", "water-a", "ph", now).reason, "missing", "Missing parameters are not invented");
+const stale = sensorSeries(data, "pond-a", "water-a", "ph", now + 121000);
+equal(stale.reason, "stale", "Device stale interval is honored for analysis");
+equal(sensorForecast(stale, "ph", 15, now + 121000).reason, "stale", "A stale dataset cannot produce a current forecast");
+equal(currentEstimate(stale, "ph"), undefined, "Stale readings cannot produce a current estimate");
+const partial = snapshot([...dense.filter((r) => Date.parse(r.timestamp) < now - 180000), reading(60, { temperature: 28 })]);
+equal(sensorSeries(partial, "pond-a", "water-a", "ph", now).reason, "stale", "A fresh packet for another parameter does not refresh pH");
+const disabled = { ...data, devices: [{ ...data.devices[0], enabled: false }] };
+const disabledSeries = sensorSeries(disabled, "pond-a", "water-a", "ph", now);
+equal(disabledSeries.reason, "disabled", "Disabled devices cannot supply an active model");
+check(disabledSeries.points.length > 0, "Disabled device history remains visible as historical data");
+equal(sensorSeries({ ...data, ponds: [{ ...data.ponds[0], monitoringEnabled: false }] }, "pond-a", "water-a", "ph", now).reason, "disabled", "Disabled pond monitoring is honored");
+const outage = snapshot([...dense.filter((r) => Date.parse(r.timestamp) < now - 20 * 60000), reading(59, { ph: 7.4 }), reading(60, { ph: 7.5 })]);
+equal(sensorSeries(outage, "pond-a", "water-a", "ph", now).reason, "samples", "A long outage resets the continuous training segment");
+const burst = snapshot(Array.from({ length: 120 }, (_, i) => reading(59 + i / 120, { ph: 7.4 })));
+equal(sensorSeries(burst, "pond-a", "water-a", "ph", now).reason, "samples", "A short burst of packets cannot masquerade as a time series");
+
+const run = { pondId: "pond-a", deviceId: "water-a", metric: "ph", createdAt: iso(now), targetAt: iso(now + 15 * 60000), sampleMinutes: 1 };
+const actual = (seconds, extra = {}) => ({ ...reading(75 + seconds / 60, { ph: 7.4 }), ...extra });
+equal(matchesForecastActual(run, actual(-1)), false, "An observation before target is never counted as the actual outcome");
+equal(matchesForecastActual(run, actual(0)), true, "An observation exactly at target is eligible");
+equal(matchesForecastActual(run, actual(2)), true, "A measured observation just after target is eligible");
+equal(matchesForecastActual(run, actual(61)), false, "Matching respects the sampling tolerance");
+equal(matchesForecastActual(run, actual(2, { pondId: "pond-b" })), false, "Actual outcomes never cross pond boundaries");
+equal(matchesForecastActual(run, actual(2, { deviceId: "water-b" })), false, "Actual outcomes never cross device boundaries");
+equal(matchesForecastActual(run, actual(2, { values: { temperature: 28 } })), false, "Actual outcome must contain the forecast parameter");
+equal(matchesForecastActual({ ...run, actualAt: actual(4).timestamp }, actual(2)), true, "A closer post-target observation improves the match");
+equal(matchesForecastActual({ ...run, actualAt: actual(1).timestamp }, actual(2)), false, "A worse post-target observation does not replace the match");
+equal(matchesForecastActual({ ...run, actualAt: actual(-0.1).timestamp }, actual(2)), true, "A legacy pre-target match is replaced by eligible post-target evidence");
+console.log(`PASS ${checks} analysis assertions: high-frequency history, no target leakage, chronological validation, model selection, clipping, gaps, scope, freshness, and actual matching.`);

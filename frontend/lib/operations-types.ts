@@ -197,6 +197,16 @@ export interface AIRun {
   baselineMae: number;
   slopePerHour: number;
   model: string;
+  modelKind?: "linear" | "persistence";
+  linearMae?: number;
+  validationCount?: number;
+  rawCount?: number;
+  sampleMinutes?: number;
+  trainingFrom?: string;
+  trainingTo?: string;
+  rawPredicted?: number;
+  points?: { timestamp: string; value: number }[];
+  limits?: { min: number; max: number };
   actual?: number;
   actualAt?: string;
   error?: number;

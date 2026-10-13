@@ -2,6 +2,61 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Rekomendasi, prediksi saat ini dan peramalan · 13 Oktober 2026
+
+Ketiga menu kini mempunyai fungsi tersendiri:
+
+- **Rekomendasi** memprioritaskan parameter segar yang melewati batas kolam,
+  menampilkan nilai/waktu/batas, tren, langkah verifikasi sesuai parameter,
+  dan tautan tindak lanjut alarm. Data lama, hilang, monitoring nonaktif, atau
+  batas belum diisi diarahkan ke pemeriksaan data/perangkat terlebih dahulu.
+- **Prediksi Saat Ini** membandingkan delapan nilai terukur terbaru dengan
+  estimasi yang hanya memakai riwayat sebelum sampel tersebut. Galat absolut,
+  tren per jam, model terpilih dan waktu ukur ditampilkan terpisah.
+- **Peramalan** menyediakan pratinjau otomatis, grafik riwayat/proyeksi/batas,
+  horizon 15–360 menit, validasi, penyimpanan hasil, pencocokan aktual,
+  umpan balik petambak, filter periode dan ekspor. Pratinjau tidak menyimpan
+  hasil; riwayat dan MAE aktual mengikuti parameter serta sumber terpilih.
+
+Analisis mengambil pengukuran valid 24 jam terakhir dari **satu kolam dan
+satu sumber**. Pengukuran manual terpisah dari tiap perangkat. Paket rapat
+diringkas menggunakan pengukuran terakhir yang benar-benar ada pada setiap
+interval waktu, minimal satu menit, maksimal sekitar 241 titik. Celah
+telemetri panjang memutus seri. Data harus segar sesuai konfigurasi perangkat
+(manual 15 menit), sedikitnya enam titik dan rentang lima menit; estimasi
+saat ini membutuhkan riwayat tambahan karena sampel target dikeluarkan.
+
+Regresi lokal memakai maksimal 60 titik terakhir dan dibandingkan dengan
+model nilai terakhir melalui 3–12 uji kronologis pada horizon yang diminta.
+Setiap uji hanya memakai data sebelum targetnya. Regresi dipilih bila MAE
+historisnya lebih kecil; seri konstan atau regresi yang kurang akurat memakai
+nilai terakhir. Horizon dengan riwayat validasi kurang ditolak dengan alasan
+yang terlihat. Hasil dibatasi pada rentang parameter aplikasi, **bukan** batas
+SOP; pembacaan berbahaya tidak disembunyikan. Ini model statistik lokal,
+tanpa klaim akurasi masa depan, probabilitas/keyakinan, atau diagnosis ikan.
+
+Hasil tersimpan menyertakan sumber, rentang/jumlah data, interval, model,
+MAE kedua pembanding, jumlah uji, timeline dan batas saat dibuat. Data lama
+tetap kompatibel. Evaluasi aktual hanya menerima pengukuran sumber/parameter
+yang sama pada atau setelah target, setelah pembuatan ramalan, dengan toleransi
+1–15 menit mengikuti interval model; sampel terdekat yang memenuhi syarat
+dipilih. Evaluasi versi lama yang memakai sampel sebelum target ditandai
+untuk ditinjau dan dikeluarkan dari MAE aktual.
+
+Saran kualitas air mengutamakan alat pembanding, pencatatan dan SOP tanpa
+dosis bahan kimia atau perintah aktuator. Rujukan:
+[SRAC 4603 — Managing Ammonia in Fish Ponds](https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/09/SRAC-Publication-No.-4603-Managing-Ammonia-in-Fish-Ponds.pdf)
+dan [FAO — Tilapia culture](https://www.fao.org/4/t8389e/T8389E10.htm),
+bersama rujukan profil nila di bawah. Basis kimia nitrogen, strain dan
+aklimatisasi perlu dikonfirmasi sebelum tindakan lapangan.
+
+Verifikasi khusus: `npm run check:analysis` mencakup paket dua detik,
+pemisahan sumber, data lama/gap, validasi tanpa kebocoran target, pemilihan
+model, batas fisik dan pencocokan aktual. `npm run check:ai` menguji API
+serta tiga halaman melalui browser pada SQLite QA terisolasi, termasuk
+penyimpanan/umpan balik/ekspor, akses akun, desktop/ponsel, bahasa Inggris
+dan dark mode. Uji tulis tidak dijalankan pada database produksi.
+
 ## Profil awal nila · Kolam 1 BUMDes Amanah · 13 Oktober 2026
 
 Pemilik mengonfirmasi komoditas **nila**. Pada `pond-001`, lima batas berikut

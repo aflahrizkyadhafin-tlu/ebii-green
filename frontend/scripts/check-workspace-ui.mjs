@@ -22,7 +22,7 @@ try {
   for (const [day, ph] of [[previous, 6.1], [yesterday, 7.1]])
     await act({ action: "reading.manual", pondId: pond, timestamp: `${day}T12:00:00+07:00`, values: { ph }, note: "Date QA " + day });
   await act({ action: "reading.manual", pondId: pond, timestamp: new Date(now).toISOString(), values: { ph: 8.1 }, note: "Date QA today" });
-  for (let i = 0; i < 12; i++) await act({ action: "reading.manual", pondId: pond, timestamp: new Date(now - i * 60000 - 10000).toISOString(), values: { ph: 7.2 + i * 0.01 }, note: "Page QA " + i });
+  for (let i = 0; i < 24; i++) await act({ action: "reading.manual", pondId: pond, timestamp: new Date(now - i * 60000 - 10000).toISOString(), values: { ph: 7.2 + i * 0.01 }, note: "Page QA " + i });
   const device = (await act({ action: "device.save", pondId: pond, name: "QA Meter " + tag, kind: "aerator", enabled: true,
     staleAfterSeconds: 120, offlineAfterSeconds: 600, baselineW: 100, minPowerW: 0, maxPowerW: 1000, expectedOn: false, anomalySeconds: 30 })).result;
   for (const [timestamp, energy] of [[`${previous}T23:30:00+07:00`, 10], [`${yesterday}T00:30:00+07:00`, 11], [`${yesterday}T01:30:00+07:00`, 13]]) {

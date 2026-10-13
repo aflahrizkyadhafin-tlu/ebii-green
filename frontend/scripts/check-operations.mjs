@@ -437,12 +437,12 @@ await act(
   admin,
   400,
 );
-for (let i = 0; i < 8; i++)
+for (let i = 0; i < 16; i++)
   await act(
     {
       action: "reading.manual",
       pondId,
-      timestamp: iso(-30 * 60000 + i * 4 * 60000),
+      timestamp: iso(-60 * 60000 + i * 4 * 60000),
       values: {
         ph: 7.0 + i * 0.03,
         temperature: 28 + i * 0.1,

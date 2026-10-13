@@ -27,6 +27,7 @@ import type {
 import type { AppUser } from "@/data/mockUsers";
 import { randomBytes } from "node:crypto";
 import { canAccessPond } from "@/lib/pond-access";
+import { ANALYSIS_REASONS, matchesForecastActual, metricRange, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
 
 export class InputError extends Error {
   constructor(
@@ -450,14 +451,7 @@ function addReading(
       r.deviceId === device?.id &&
       values[r.metric] !== undefined,
   )) {
-    const distance = Math.abs(Date.parse(timestamp) - Date.parse(run.targetAt));
-    if (
-      distance <= 15 * 60000 &&
-      Date.parse(timestamp) > Date.parse(run.createdAt) &&
-      (!run.actualAt ||
-        distance <
-          Math.abs(Date.parse(run.actualAt) - Date.parse(run.targetAt)))
-    ) {
+    if (matchesForecastActual(run, reading)) {
       run.actual = values[run.metric]!;
       run.actualAt = timestamp;
       run.error = Math.abs(run.actual - run.predicted);
@@ -523,100 +517,37 @@ export function ingest(payload: unknown, key: string) {
     return { inserted, duplicates: packets.length - inserted, pondId: device.pondId };
   });
 }
-function fit(rows: Reading[], metric: Metric) {
-  const origin = Date.parse(rows[0].timestamp),
-    xs = rows.map((r) => (Date.parse(r.timestamp) - origin) / 3600000),
-    ys = rows.map((r) => r.values[metric]!);
-  const mx = xs.reduce((a, b) => a + b, 0) / xs.length,
-    my = ys.reduce((a, b) => a + b, 0) / ys.length;
-  const denominator = xs.reduce((sum, x) => sum + (x - mx) ** 2, 0),
-    slope = denominator
-      ? xs.reduce((sum, x, i) => sum + (x - mx) * (ys[i] - my), 0) / denominator
-      : 0;
-  return {
-    slope,
-    predict: (timestamp: number) =>
-      my + slope * ((timestamp - origin) / 3600000 - mx),
-  };
-}
 function forecast(
   state: OperationsState,
   user: AppUser,
   input: Record<string, unknown>,
 ): AIRun {
-  const pondId = text(input, "pondId");
-  pondAccess(state, user, pondId);
-  const metric = choice(input, "metric", Object.keys(METRICS) as Metric[]),
-    horizon = number(input, "horizonMinutes", 15, 360);
+  const pondId = text(input, "pondId"), pond = pondAccess(state, user, pondId);
+  const metric = choice(input, "metric", Object.keys(METRICS) as Metric[]);
+  const horizon = number(input, "horizonMinutes", 15, 360);
+  if (!Number.isInteger(horizon)) throw new InputError("Horizon harus berupa menit bulat.");
   const deviceId = text(input, "deviceId", false) || undefined;
   if (deviceId && deviceAccess(state, user, deviceId).pondId !== pondId)
     throw new InputError("Perangkat dan kolam/tambak tidak sesuai.");
-  const rows = state.readings
-    .filter(
-      (r) =>
-        r.pondId === pondId &&
-        r.deviceId === deviceId &&
-        r.values[metric] !== undefined &&
-        Date.parse(r.timestamp) > Date.now() - 24 * 3600000,
-    )
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp))
-    .slice(-120);
-  if (rows.length < 6)
-    throw new InputError(
-      "Peramalan memerlukan sedikitnya 6 pembacaan pada sumber yang sama dalam 24 jam terakhir.",
-    );
-  if (Date.now() - Date.parse(rows.at(-1)!.timestamp) > 30 * 60000)
-    throw new InputError(
-      "Data terbaru lebih lama dari 30 menit. Perbarui pengukuran sebelum membuat peramalan.",
-    );
-  if (
-    Date.parse(rows.at(-1)!.timestamp) - Date.parse(rows[0].timestamp) <
-    5 * 60000
-  )
-    throw new InputError(
-      "Rentang observasi minimal 5 menit agar tren dapat dihitung.",
-    );
-  const split = Math.max(4, Math.floor(rows.length * 0.75)),
-    train = rows.slice(0, split),
-    test = rows.slice(split),
-    validation = fit(train, metric),
-    model = fit(rows, metric);
-  const mae =
-    test.reduce(
-      (total, r) =>
-        total +
-        Math.abs(
-          validation.predict(Date.parse(r.timestamp)) - r.values[metric]!,
-        ),
-      0,
-    ) / test.length;
-  const baselineMae =
-    test.reduce(
-      (total, r) =>
-        total + Math.abs(train.at(-1)!.values[metric]! - r.values[metric]!),
-      0,
-    ) / test.length;
-  const now = new Date().toISOString(),
-    targetAt = new Date(Date.now() + horizon * 60000).toISOString(),
-    conf = METRICS[metric];
+  const now = Date.now();
+  const series = sensorSeries(state, pondId, deviceId ?? "manual", metric, now);
+  const forecast = sensorForecast(series, metric, horizon, now);
+  if (!forecast.result) throw new InputError(ANALYSIS_REASONS[forecast.reason!]);
+  const result = forecast.result;
   const entry: AIRun = {
-    id: newId("ai"),
-    pondId,
-    deviceId,
-    metric,
-    createdAt: now,
-    targetAt,
-    horizonMinutes: horizon,
-    predicted: Math.max(
-      conf.min,
-      Math.min(conf.max, model.predict(Date.parse(targetAt))),
-    ),
-    latest: rows.at(-1)!.values[metric]!,
-    count: rows.length,
-    mae,
-    baselineMae,
-    slopePerHour: model.slope,
-    model: "Regresi linier lokal v1; validasi kronologis 25% terakhir",
+    id: newId("ai"), pondId, deviceId, metric,
+    createdAt: new Date(now).toISOString(), targetAt: result.targetAt,
+    horizonMinutes: horizon, predicted: result.predicted, rawPredicted: result.rawPredicted,
+    latest: result.latest, count: Math.min(60, series.points.length),
+    mae: result.mae, baselineMae: result.baselineMae, linearMae: result.linearMae,
+    slopePerHour: result.slopePerHour, modelKind: result.modelKind,
+    model: result.modelKind === "linear"
+      ? "Regresi linier lokal v2; validasi bergulir sesuai horizon"
+      : "Pembanding nilai terakhir v2; dipilih melalui validasi bergulir sesuai horizon",
+    validationCount: result.validationCount, rawCount: series.rawCount,
+    sampleMinutes: series.sampleMinutes, trainingFrom: (series.points.at(-60) ?? series.points[0]).timestamp,
+    trainingTo: series.points.at(-1)!.timestamp, points: result.points,
+    limits: metricRange(pond, metric),
   };
   state.aiRuns.push(entry);
   return entry;
