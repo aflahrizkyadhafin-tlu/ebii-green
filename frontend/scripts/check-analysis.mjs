@@ -107,6 +107,14 @@ check(disabledSeries.points.length > 0, "Disabled device history remains visible
 equal(sensorSeries({ ...data, ponds: [{ ...data.ponds[0], monitoringEnabled: false }] }, "pond-a", "water-a", "ph", now).reason, "disabled", "Disabled pond monitoring is honored");
 const outage = snapshot([...dense.filter((r) => Date.parse(r.timestamp) < now - 20 * 60000), reading(59, { ph: 7.4 }), reading(60, { ph: 7.5 })]);
 equal(sensorSeries(outage, "pond-a", "water-a", "ph", now).reason, "samples", "A long outage resets the continuous training segment");
+const outageHistory = sensorSeries(outage, "pond-a", "water-a", "ph", now, "longest");
+check(outageHistory.points.length > 30 && Date.parse(outageHistory.points.at(-1).timestamp) < now - 19 * 60000, "Historical selection retains the earlier substantial continuous segment after an outage");
+equal(outageHistory.reason, "stale", "Historical freshness follows the selected segment rather than a new isolated packet");
+check(historicalValidation(outageHistory, "ph", 15)?.validationPairs.length >= 3, "Earlier continuous data still supplies inspectable historical forecast validation");
+equal(sensorForecast(outageHistory, "ph", 15, now).reason, "stale", "Historical fallback cannot accidentally enable a fresh forecast");
+check(outageHistory.points.every((point, i) => !i || Date.parse(point.timestamp) - Date.parse(outageHistory.points[i - 1].timestamp) <= 10 * 60000), "Historical evaluation never bridges a telemetry outage");
+const tied = snapshot([reading(0, { ph: 7 }), reading(1, { ph: 7 }), reading(30, { ph: 8 }), reading(31, { ph: 8 })]);
+equal(sensorSeries(tied, "pond-a", "water-a", "ph", now, "longest").points[0].value, 8, "Equal-sized historical segments select the more recent data without choosing by error");
 const burst = snapshot(Array.from({ length: 120 }, (_, i) => reading(59 + i / 120, { ph: 7.4 })));
 equal(sensorSeries(burst, "pond-a", "water-a", "ph", now).reason, "samples", "A short burst of packets cannot masquerade as a time series");
 

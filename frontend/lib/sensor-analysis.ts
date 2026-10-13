@@ -29,6 +29,7 @@ export function rangeStatus(value: number, range?: { min: number; max: number })
 export function sensorSeries(
   data: Pick<Snapshot, "ponds" | "devices" | "readings">,
   pondId: string, sourceId: string, metric: Metric, now: number,
+  segment: "latest" | "longest" = "latest",
 ): SensorSeries {
   const pond = data.ponds.find((p) => p.id === pondId);
   const device = data.devices.find((d) => d.id === sourceId && d.pondId === pondId);
@@ -48,17 +49,21 @@ export function sensorSeries(
     buckets.set(Math.floor((Date.parse(reading.timestamp) - firstAt) / bucketMs),
       { timestamp: reading.timestamp, value: reading.values[metric]! });
   result.points = [...buckets.values()];
-  // Keep a continuous recent segment; never fit a line across a telemetry outage.
+  // Never fit across an outage; retrospective evaluation can use an earlier continuous segment.
   const gapMs = Math.max(3 * bucketMs, (device?.offlineAfterSeconds ?? 900) * 1000);
-  for (let i = result.points.length - 1; i > 0; i--)
-    if (Date.parse(result.points[i].timestamp) - Date.parse(result.points[i - 1].timestamp) > gapMs) {
-      result.points = result.points.slice(i); break;
-    }
+  const segments: AnalysisPoint[][] = [];
+  for (const point of result.points) {
+    const previous = segments.at(-1)?.at(-1);
+    if (!previous || Date.parse(point.timestamp) - Date.parse(previous.timestamp) > gapMs) segments.push([]);
+    segments.at(-1)!.push(point);
+  }
+  result.points = segment === "longest" ? segments.reduce((best, item) => item.length >= best.length ? item : best, []) : segments.at(-1)!;
+  const selectedLastAt = Date.parse(result.points.at(-1)!.timestamp);
   if (!pond.monitoringEnabled || (sourceId !== "manual" && !device?.enabled)) result.reason = "disabled";
-  else if (now - lastAt > (device?.staleAfterSeconds ?? 900) * 1000 ||
+  else if (now - selectedLastAt > (device?.staleAfterSeconds ?? 900) * 1000 ||
       (device && deviceHealth(device, now) !== "online")) result.reason = "stale";
   else if (result.points.length < 6) result.reason = "samples";
-  else if (lastAt - Date.parse(result.points[0].timestamp) < 5 * 60000) result.reason = "span";
+  else if (selectedLastAt - Date.parse(result.points[0].timestamp) < 5 * 60000) result.reason = "span";
   return result;
 }
 

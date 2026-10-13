@@ -37,11 +37,14 @@ absolut, serta satuannya; seluruh pasangan dapat diekspor.
   ini bukan spesifikasi akurasi sensor atau standar budidaya. Threshold kolam
   tidak berubah. Persentase memerlukan sedikitnya tiga pasangan valid dan
   toleransi nonnegatif; nilai kosong/tidak valid tidak menghasilkan persentase.
-- **Validasi historis model** memakai segmen berkesinambungan dalam 24 jam
+- **Validasi historis model** memakai segmen berkesinambungan terpanjang dalam 24 jam
   terakhir, uji satu langkah untuk prediksi saat ini atau horizon terpilih
   untuk peramalan. Setiap fold hanya melatih pada data sebelum target.
   Model dipilih pada maksimum 12 fold yang sama, sehingga skor ini adalah
   validasi untuk pemilihan model, bukan estimasi independen akurasi masa depan.
+  Segmen dipilih berdasarkan jumlah titik, bukan error terendah; jika sama,
+  dipakai segmen paling baru. Jeda baru tidak menghilangkan bukti historis
+  sebelum jeda. Rentang riwayat terpilih ditampilkan pada rincian.
   Riwayat lama/nonaktif boleh dievaluasi retrospektif; peramalan terkini tetap
   ditahan bila pembacaan tidak segar. Horizon dengan bukti kurang tidak diisi.
 - **Hasil aktual peramalan** hanya menghitung hasil tersimpan dari kolam,
@@ -58,8 +61,8 @@ minimum/maksimum, batas titik, isolasi sumber), `npm run check:analysis`
 dan `npm run check:preferences` (format delapan dari 50.000 baris). Uji browser
 `check-sensor-ui.mjs`, `check-ai.mjs`, dan `check-workspace-ui.mjs` dijalankan
 pada SQLite QA terisolasi; uji rilis produksi hanya membaca data operasional.
-Lint, TypeScript, build Docker, 241 uji analisis, 17 grafik, 1.344 komponen/
-preferensi, 191 UI sensor, 117 API/UI AI, 215 UI operasional, 139 API operasional,
+Lint, TypeScript, build Docker, 247 uji analisis, 17 grafik, 1.345 komponen/
+preferensi, 191 UI sensor, 132 API/UI AI, 215 UI operasional, 139 API operasional,
 66 kalkulasi, 66 rentang waktu/akses, dan 31 simulasi energi lulus.
 
 ## Waktu mulai dan akhir Monitoring Sensor · 13 Oktober 2026

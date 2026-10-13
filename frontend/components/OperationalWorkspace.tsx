@@ -2349,7 +2349,7 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
       <p className="mb-3 text-xs leading-relaxed text-slate-500"><Text>Akurasi dalam toleransi = jumlah error absolut yang tidak melebihi toleransi ÷ jumlah pasangan uji × 100%. Persentase ditampilkan setelah sedikitnya 3 pasangan uji; ini bukan probabilitas keberhasilan prediksi berikutnya.</Text></p>
       <p className="mb-4 text-xs leading-relaxed text-slate-500"><Text>Toleransi awal adalah asumsi 10% dari lebar rentang threshold kolam. Sesuaikan dengan alat atau SOP. Mengubah toleransi evaluasi tidak mengubah threshold kualitas air.</Text></p>
       <p className="mb-4 text-xs text-slate-500"><Text>{actual ? "Hasil aktual mengikuti periode dan horizon terpilih; hanya pengukuran setelah target yang memenuhi toleransi waktu pencocokan dihitung." : "Validasi historis dipakai untuk membandingkan model pada riwayat sumber yang sama; data lama tetap dapat dievaluasi secara historis."}</Text> · {kind === "current" ? t("Prediksi satu langkah") : `${horizon} ${t("menit")}`}</p>
-      {!actual && <p className="mb-4 text-xs text-slate-500"><Text>Validasi historis memakai segmen data berkesinambungan dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.</Text></p>}
+      {!actual && <p className="mb-4 text-xs text-slate-500"><Text>Validasi historis memakai segmen data berkesinambungan terpanjang dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.</Text></p>}
       <DownloadReport title={`Evaluasi-AI-${actual ? "Aktual" : "Historis"}`} head={[...head, "Satuan", "Horizon"]} rows={report} />
       <Table head={["Parameter", "Model terpilih", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"]} rows={entries}
         renderRow={(item) => [<button key="parameter" type="button" className="font-semibold text-teal-700 underline" onClick={() => onSelect(item.key)}>{t(METRICS[item.key].label)}</button>,
@@ -2360,6 +2360,7 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
             value={item.value} onChange={(event) => setTolerances({ ...tolerances, [item.key]: event.target.value })} /><span className="text-xs text-slate-500">{METRICS[item.key].unit || t("tanpa satuan")}</span></div>,
           item.evaluation.hits === undefined || !item.evaluation.count ? "—" : `${item.evaluation.hits} / ${item.evaluation.count}`, score(item)]} />
       <div className="mt-5" data-testid="ai-error-pairs">
+        {!actual && chosen.series.points.length > 0 && <p className="mb-3 text-xs text-slate-500"><Text>Rentang riwayat evaluasi</Text>: {time(chosen.series.points[0].timestamp)} – {time(chosen.series.points.at(-1)!.timestamp)} · {chosen.series.points.length} <Text>titik waktu</Text></p>}
         <p className="mb-3 text-sm font-bold">{t(METRICS[selected].label)} ({METRICS[selected].unit || t("tanpa satuan")}) · <Text>{name}</Text></p>
         <DownloadReport title={`Pasangan-Evaluasi-AI-${METRICS[selected].label}`} head={["Dibuat dari riwayat sampai", "Target", "Waktu ukur", "Prediksi", "Terukur", "Galat absolut", "Hasil toleransi", "Satuan"]}
           rows={() => chosen.pairs.map(pairRow)} rowCount={chosen.pairs.length} />
@@ -2401,7 +2402,8 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
     const latest = series.points.at(-1), limits = pond ? metricRange(pond, key) : undefined;
     const status = !latest ? "Belum ada data" : connectionError || series.reason === "stale" || series.reason === "disabled"
       ? "Data lama" : rangeStatus(latest.value, limits);
-    return { key, series, latest, limits, status, estimate: connectionError ? undefined : currentEstimate(series, key) };
+    return { key, series, historicalSeries: mode === "ai-recommendation" ? series : sensorSeries(data, pondId, source, key, now, "longest"),
+      latest, limits, status, estimate: connectionError ? undefined : currentEstimate(series, key) };
   });
   const chosen = analyses.find((item) => item.key === metric)!;
   const preview = sensorForecast(chosen.series, metric, horizon, now);
@@ -2494,7 +2496,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         <p className="mt-3 text-xs text-slate-500"><Text>Status kondisi mengikuti nilai terukur dan batas kolam. Estimasi belum menggantikan pemeriksaan lapangan.</Text></p>
       </Card>
     </>}
-    {(mode === "ai-prediction" || showForecast) && <AIAccuracy key={`${pondId}:${source}:${mode}`} analyses={analyses}
+    {(mode === "ai-prediction" || showForecast) && <AIAccuracy key={`${pondId}:${source}:${mode}`} analyses={analyses.map((item) => ({ ...item, series: item.historicalSeries }))}
       runs={data.aiRuns.filter((r) => r.pondId === pondId && (r.deviceId ?? "manual") === source && r.horizonMinutes === horizon && range.contains(r.createdAt))}
       kind={mode === "ai-prediction" ? "current" : "forecast"} horizon={horizon} selected={metric} onSelect={setMetric} />}
     {showForecast && <>

@@ -2,8 +2,9 @@ export type Language = "id" | "en";
 export type Theme = "light" | "dark";
 
 export const ENGLISH: Record<string, string> = {
+  "Rentang riwayat evaluasi": "Evaluation history range",
   "Tampilan grafik sensor": "Sensor chart view",
-  "Validasi historis memakai segmen data berkesinambungan dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.": "Historical validation uses a continuous data segment from the last 24 hours. The period filter applies to saved forecasts.",
+  "Validasi historis memakai segmen data berkesinambungan terpanjang dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.": "Historical validation uses the longest continuous data segment from the last 24 hours. The period filter applies to saved forecasts.",
   "Grafik realtime memakai pembacaan terbaru. Ringkasan, tabel, dan ekspor tetap mengikuti periode yang dipilih.": "The realtime chart uses the latest readings. Summaries, tables, and exports still follow the selected period.",
   "RMSE validasi": "Validation RMSE",
   "Hasil toleransi": "Tolerance result",

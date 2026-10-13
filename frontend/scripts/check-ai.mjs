@@ -183,6 +183,19 @@ try {
   await page.getByLabel("Sumber analisis", { exact: true }).selectOption(staleDevice.id);
   check(await page.getByTestId("forecast-chart").count() === 0, "Stale source has no current forecast curve");
   await page.getByLabel("Sumber analisis", { exact: true }).selectOption(device.id);
+  const gapDevice = (await act({ ...deviceInput, name: "Gap history QA logger" })).result;
+  const historicalEnd = Date.now() - 30 * 60000;
+  await request("/api/telemetry", { key: gapDevice.apiKey, body: { deviceId: gapDevice.id, readings: Array.from({ length: 61 }, (_, i) => ({ timestamp: new Date(historicalEnd - (60 - i) * 60000).toISOString(), values })) } });
+  await request("/api/telemetry", { key: gapDevice.apiKey, body: { deviceId: gapDevice.id, timestamp: new Date().toISOString(), values } });
+  for (const route of ["ai-prediction", "ai-forecast"]) {
+    await go(route); await page.getByLabel("Sumber analisis", { exact: true }).selectOption(gapDevice.id);
+    const pairCounts = await accuracy.locator("table").first().locator("tbody tr").evaluateAll(rows => rows.map(row => Number(row.cells[2].textContent)));
+    check(pairCounts.length === 8 && pairCounts.every(count => count >= 3), "Every parameter retains historical evaluation after a new isolated packet: " + route);
+    check((await page.getByTestId("ai-error-pairs").innerText()).includes("Rentang riwayat evaluasi"), "Historical evidence exposes its actual time range: " + route);
+    check(await page.getByTestId("forecast-chart").count() === 0, "Earlier history never enables a current forecast across an outage: " + route);
+  }
+  await page.screenshot({ path: output + "/historical-after-gap.png", fullPage: true, animations: "disabled" });
+  await go("ai-forecast"); await page.getByLabel("Sumber analisis", { exact: true }).selectOption(device.id);
   await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   for (const width of [390, 1440]) {
