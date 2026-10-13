@@ -2,6 +2,35 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Waktu mulai dan akhir Monitoring Sensor · 13 Oktober 2026
+
+Pada **Monitoring Sensor → Periode → Custom**, tersedia tanggal awal,
+**Waktu mulai (WIB)**, tanggal akhir, dan **Waktu akhir (WIB)**. Default
+waktu 00:00–23:59 mencakup hari penuh. Ketelitian satu menit: awal mencakup
+detik 00.000, akhir mencakup detik 59.999 pada menit yang dipilih. Pemilihan
+12:00–12:00 berarti seluruh satu menit tersebut. Gunakan tanggal akhir
+berikutnya untuk rentang melewati tengah malam.
+
+Filter berlaku pada ringkasan parameter, grafik, tabel semua parameter,
+riwayat sumber terpilih, dan seluruh format ekspor. Mengubah waktu ikut
+mereset pagination. Kolom waktu kosong/tidak valid, urutan tanggal terbalik,
+atau jam awal lebih besar dari akhir pada tanggal sama menampilkan kesalahan
+dan tidak menampilkan/mengekspor data tanpa filter. WIB ditentukan melalui
+UTC+7 secara eksplisit, sehingga tidak bergantung pada zona browser.
+
+Preset 24 jam/7 hari/dan lainnya tetap memakai periode semula. Kontrol jam
+khusus Monitoring Sensor; halaman lain mempertahankan custom tanggal penuh.
+Filter tidak mengubah telemetri tersimpan, alarm, threshold atau pengaturan.
+Uji `npm run check:date-ranges` meliputi batas inklusif, akhir menit, rentang
+satu menit/lintas tengah malam, format tidak valid, dan kompatibilitas tanggal.
+
+Verifikasi QA: build Docker, TypeScript dan ESLint lulus; 66 pemeriksaan
+rentang tanggal/waktu dan akses mitra, 207 UI operasional, 166 UI sensor,
+66 kalkulasi, dan 1.313 preferensi/komponen lulus. Batas 12:00:00.000 sampai
+12:00:59.999 diverifikasi melalui grafik, kedua tabel dan ekspor CSV pada
+browser zona UTC; data satu milidetik sebelum atau sesudah rentang dikeluarkan.
+Input kosong/terbalik menahan ekspor dan menampilkan kesalahan.
+
 ## Skenario demonstrasi energi efisien · 13 Oktober 2026
 
 Pada **Energi & Karbon**, pilih **Sumber laporan energi → Simulasi efisien —

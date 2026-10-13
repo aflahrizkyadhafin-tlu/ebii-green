@@ -1225,7 +1225,7 @@ function Sensors({
     [selectedSource, setSelectedSource] = useState(""),
     [manualOpen, setManualOpen] = useState(false);
   const pond = data.ponds.find((p) => p.id === pondId);
-  const range = useDateRange(data.now);
+  const range = useDateRange(data.now, "24", true);
   const subset = {
     ...data,
     readings: data.readings.filter((r) => range.contains(r.timestamp)),
