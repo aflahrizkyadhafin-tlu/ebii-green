@@ -57,6 +57,18 @@ serta tiga halaman melalui browser pada SQLite QA terisolasi, termasuk
 penyimpanan/umpan balik/ekspor, akses akun, desktop/ponsel, bahasa Inggris
 dan dark mode. Uji tulis tidak dijalankan pada database produksi.
 
+Hasil rilis: build Docker, TypeScript dan ESLint lulus; 59 pemeriksaan analisis,
+94 API/browser AI, 128 API operasional, 203 threshold, 199 UI operasional,
+66 kalkulasi dan 1.271 preferensi/komponen lulus. Suite AI juga lulus pada
+image rilis; metadata ramalan, evaluasi aktual dan umpan balik bertahan setelah
+restart QA. Domain `https://ebii.sivia.web.id` lulus 28 pemeriksaan baca saja
+dan probe MQTT tanpa telemetri/perintah. Akun, hash password/kunci perangkat,
+konfigurasi, threshold nila dan 4.120 pembacaan sebelum pergantian tetap utuh;
+container IoT tidak direstart. Saat verifikasi produksi pada 13 Oktober 2026
+sekitar 19.44 WIB, paket terakhir tercatat 16.38 WIB: status data lama dan
+penahanan prediksi/peramalan terkini telah diverifikasi. Pengujian tidak
+menggunakan sensor/aktuator fisik atau mengirim data uji ke produksi.
+
 ## Profil awal nila · Kolam 1 BUMDes Amanah · 13 Oktober 2026
 
 Pemilik mengonfirmasi komoditas **nila**. Pada `pond-001`, lima batas berikut
