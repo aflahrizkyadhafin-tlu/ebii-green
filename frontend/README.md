@@ -2,6 +2,56 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Profil awal nila · Kolam 1 BUMDes Amanah · 13 Oktober 2026
+
+Pemilik mengonfirmasi komoditas **nila**. Pada `pond-001`, lima batas berikut
+diisi melalui API `pond.threshold` untuk pemantauan awal yang konservatif.
+Nilai adalah ambang peringatan operasional, bukan batas kematian ikan atau
+jaminan bahwa air di dalam rentang selalu sehat. Profil mengasumsikan nila
+air tawar; strain salin, fase benih, dan keluaran kimia sensor belum dikonfirmasi.
+
+| Parameter | Minimum | Maksimum | Satuan |
+| --- | ---: | ---: | --- |
+| Signal (`signalDbm`) | -70 | 0 | dBm |
+| Ammonia | 0 | 0.02 | mg/L |
+| Nitrate | 0 | 10 | mg/L |
+| Nitrite | 0 | 0.03 | mg/L |
+| Salinitas | 0 | 5 | ppt |
+
+Dasar pemilihan dan keterbatasan:
+
+- [SRAC 283 — Tilapia: Life History and Biology](https://aquaculture.ca.uky.edu/sites/aquaculture.ca.uky.edu/files/srac_283_tilapia_life_history_and_biology.pdf)
+  membahas amonia bebas dan variasi toleransi salinitas antarspesies/fase nila.
+  Batas ammonia 0.02 dipilih sebagai peringatan awal, di bawah kadar 0.08 mg/L
+  amonia bebas yang dilaporkan mulai menekan konsumsi pakan.
+- [Ringkasan penelitian Universitas Airlangga](https://news.unair.ac.id/2021/07/02/dosis-optimal-probiotik-nitrosomonas-sp-and-nitrobacter-sp-untuk-turunkan-kandungan-nitrit-pada-budidaya-ikan-nila-aquaponik-sistem-aquaponik/)
+  menggunakan 0.1 mg/L sebagai acuan nitrit untuk nila. Karena basis alat belum
+  pasti, batas proyek 0.03 dipilih lebih ketat: jika alat melaporkan NO₂-N,
+  nilainya setara sekitar 0.099 mg/L NO₂, sedangkan keluaran NO₂ langsung
+  sudah lebih rendah. Ini pilihan margin proyek, bukan angka baku dari artikel.
+- [Panduan aplikasi akuakultur HORIBA](https://static.horiba.com/fileadmin/Horiba/Water_Quality/03_Application/General/Application_Note_LAQUA_All_Industry_Aquaculture_Fishfarming_EN_52025.pdf),
+  halaman 7 dan 9, membahas target salinitas rendah untuk nila air tawar dan
+  nitrat NO₃ di bawah 50 mg/L. Batas nitrate proyek 10 mg/L sengaja lebih
+  ketat: jika alat memakai NO₃-N, setaranya sekitar 44.3 mg/L NO₃. Salinitas
+  0–5 ppt merupakan target pemantauan air tawar, bukan batas toleransi semua
+  strain nila. Pembacaan 12–14 ppt perlu diperiksa terhadap strain, aklimatisasi
+  dan kalibrasi; alarm tersebut tidak menyatakan ikan pasti mati.
+- [Cisco — Troubleshooting a Traditional Wireless Network](https://www.cisco.com/c/en/us/support/docs/smb/wireless/CB-Wireless-Mesh/1902-tz-Troubleshooting-Traditional-Cisco-Wireless-Network.html)
+  memberi acuan -70 dBm untuk pengiriman paket yang andal. Maksimum 0 adalah
+  ujung rentang RSSI yang diterima aplikasi. Acuan ini mengasumsikan Wi-Fi;
+  evaluasi ulang bila logger memakai RSSI seluler atau LoRa.
+
+Pembacaan asli tetap disimpan tanpa konversi TAN/NH₃, NO₂-N/NO₂, atau NO₃-N/NO₃.
+Batas nitrogen awal dapat menghasilkan peringatan lebih dini bila alat ternyata
+melaporkan TAN. Periksa datasheet dan hasil uji pembanding sebelum melonggarkan
+batas. DO 4–12 mg/L, pH 6.8–8.2, suhu 26–32 °C dan parameter lain dipertahankan.
+Profil hanya diterapkan pada Kolam 1; bukan default otomatis semua kolam baru.
+Verifikasi: 48 pemeriksaan profil lulus; API dan formulir produksi desktop/ponsel
+menampilkan kelima pasangan yang tersimpan. Backup SQLite dibuat sebelum
+perubahan; akun/hash password, kunci dan konfigurasi perangkat, metadata kolam,
+batas lain, serta seluruh pembacaan sebelum perubahan tetap utuh. Telemetri
+baru terus masuk. Batas dipasang melalui API tanpa restart/build aplikasi.
+
 ## Threshold Signal dan kualitas air · 13 Oktober 2026
 
 **Threshold Sensor → Edit batas kualitas air** menyediakan minimum–maksimum
@@ -18,7 +68,8 @@ atau angka di luar rentang parameter ditolak tanpa menyimpan sebagian perubahan.
 API `pond.threshold` memakai `signalDbmMin`/`signalDbmMax` dan pola yang sama
 untuk parameter lainnya. Field yang tidak dikirim mempertahankan konfigurasi;
 pasangan `null` menghapus batas dan menutup alarm aktif dengan audit operator.
-Tidak ada angka budidaya baru yang diisikan otomatis pada database produksi.
+Pada rilis fitur ini tidak ada angka budidaya yang diisikan otomatis. Lima batas
+Kolam 1 kemudian diisi atas permintaan pemilik dengan profil nila di atas.
 
 Perubahan batas menilai ulang pembacaan segar terbaru **per parameter dan
 sumber**, termasuk saat paket terakhir hanya memuat parameter lain. Telemetri
