@@ -2,6 +2,46 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Skenario demonstrasi energi efisien · 13 Oktober 2026
+
+Pada **Energi & Karbon**, pilih **Sumber laporan energi → Simulasi efisien —
+data buatan** untuk menampilkan dataset yang dibuat saat membuka tampilan.
+Data operasional perangkat tetap menjadi pilihan awal. Mode demonstrasi
+tidak menulis telemetri, mendaftarkan alat, mengubah baseline/tarif/faktor
+produksi, atau mengisi pengukuran alat yang hilang. Setiap halaman/ekspor
+skenario ditandai SIMULASI; berpindah kembali menampilkan data operasional.
+
+Generator deterministik `lib/energy-simulation.ts` menghasilkan 673 titik
+pada interval 15 menit, meliputi tujuh hari penuh sampai tengah malam WIB
+sebelum hari berjalan. Enam field meter adalah `voltage`, `current`, `power`,
+`energy`, `powerFactor`, `frequently`. Tegangan sekitar 218–222 V, faktor
+daya 0.945–0.975, frekuensi 49.95–50.05 Hz; arus dihitung dari beban sekitar
+107–133 W. Daya tersimpan mengikuti V × A × faktor daya; meter mulai dari
+125.5 kWh lalu bertambah sesuai integral trapezoidal daya. Seluruh angka
+adalah contoh buatan, bukan rekonstruksi pembacaan perangkat nyata.
+
+Asumsi pembanding konstan 180 W selama 168 jam menghasilkan 30.24 kWh.
+Skenario sekitar 20.16 kWh memperlihatkan selisih 10.08 kWh / 33.33%.
+Tarif Rp1.500/kWh dan faktor karbon 0.8 kg CO₂e/kWh merupakan asumsi
+demonstrasi, **bukan** tarif atau faktor resmi wilayah. Biaya sekitar
+Rp30.240, emisi 16.128 kg CO₂e, dan selisih emisi 8.064 kg CO₂e dihitung
+dari asumsi tersebut. Perbandingan tidak membuktikan penghematan/kredit karbon
+atau kecukupan aerasi nila. Faktor produksi tidak diubah.
+
+Tampilan menyediakan enam nilai meter, ringkasan mingguan, perbandingan
+harian, grafik parameter, tabel berhalaman, serta CSV/Excel/PDF. Ekspor
+harian menyertakan asumsi dan asal data; ekspor meter mencakup seluruh 673
+baris, dengan label sintetis pada setiap baris. Deskripsi PDF simulasi
+menyebut data buatan. Uji model: `npm run check:energy-simulation`.
+Uji browser baca saja: `node scripts/check-energy-simulation-ui.mjs` pada
+QA loopback, atau domain produksi hanya dengan flag khusus baca saja.
+
+Verifikasi rilis: build Docker, TypeScript dan ESLint lulus; 31 pemeriksaan
+generator, 41 UI simulasi, 199 regresi UI operasional, 66 kalkulasi serta
+1.307 preferensi/komponen lulus. CSV berisi semua titik dan label sintetis;
+teks PDF diperiksa untuk memastikan asal simulasi tampil. Pengujian browser
+memastikan tampilan, grafik dan ekspor tidak menulis ke data operasional.
+
 ## Telemetri `values.frequently` · 13 Oktober 2026
 
 Logger dapat menambahkan `"frequently": 50` di dalam objek `values`.

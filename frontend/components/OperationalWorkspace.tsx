@@ -48,6 +48,8 @@ import SensorCard from "./SensorCard";
 import BrushControls from "./BrushControls";
 import DeviceConnectionGuide from "./DeviceConnectionGuide";
 import ForecastChart from "./ForecastChart";
+import EnergySimulationChart from "./EnergySimulationChart";
+import { ENERGY_SIMULATION, generateEnergySimulation } from "@/lib/energy-simulation";
 import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, metricRange, rangeStatus, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 
@@ -507,10 +509,12 @@ function DownloadReport({
   title,
   head,
   rows,
+  description = "Laporan berdasarkan data server; estimasi ditandai.",
 }: {
   title: string;
   head: string[];
   rows: (string | number)[][];
+  description?: string;
 }) {
   const [error, setError] = useState(""),
     [pending, setPending] = useState("");
@@ -556,7 +560,7 @@ function DownloadReport({
         pdf.text(`EBII Green System | ${title}`, 14, 16);
         pdf.setFontSize(9);
         pdf.text(
-          `Dibuat ${time(new Date().toISOString())}. Laporan berdasarkan data server; estimasi ditandai.`,
+          `Dibuat ${time(new Date().toISOString())}. ${description}`,
           14,
           24,
         );
@@ -1757,7 +1761,82 @@ function Logbook({
     </>
   );
 }
-function Costs({
+function Costs({ data, execute, pondId }: { data: Snapshot; execute: Execute; pondId: string }) {
+  const { t } = usePreferences();
+  const [source, setSource] = useState("operational");
+  return <>
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <label className="block max-w-md text-xs font-semibold text-slate-500"><Text>Sumber laporan energi</Text>
+        <select aria-label={t("Sumber laporan energi")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSource(event.target.value)}>
+          <option value="operational"><Text>Data operasional perangkat</Text></option>
+          <option value="simulation"><Text>Simulasi efisien — data buatan</Text></option>
+        </select>
+      </label>
+      <p className="mt-2 text-xs text-slate-500"><Text>Simulasi tersedia untuk demonstrasi energi dan karbon dengan asumsi yang ditampilkan.</Text></p>
+    </div>
+    {source === "simulation" ? <EnergySimulationView data={data} pondId={pondId} /> : <OperationalCosts data={data} execute={execute} pondId={pondId} />}
+  </>;
+}
+function EnergySimulationView({ data, pondId }: { data: Snapshot; pondId: string }) {
+  const { t } = usePreferences();
+  const [metric, setMetric] = useState<(typeof ENERGY_METRICS)[number]>("power");
+  const scenario = generateEnergySimulation(pondId, data.now);
+  const { summary, readings, daily } = scenario, assumptions = ENERGY_SIMULATION;
+  const pond = data.ponds.find((entry) => entry.id === pondId)!;
+  const latest = readings.at(-1)!;
+  const carbon = summary.kwh * assumptions.carbonFactor;
+  const carbonSaving = summary.savingKwh * assumptions.carbonFactor;
+  const percentage = summary.savingKwh / summary.baselineKwh * 100;
+  const dailyHead = ["Sumber data", "Kolam/Tambak", "Tanggal WIB", "Konsumsi simulasi kWh", "Baseline simulasi kWh", "Selisih simulasi kWh", "Biaya simulasi Rp", "Emisi simulasi kg CO2e", "Selisih emisi simulasi kg CO2e", "Baseline W", "Tarif simulasi Rp/kWh", "Faktor emisi ilustratif kg CO2e/kWh"];
+  const dailyRows = daily.map((day) => ["SIMULASI / SYNTHETIC", pond.name, new Date(Date.parse(day.timestamp) + 7 * 3600000).toISOString().slice(0, 10),
+    day.kwh, day.baselineKwh, day.savingKwh, day.kwh * assumptions.tariffPerKwh,
+    day.kwh * assumptions.carbonFactor, day.savingKwh * assumptions.carbonFactor,
+    assumptions.baselineW, assumptions.tariffPerKwh, assumptions.carbonFactor]);
+  const meterHead = ["Sumber data", "Kolam/Tambak", "Waktu WIB", ...ENERGY_METRICS.map((key) => `${METRICS[key].label} (${METRICS[key].unit || t("tanpa satuan")})`)];
+  const meterRows = readings.map((reading) => ["SIMULASI / SYNTHETIC", pond.name, time(reading.timestamp), ...ENERGY_METRICS.map((key) => reading.values[key]!) ]);
+  const exportDescription = "SIMULASI / SYNTHETIC - Data buatan untuk demonstrasi; bukan pengukuran alat atau penghematan terverifikasi.";
+  return <div data-testid="energy-simulation" data-pond={pondId} className="space-y-5">
+    <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
+      <h2 className="font-bold text-amber-900"><Text>SIMULASI — Skenario energi efisien</Text></h2>
+      <p className="mt-2 text-sm leading-relaxed text-amber-900"><Text>Seluruh angka pada tampilan ini adalah data buatan untuk demonstrasi. Selisih terhadap baseline merupakan hasil skenario, bukan penghematan alat yang telah diverifikasi.</Text></p>
+      <p className="mt-2 text-xs text-amber-900">{pond.name} · {time(new Date(scenario.start).toISOString())} – {time(new Date(scenario.end).toISOString())}</p>
+    </div>
+    <Stats items={[
+      { label: "Konsumsi simulasi", value: `${fmt(summary.kwh, 4)} kWh`, note: "7 hari penuh · 168 jam" },
+      { label: "Selisih energi simulasi", value: `${fmt(summary.savingKwh, 4)} kWh`, note: `${fmt(percentage)}% · ${t("terhadap baseline simulasi")}` },
+      { label: "Biaya listrik simulasi", value: money(summary.kwh * assumptions.tariffPerKwh), note: `${money(assumptions.tariffPerKwh)} / kWh · ${t("asumsi demonstrasi")}` },
+      { label: "Emisi listrik simulasi", value: `${fmt(carbon, 4)} kg CO₂e`, note: `${assumptions.carbonFactor} kg CO₂e/kWh · ${t("faktor ilustratif")}` },
+    ]} />
+    <Card title="Asumsi dan konsistensi simulasi">
+      <p className="text-sm leading-relaxed text-slate-600"><Text>Baseline konstan 180 W dibandingkan dengan beban simulasi sekitar 107–133 W. Daya aktif = tegangan × arus × faktor daya; kenaikan meter kWh mengikuti integral trapezoidal daya pada interval 15 menit.</Text></p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-500"><Text>Tarif Rp1.500/kWh dan faktor emisi 0,8 kg CO₂e/kWh adalah asumsi demonstrasi, bukan tarif tagihan atau faktor emisi resmi wilayah. Skenario tidak menyimpulkan kecukupan aerasi untuk ikan nila.</Text></p>
+      <p className="mt-3 text-sm font-semibold text-teal-700"><Text>Selisih biaya simulasi</Text>: {money(summary.savingKwh * assumptions.tariffPerKwh)} · <Text>Selisih emisi simulasi</Text>: {fmt(carbonSaving, 4)} kg CO₂e</p>
+      <p className="mt-2 text-xs text-slate-500"><Text>Meter awal dan akhir simulasi</Text>: {fmt(readings[0].values.energy, 6)} – {fmt(latest.values.energy, 6)} kWh · {readings.length} <Text>titik simulasi</Text></p>
+    </Card>
+    <Card title="Pembacaan meter akhir simulasi">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {ENERGY_METRICS.map((key) => <div key={key} className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-2 font-bold">{fmt(latest.values[key], 4)} {METRICS[key].unit}</p><p className="mt-1 text-xs text-amber-700">SIMULASI</p></div>)}
+      </div>
+    </Card>
+    <Card title="Konsumsi harian — simulasi">
+      <EnergySimulationChart days={daily} />
+      <div className="my-4"><DownloadReport title="SIMULASI-Energi-Karbon" head={dailyHead} rows={dailyRows} description={exportDescription} /></div>
+      <Table head={["Tanggal WIB", "Konsumsi simulasi kWh", "Baseline simulasi kWh", "Biaya simulasi Rp", "Emisi simulasi kg CO2e"]}
+        rows={dailyRows.map((row) => [row[2], fmt(Number(row[3]), 4), fmt(Number(row[4]), 4), money(Number(row[6])), fmt(Number(row[7]), 4)])} />
+    </Card>
+    <Card title="Grafik parameter meter — simulasi">
+      <label className="mb-4 block max-w-xs text-xs font-semibold text-slate-500"><Text>Parameter simulasi</Text><select aria-label={t("Parameter simulasi")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as typeof metric)}>
+        {ENERGY_METRICS.map((key) => <option key={key} value={key}>{t(METRICS[key].label)} ({METRICS[key].unit || t("tanpa satuan")})</option>)}
+      </select></label>
+      <Trend data={{ ...data, readings, devices: [scenario.device] }} pondId={pondId} sourceId={scenario.device.id} metric={metric} />
+    </Card>
+    <Card title="Data meter — simulasi">
+      <div className="mb-4"><DownloadReport title="SIMULASI-Meter-15-Menit" head={meterHead} rows={meterRows} description={exportDescription} /></div>
+      <Table head={meterHead} rows={meterRows.map((row) => row.map((value) => typeof value === "number" ? fmt(value, 6) : value))} />
+    </Card>
+  </div>;
+}
+function OperationalCosts({
   data,
   execute,
   pondId,
