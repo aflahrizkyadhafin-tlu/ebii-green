@@ -11,6 +11,7 @@
     "check:icons": "node scripts/check-icons.mjs",
     "check:operations": "node scripts/check-operations.mjs",
     "check:calculations": "node scripts/check-calculations.mjs",
+    "check:thresholds": "node scripts/check-thresholds.mjs",
     "check:preferences": "node scripts/check-preferences.mjs",
     "check:ui": "node scripts/check-ui.mjs"
   },

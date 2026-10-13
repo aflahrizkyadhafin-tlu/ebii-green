@@ -10,9 +10,10 @@ import {
 } from "./database";
 import {
   METRICS,
-  OPTIONAL_QUALITY_METRICS,
+  OPTIONAL_THRESHOLD_METRICS,
   JOURNAL_LABELS,
   deviceHealth,
+  latestMetricReading,
 } from "@/lib/operations-types";
 import type {
   AIRun,
@@ -255,19 +256,22 @@ function assessReading(
       r.deviceId === reading.deviceId &&
       r.timestamp > reading.timestamp,
   );
-  if (!fresh || !newest || !pond.monitoringEnabled) return;
+  if (!fresh || !pond.monitoringEnabled) return;
   const ranges: [Metric, number, number][] = [
     ["do", pond.doMin, pond.doMax],
     ["ph", pond.phMin, pond.phMax],
     ["temperature", pond.temperatureMin, pond.temperatureMax],
   ];
-  for (const metric of OPTIONAL_QUALITY_METRICS) {
+  for (const metric of OPTIONAL_THRESHOLD_METRICS) {
     const limit = pond.qualityLimits?.[metric];
     if (limit) ranges.push([metric, limit.min, limit.max]);
   }
   for (const [metric, min, max] of ranges) {
     const value = reading.values[metric];
-    if (value === undefined) continue;
+    if (
+      value === undefined ||
+      latestMetricReading(state.readings, pond.id, device?.id ?? "manual", metric)?.id !== reading.id
+    ) continue;
     alarm(
       state,
       pond.id,
@@ -280,6 +284,7 @@ function assessReading(
     );
   }
   if (
+    !newest ||
     !device ||
     device.kind !== "aerator" ||
     reading.values.power === undefined
@@ -756,7 +761,7 @@ export function execute(user: AppUser, payload: unknown) {
           pond[a] = lower;
           pond[b] = upper;
         }
-        for (const metric of OPTIONAL_QUALITY_METRICS) {
+        for (const metric of OPTIONAL_THRESHOLD_METRICS) {
           const a = `${metric}Min`,
             b = `${metric}Max`;
           // Omitted fields leave prior settings intact; an explicit pair of nulls disables this optional limit.
@@ -788,7 +793,7 @@ export function execute(user: AppUser, payload: unknown) {
           (a) =>
             a.pondId === pond.id &&
             a.active &&
-            OPTIONAL_QUALITY_METRICS.some((metric) => metric === a.code) &&
+            OPTIONAL_THRESHOLD_METRICS.some((metric) => metric === a.code) &&
             !pond.qualityLimits?.[a.code as Metric],
         )) {
           entry.active = false;
@@ -800,18 +805,21 @@ export function execute(user: AppUser, payload: unknown) {
             note: "Alarm dinonaktifkan karena batas parameter dihapus dari konfigurasi.",
           });
         }
-        const newestBySource = new Map<string, Reading>();
+        const newestByMetric = new Map<string, Reading>();
         for (const reading of state.readings.filter(
           (r) => r.pondId === pond.id,
         )) {
           const source = reading.deviceId ?? "manual";
-          if (
-            !newestBySource.has(source) ||
-            newestBySource.get(source)!.timestamp < reading.timestamp
-          )
-            newestBySource.set(source, reading);
+          for (const metric of Object.keys(reading.values)) {
+            const key = `${source}:${metric}`;
+            if (
+              !newestByMetric.has(key) ||
+              newestByMetric.get(key)!.timestamp < reading.timestamp
+            )
+              newestByMetric.set(key, reading);
+          }
         }
-        for (const reading of newestBySource.values()) {
+        for (const reading of new Set(newestByMetric.values())) {
           const device = state.devices.find((d) => d.id === reading.deviceId);
           if (
             Date.now() - Date.parse(reading.timestamp) <=

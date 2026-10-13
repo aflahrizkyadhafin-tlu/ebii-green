@@ -137,8 +137,35 @@ try {
   await page.getByRole("button", { name: "Evaluasi", exact: true }).click(); modal = page.getByRole("dialog");
   await modal.locator('[name="note"]').fill("UI evaluation QA"); await save(modal);
   await go("settings"); modal = await open("Edit batas kualitas air");
+  const thresholdValues = { signalDbm: [-85, -30], ammonia: [0, 0.5], nitrate: [0, 50], nitrite: [0, 0.5], salinity: [10, 25] };
+  for (const [metric, [min, max]] of Object.entries(thresholdValues)) {
+    check(await modal.locator(`[name="${metric}Min"]`).inputValue() === "" && await modal.locator(`[name="${metric}Max"]`).inputValue() === "", metric + " limits start unconfigured");
+    await modal.locator(`[name="${metric}Min"]`).fill(String(min));
+    await modal.locator(`[name="${metric}Max"]`).fill(String(max));
+  }
   await modal.locator('[name="phMin"]').fill("6.5"); await save(modal);
   check((await page.getByRole("row").filter({ hasText: "pH" }).innerText()).includes("6.5"), "Threshold summary updates after saving its modal");
+  check(await page.locator("main tbody tr").count() === 8, "All eight sensor thresholds fit on one table page");
+  await go("settings"); modal = await open("Edit batas kualitas air");
+  for (const [metric, [min, max]] of Object.entries(thresholdValues)) {
+    check(Number(await modal.locator(`[name="${metric}Min"]`).inputValue()) === min && Number(await modal.locator(`[name="${metric}Max"]`).inputValue()) === max, metric + " limits persist after reload");
+  }
+  await modal.locator('[name="signalDbmMin"]').fill("-20");
+  await modal.getByRole("button", { name: "Simpan", exact: true }).click();
+  await modal.getByRole("alert").waitFor();
+  check(await modal.isVisible(), "Invalid negative dBm range keeps the modal open with an error");
+  await modal.locator('[name="signalDbmMin"]').fill("-85");
+  await modal.locator('[name="ammoniaMax"]').fill("");
+  await modal.getByRole("button", { name: "Simpan", exact: true }).click();
+  await modal.getByRole("alert").waitFor();
+  check(await modal.isVisible(), "A single empty optional bound is rejected");
+  for (const metric of Object.keys(thresholdValues)) {
+    await modal.locator(`[name="${metric}Min"]`).fill("");
+    await modal.locator(`[name="${metric}Max"]`).fill("");
+  }
+  await save(modal);
+  const thresholdSnapshot = await (await context.request.get(base + "/api/operations")).json();
+  check(Object.keys(thresholdSnapshot.ponds.find((p) => p.id === pond).qualityLimits).length === 0, "Clearing every optional pair disables all five limits through the real form");
   await go("costs"); modal = await open("Pengaturan tarif dan sumber faktor karbon");
   await modal.locator('[name="tariffPerKwh"]').fill("1600"); await save(modal);
   await go("account", false); modal = await open("Ganti password akun");
@@ -162,6 +189,16 @@ try {
   await go("sensors"); await page.getByRole("combobox", { name: "Period", exact: true }).selectOption("custom");
   check(await page.getByLabel("From date", { exact: true }).isVisible(), "Custom dates support English and dark mode");
   await page.screenshot({ path: output + "/custom-period-dark-en.png", animations: "disabled" });
+  await go("settings");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    modal = await open("Edit water-quality limits");
+    for (const [label, unit] of [["Signal", "dBm"], ["Ammonia", "mg/L"], ["Nitrate", "mg/L"], ["Nitrite", "mg/L"], ["Salinity", "ppt"]])
+      check(await modal.getByLabel(`Minimum ${label} (${unit}) · optional`, { exact: true }).count() === 1 && await modal.getByLabel(`Maximum ${label} (${unit}) · optional`, { exact: true }).count() === 1, label + " threshold labels support English");
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Threshold modal fits viewport " + width);
+    await page.screenshot({ path: `${output}/thresholds-modal-dark-en-${width}.png`, animations: "disabled" });
+    await page.keyboard.press("Escape"); await modal.waitFor({ state: "detached" });
+  }
   check(errors.length === 0, "No browser runtime errors: " + errors.join("; "));
   console.log(`PASS ${checks} workspace UI assertions: custom dates, exports, meter boundaries, pagination, real CRUD modals, mobile, English and dark mode.`);
 } finally { await context.request.delete(base + "/api/auth"); await browser.close(); }

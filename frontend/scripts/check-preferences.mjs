@@ -142,7 +142,11 @@ for (const role of ["admin", "petambak"]) {
         check(text(html).includes("28,4") && text(html).includes("-65"), "Real values and dBm are preserved");
       }
       check(!html.includes("<form"), "Workspace write forms stay hidden until a modal is opened");
-      if (mode === "settings") check(html.includes(language === "id" ? "Edit batas kualitas air" : "Edit water-quality limits") && html.includes("Temp"), "Threshold summary and modal action follow language");
+      if (mode === "settings") {
+        check(html.includes(language === "id" ? "Edit batas kualitas air" : "Edit water-quality limits") && html.includes("Temp"), "Threshold summary and modal action follow language");
+        for (const label of ["Signal", "Ammonia", "Nitrate", "Nitrite", language === "en" ? "Salinity" : "Salinitas", "dBm", "ppt"])
+          check(text(html).includes(label), "Threshold summary contains parameter/unit: " + label);
+      }
       if (mode === "devices") {
         check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
         check(!html.includes("<form"), "Device forms stay hidden until a modal is opened");

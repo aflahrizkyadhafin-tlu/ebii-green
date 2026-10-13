@@ -39,7 +39,8 @@ export const METRICS: Record<
   energy: { label: "Meter kumulatif", unit: "kWh", min: 0, max: 1000000000 },
   powerFactor: { label: "Faktor daya", unit: "", min: 0, max: 1 },
 };
-export const OPTIONAL_QUALITY_METRICS = [
+export const OPTIONAL_THRESHOLD_METRICS = [
+  "signalDbm",
   "ammonia",
   "nitrite",
   "nitrate",

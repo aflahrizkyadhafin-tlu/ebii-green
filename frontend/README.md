@@ -2,6 +2,35 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Threshold Signal dan kualitas air · 13 Oktober 2026
+
+**Threshold Sensor → Edit batas kualitas air** menyediakan minimum–maksimum
+per kolam/tambak untuk Signal (`signalDbm`, dBm), Ammonia, Nitrate, Nitrite
+(mg/L), dan Salinitas (ppt), bersama Temp, pH dan DO. Signal memakai RSSI
+negatif, terpisah dari `signalStrength` persen lama. Nilai tepat pada minimum
+atau maksimum termasuk normal; di luar rentang menghasilkan alarm warning
+dan status Danger pada parameter tersebut. Status gabungan kualitas air tetap
+mengikuti tujuh parameter air; alarm signal dipantau terpisah.
+
+Kelima batas opsional diaktifkan dengan mengisi kedua angka; kosongkan keduanya
+untuk menonaktifkan. Satu batas kosong, minimum ≥ maksimum, tipe bukan angka,
+atau angka di luar rentang parameter ditolak tanpa menyimpan sebagian perubahan.
+API `pond.threshold` memakai `signalDbmMin`/`signalDbmMax` dan pola yang sama
+untuk parameter lainnya. Field yang tidak dikirim mempertahankan konfigurasi;
+pasangan `null` menghapus batas dan menutup alarm aktif dengan audit operator.
+Tidak ada angka budidaya baru yang diisikan otomatis pada database produksi.
+
+Perubahan batas menilai ulang pembacaan segar terbaru **per parameter dan
+sumber**, termasuk saat paket terakhir hanya memuat parameter lain. Telemetri
+lama tidak menggantikan bukti yang lebih baru; data stale tidak memicu alarm
+kondisi terkini. Pemulihan satu parameter tidak menutup alarm parameter lain.
+Verifikasi khusus: `npm run check:thresholds` pada QA loopback dengan SQLite
+terisolasi, serta suite kalkulasi, preferensi, API operasional dan formulir UI.
+Hasil QA: build, TypeScript dan ESLint lulus; 203 pemeriksaan threshold,
+199 alur UI, 120 API operasional, 66 kalkulasi dan 1.094 preferensi/komponen
+lulus. Formulir threshold juga diperiksa pada desktop/ponsel, dark mode dan
+bahasa Inggris. Perangkat/aktuator fisik tidak dipakai dalam pengujian.
+
 ## Periode, modal dan manajemen pengguna · 10 Oktober 2026
 
 Filter laporan dashboard, monitoring sensor, aerator, alarm/notifikasi, logbook,

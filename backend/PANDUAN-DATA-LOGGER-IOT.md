@@ -124,8 +124,13 @@ pembacaan terbaru; Device ID berikut sesuai registrasi BUMDes Amanah, Kolam 1.
   meter induk dan submeter yang mengukur listrik sama.
 - Emisi listrik = konsumsi kWh × faktor kg CO₂/kWh yang dikonfigurasi Admin
   berikut sumber, tahun, dan wilayah. Tanpa faktor valid, emisi belum tersedia.
-- Atur batas DO dan salinitas pada **Threshold Sensor** sesuai SOP.
-  Salinitas tanpa batas tersimpan ditampilkan sebagai **Belum ada batas**.
+- Atur batas Signal (dBm), Ammonia, Nitrate, Nitrite (mg/L), Salinitas (ppt),
+  DO, pH, dan Temp pada **Threshold Sensor** sesuai SOP. Signal memakai
+  minimum–maksimum RSSI negatif; tidak memakai persentase `signalStrength`.
+  Signal dan empat parameter air tersebut bersifat opsional: isi kedua batas
+  untuk mengaktifkan alarm, kosongkan keduanya untuk menonaktifkan. Nilai tepat
+  pada batas termasuk normal; minimum harus lebih kecil daripada maksimum.
+  Parameter tanpa batas tersimpan ditampilkan sebagai **Belum ada batas**.
 
 ## 3. HTTPS
 

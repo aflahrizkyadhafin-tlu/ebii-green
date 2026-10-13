@@ -103,7 +103,7 @@ const TITLES: Record<OperationMode, [string, string]> = {
   ],
   settings: [
     "Threshold Kualitas Air",
-    "Atur batas Temp, pH, Ammonia, Nitrate, Nitrite, DO, dan Salinitas per kolam/tambak sesuai SOP budidaya.",
+    "Atur batas Signal, Temp, pH, Ammonia, Nitrate, Nitrite, DO, dan Salinitas per kolam/tambak sesuai SOP mitra.",
   ],
   users: [
     "Pengguna & Cakupan Akses",
@@ -2532,13 +2532,13 @@ function Thresholds({
   const { t } = usePreferences();
   const pond = data.ponds.find((p) => p.id === pondId);
   if (!pond) return null;
-  const chemistryMetrics = DASHBOARD_QUALITY_METRICS.filter((metric) => metric !== "temperature" && metric !== "ph" && metric !== "do");
+  const optionalMetrics = DASHBOARD_SENSOR_METRICS.filter((metric) => metric !== "temperature" && metric !== "ph" && metric !== "do");
   return (
     <Card
       title={`${t("Batas kualitas air")} · ${pond.name}`}
-      description="Tetapkan berdasarkan spesies, fase budidaya, karakter kolam, dan SOP mitra. Template awal bukan standar universal. Batas kimia bersifat opsional: isi kedua batas untuk mengaktifkan alarm, atau kosongkan keduanya untuk menonaktifkan."
+      description="Tetapkan batas kualitas air sesuai spesies, fase budidaya, karakter kolam, dan SOP mitra. Signal memakai RSSI dBm: angka yang lebih negatif berarti sinyal lebih lemah. Signal, Ammonia, Nitrate, Nitrite, dan Salinitas bersifat opsional: isi kedua batas untuk mengaktifkan alarm, atau kosongkan keduanya untuk menonaktifkan. Nilai tepat pada batas termasuk normal."
     >
-      <Table head={["Parameter", "Batas bawah", "Batas atas", "Satuan"]} rows={DASHBOARD_QUALITY_METRICS.map((metric) => {
+      <Table head={["Parameter", "Batas bawah", "Batas atas", "Satuan"]} rows={DASHBOARD_SENSOR_METRICS.map((metric) => {
         const limits = metric === "do" ? { min: pond.doMin, max: pond.doMax } : metric === "ph" ? { min: pond.phMin, max: pond.phMax } : metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } : pond.qualityLimits?.[metric];
         return [METRICS[metric].label, limits?.min ?? "Belum diatur", limits?.max ?? "Belum diatur", METRICS[metric].unit || "tanpa satuan"];
       })} />
@@ -2594,7 +2594,7 @@ function Thresholds({
             max: 60,
             value: pond.temperatureMax,
           },
-          ...chemistryMetrics.flatMap((metric) => [
+          ...optionalMetrics.flatMap((metric) => [
             {
               name: `${metric}Min`,
               label: `${METRICS[metric].label} minimum (${METRICS[metric].unit}) · opsional`,
@@ -2617,7 +2617,7 @@ function Thresholds({
         ]}
         onSave={(values) => {
           const optional: Record<string, unknown> = {};
-          for (const metric of chemistryMetrics) {
+          for (const metric of optionalMetrics) {
             optional[`${metric}Min`] = values[`${metric}Min`] ?? null;
             optional[`${metric}Max`] = values[`${metric}Max`] ?? null;
           }

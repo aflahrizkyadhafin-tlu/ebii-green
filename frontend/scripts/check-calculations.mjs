@@ -217,6 +217,14 @@ equal(dashboardMetricStatus(complete, "pond-a", "water-a", "salinity"), "Normal"
 equal(dashboardSourceStatus({ ...complete, readings: [sample(5, { ...complete.readings[0].values, do: 2 })] }, "pond-a", "water-a"), "Perlu perhatian", "Low DO is included in overall water status");
 equal(dashboardSourceStatus({ ...complete, readings: [sample(5, { ...complete.readings[0].values, salinity: 30 })] }, "pond-a", "water-a"), "Perlu perhatian", "Salinity violation is included in overall status");
 equal(METRICS.salinity.unit, "ppt", "Salinity is never mislabeled as percent or PSU");
+const signalLimits = { ...complete, ponds: [{ ...complete.ponds[0], qualityLimits: { ...complete.ponds[0].qualityLimits, signalDbm: { min: -85, max: -30 } } }] };
+for (const [value, expected] of [[-90, "Danger"], [-85, "Normal"], [-65, "Normal"], [-30, "Normal"], [-20, "Danger"]]) {
+  const measured = { ...signalLimits, readings: [sample(5, { ...complete.readings[0].values, signalDbm: value })] };
+  equal(dashboardMetricStatus(measured, "pond-a", "water-a", "signalDbm"), expected, "Signal dBm uses configured inclusive bounds: " + value);
+  equal(dashboardSourceStatus(measured, "pond-a", "water-a"), "Normal", "Signal quality does not alter the seven-parameter water quality status");
+}
+equal(dashboardMetricStatus(complete, "pond-a", "water-a", "signalDbm"), "Belum ada batas", "Signal without configured limits stays unknown");
+equal(dashboardMetricStatus(signalLimits, "pond-a", "water-a", "signalDbm", epoch + 9 * 60000), "Data lama", "Configured signal limits do not turn stale RSSI into a current normal condition");
 const combined = { ...device, pondId: "p", kind: "water" };
 const combinedRows = [reading(0, 125.5), reading(1, 125.6)].map((r) => ({ ...r, pondId: "p" }));
 close(energySummary(combinedRows, [combined], epoch, epoch + 3600000).kwh, 0.1, "A water logger with a real cumulative meter contributes to the report");
