@@ -42,6 +42,7 @@ services:
       EBII_WAHA_URL: http://sivia-waha:3000
       EBII_WAHA_SESSION: ebii_green_system
       EBII_WAHA_API_KEY_FILE: /run/secrets/waha_api_key
+      EBII_WHATSAPP_AUTOMATION_ENABLED: ${EBII_WHATSAPP_AUTOMATION_ENABLED:-true}
 
   iot:
     container_name: ebii-green-system-iot

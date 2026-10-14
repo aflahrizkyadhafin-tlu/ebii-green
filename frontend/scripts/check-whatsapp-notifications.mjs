@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."), require = createRequire(import.meta.url), cache = new Map();
+function load(filename) {
+  if (cache.has(filename)) return cache.get(filename).exports;
+  const compiledModule = { exports: {} }; cache.set(filename, compiledModule);
+  const code = ts.transpileModule(readFileSync(filename, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const localRequire = (name) => {
+    if (!name.startsWith("@/") && !name.startsWith(".")) return require(name);
+    const path = name.startsWith("@/") ? resolve(root, name.slice(2)) : resolve(dirname(filename), name);
+    return load([path, path + ".ts", path + ".tsx"].find(existsSync));
+  };
+  new Function("require", "exports", "module", code)(localRequire, compiledModule.exports, compiledModule);
+  return compiledModule.exports;
+}
+const directory = mkdtempSync(join(tmpdir(), "ebii-whatsapp-notifications-"));
+process.env.EBII_DB_PATH = join(directory, "test.sqlite");
+process.env.EBII_WAHA_API_KEY = "isolated-waha-key";
+process.env.EBII_WHATSAPP_BOT_TOKEN = "isolated-bot-token";
+process.env.EBII_WAHA_URL = "http://isolated-gateway";
+process.env.EBII_WAHA_SESSION = "isolated-session";
+process.env.EBII_WHATSAPP_AUTOMATION_ENABLED = "true";
+for (const key of ["EBII_WAHA_API_KEY_FILE", "EBII_WHATSAPP_BOT_TOKEN_FILE"]) delete process.env[key];
+const originalFetch = globalThis.fetch;
+let checks = 0, sends = [], listStatus = 201, missingId = false, throwSend = false, gatewayWorking = true, onReady;
+const check = (value, label) => { assert(value, label); checks++; };
+try {
+  const { db, publicUsers, readState, mutateState } = load(resolve(root, "lib/server/database.ts"));
+  const bot = load(resolve(root, "lib/whatsapp-bot.ts"));
+  const pure = load(resolve(root, "lib/whatsapp-notifications.ts"));
+  const service = load(resolve(root, "lib/server/whatsapp-notifications.ts"));
+  const server = load(resolve(root, "lib/server/whatsapp-bot.ts"));
+  const user = { ...publicUsers().find((entry) => entry.id === "user-002"), partnerId: "partner-a" };
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
+  const time = Date.parse("2026-10-16T06:59:00+07:00");
+  const message = (text = "", selection = null) => ({ id: "test", phone: bot.normalizeBotPhone(user.phoneNumber), chatId: "6281234560002@c.us", session: "isolated-session", text, selection });
+  const configure = (text, at = time) => service.notificationInteraction(user, message(text), at);
+  function reset(at = time) {
+    const database = service.notificationDatabase();
+    for (const table of ["whatsapp_preferences", "whatsapp_outbox", "whatsapp_alert_events"]) database.exec("DELETE FROM " + table);
+    db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
+    listStatus = 201; missingId = false; throwSend = false; gatewayWorking = true; onReady = undefined; sends = [];
+    mutateState((state) => {
+      state.ponds = [{ id: "own", name: "Kolam Utama", userId: "another-user", partnerId: "partner-a", monitoringEnabled: true, phMin: 6.8, phMax: 8.2, temperatureMin: 26, temperatureMax: 32, doMin: 4, doMax: 12 },
+        { id: "foreign", name: "Kolam Rahasia", userId: "user-003", partnerId: "partner-b", monitoringEnabled: true, phMin: 6.8, phMax: 8.2 }];
+      state.devices = [{ id: "meter", pondId: "own", name: "Meter", enabled: true, kind: "water", lastReceivedAt: new Date(at).toISOString(), lastMeasuredAt: new Date(at).toISOString(), staleAfterSeconds: 900, offlineAfterSeconds: 1800, baselineW: 100, expectedOn: true, minPowerW: 20, maxPowerW: 300, calibration: {} }];
+      state.readings = [{ id: "water", pondId: "own", source: "manual", timestamp: new Date(at).toISOString(), receivedAt: new Date(at).toISOString(), values: { ph: 9, temperature: 28, do: 3, salinity: 0.5 } },
+        { id: "foreign-reading", pondId: "foreign", source: "manual", timestamp: new Date(at).toISOString(), receivedAt: new Date(at).toISOString(), values: { ph: 13.37 } },
+        ...[0, 1].map((index) => ({ id: "meter-" + index, deviceId: "meter", pondId: "own", source: "device", timestamp: new Date(at - (1 - index) * 3600000).toISOString(), receivedAt: new Date(at).toISOString(), values: { energy: 100 + index * 0.1 } }))];
+      state.alarms = [{ id: "ph-alert", pondId: "own", code: "ph", title: "pH tinggi", severity: "warning", active: true, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString(), actions: [] },
+        { id: "do-alert", pondId: "own", code: "do", title: "DO rendah", severity: "critical", active: true, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString(), actions: [] },
+        { id: "foreign-alert", pondId: "foreign", code: "ph", title: "Alarm Rahasia", severity: "critical", active: true, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString(), actions: [] }];
+      state.violations = {}; state.notifications = []; state.settings.notificationCooldownMinutes = 30;
+    });
+  }
+  globalThis.fetch = async (url, options) => {
+    check(String(url).startsWith("http://isolated-gateway/"), "Automations never call Gemini or another gateway");
+    if (String(url).includes("/api/sessions/")) { if (onReady) { const action = onReady; onReady = undefined; action(); } return Response.json({ status: gatewayWorking ? "WORKING" : "STOPPED" }); }
+    sends.push({ url: String(url), body: JSON.parse(options.body) });
+    if (throwSend) throw new Error("Simulated uncertain transport");
+    const status = String(url).endsWith("sendList") ? listStatus : 201;
+    return Response.json(status >= 300 ? { error: "Rejected" } : missingId ? {} : { key: { id: "native-" + sends.length } }, { status });
+  };
+  reset();
+  check(!service.notificationPreferences(user, time).alerts && !service.notificationPreferences(user, time).hours.length, "Registered accounts start unsubscribed until enabled");
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0 && sends.length === 0, "Unsubscribed farmers receive no proactive message");
+  const settings = configure("Pengaturan pesan");
+  check(settings.replyType === "list" && settings.reply.message.sections[0].rows.length === 7, "Settings are a simple clickable list");
+  check(settings.reply.message.sections[0].rows.every((row) => row.title.length <= 24 && row.description.length <= 72), "Settings fit WhatsApp limits");
+  check(service.notificationInteraction(user, message("", "ebii:notify:invalid"), time).reply.text.includes("tidak dikenali"), "Invalid settings produce a controlled response");
+  configure("Aktifkan peringatan");
+  let result = await service.dispatchWhatsappNotifications(time);
+  check(result.sent === 1 && sends.length === 1 && sends[0].url.endsWith("sendList"), "Multiple active alarms are grouped into one native list per authorized pond");
+  const alert = db().prepare("SELECT * FROM whatsapp_outbox WHERE kind='alert'").get();
+  check(alert.status === "sent" && alert.gateway_id === "native-1", "Delivery records native NOWEB key.id");
+  check(sends[0].body.message.description.includes("pH: 9") && sends[0].body.message.description.includes("DO: 3") && !JSON.stringify(sends).includes("Rahasia"), "Alert uses current measurements and never exposes foreign ponds");
+  check(sends[0].body.message.description.indexOf("DO: 3") < sends[0].body.message.description.indexOf("pH: 9"), "Critical evidence appears before warnings");
+  check((await service.dispatchWhatsappNotifications(time + 1000)).processed === 0 && sends.length === 1, "Repeated polling never repeats the same event");
+  const checked = message("", "ebii:checked:" + alert.id);
+  check(service.notificationInteraction(user, checked, time).reply.text.includes("sudah dicatat"), "Farmer can acknowledge the alert");
+  check(readState().alarms.filter((alarm) => alarm.pondId === "own").every((alarm) => alarm.active && alarm.acknowledgedBy === user.name && alarm.actions.length === 1), "Acknowledgment records the farmer without clearing active conditions");
+  service.notificationInteraction(user, checked, time);
+  check(readState().alarms[0].actions.length === 1, "Repeated acknowledgment is idempotent");
+  service.notificationInteraction(user, message("", "ebii:help:" + alert.id), time);
+  check(readState().alarms[0].actions.length === 2 && readState().alarms[0].actions[1].note.includes("bantuan admin"), "Help request is visible in existing dashboard alarm details");
+  check(service.notificationInteraction({ ...user, partnerId: "revoked" }, checked, time).reply.text.includes("tidak lagi"), "Saved action cannot bypass revoked pond membership");
+  check(service.notificationInteraction({ ...user, id: "another-account" }, checked, time).reply.text.includes("tidak ditemukan"), "Another account cannot acknowledge someone else's alert");
+  mutateState((state) => { state.alarms.push({ ...state.alarms[0], id: "new-ph-alert", actions: [] }); });
+  check((await service.dispatchWhatsappNotifications(time + 600000)).processed === 0, "New events respect per-pond cooldown");
+  mutateState((state) => { state.readings[0].timestamp = new Date(time + 1860000).toISOString(); state.devices[0].lastReceivedAt = state.devices[0].lastMeasuredAt = new Date(time + 1860000).toISOString(); });
+  check((await service.dispatchWhatsappNotifications(time + 1860000)).sent === 1 && sends.length === 2, "Still-active new event sends after cooldown");
+  reset(); configure("Aktifkan peringatan");
+  gatewayWorking = false;
+  check((await service.dispatchWhatsappNotifications(time)).gateway === "not_ready" && sends.length === 0, "Disconnected gateway leaves jobs queued without attempting delivery");
+  gatewayWorking = true;
+  const concurrent = await Promise.all([service.dispatchWhatsappNotifications(time), service.dispatchWhatsappNotifications(time)]);
+  check(concurrent.reduce((total, entry) => total + entry.sent, 0) === 1 && sends.length === 1, "Concurrent schedules claim an outbound event only once");
+  reset(); configure("Aktifkan peringatan"); onReady = () => db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify({ ...user, status: "Nonaktif" }), user.id);
+  check((await service.dispatchWhatsappNotifications(time)).canceled === 1 && sends.length === 0, "Account deactivation during gateway check cancels delivery");
+  reset(); configure("Aktifkan peringatan"); onReady = () => mutateState((state) => { state.alarms.forEach((alarm) => { alarm.active = false; }); });
+  check((await service.dispatchWhatsappNotifications(time)).canceled === 1 && sends.length === 0, "Recovered alerts are canceled immediately before delivery");
+  reset(); configure("Aktifkan peringatan"); listStatus = 422;
+  check((await service.dispatchWhatsappNotifications(time)).sent === 1 && sends.length === 2 && sends[1].body.text.includes("SUDAH DICEK"), "Explicit list rejection sends one actionable text fallback");
+  reset(); configure("Aktifkan peringatan"); missingId = true;
+  check((await service.dispatchWhatsappNotifications(time)).unknown === 1 && sends.length === 1, "Accepted response without ID is unknown and never resent");
+  await service.dispatchWhatsappNotifications(time + 1000); check(sends.length === 1, "Unknown acceptance remains deduplicated");
+  reset(); configure("Aktifkan peringatan"); throwSend = true;
+  check((await service.dispatchWhatsappNotifications(time)).unknown === 1 && sends.length === 1, "Transport uncertainty records unknown without fallback");
+  throwSend = false; await service.dispatchWhatsappNotifications(time + 1000); check(sends.length === 1, "Timed out alert is never automatically repeated");
+  db().prepare("UPDATE whatsapp_outbox SET status='sending',claimed_at=?").run(time - 301000);
+  await service.dispatchWhatsappNotifications(time);
+  check(db().prepare("SELECT status FROM whatsapp_outbox").get().status === "unknown" && sends.length === 1, "Interrupted worker cannot resend an already-claimed message");
+  reset(); configure("Aktifkan peringatan"); gatewayWorking = false; await service.dispatchWhatsappNotifications(time);
+  await service.dispatchWhatsappNotifications(time + 3600001);
+  check(db().prepare("SELECT status FROM whatsapp_outbox").get().status === "canceled", "Offline backlog expires instead of sending obsolete warnings");
+  reset(); configure("Aktifkan peringatan"); gatewayWorking = false; await service.dispatchWhatsappNotifications(time);
+  const recoveredAt = time + 3600001;
+  mutateState((state) => { state.readings[0].timestamp = new Date(recoveredAt).toISOString(); state.devices[0].lastReceivedAt = state.devices[0].lastMeasuredAt = new Date(recoveredAt).toISOString(); });
+  gatewayWorking = true;
+  check((await service.dispatchWhatsappNotifications(recoveredAt)).sent === 1 && sends.length === 1, "Gateway recovery reevaluates still-dangerous fresh conditions after expiring unsent backlog");
+  check(db().prepare("SELECT status FROM whatsapp_outbox ORDER BY created_at").all().map((row) => row.status).join() === "canceled,sent", "Old message is canceled and only a newly evaluated warning is sent");
+  await service.dispatchWhatsappNotifications(recoveredAt + 1000); check(sends.length === 1, "Reevaluated warning still remains deduplicated");
+  reset(); configure("Aktifkan peringatan"); mutateState((state) => { state.readings[0].timestamp = new Date(time - 901000).toISOString(); });
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0 && sends.length === 0, "Old water data cannot trigger a current quality alert");
+  reset(); configure("Aktifkan peringatan"); mutateState((state) => { state.readings[0].timestamp = new Date(time + 31000).toISOString(); });
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0, "Future water timestamps cannot become present-time alarm evidence");
+  reset(); configure("Aktifkan peringatan"); mutateState((state) => { state.readings[0].note = "Data simulasi"; });
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0, "Simulated measurements never generate real quality alerts");
+  const simulated = readState(); simulated.devices[0].id = "simulation-meter"; simulated.devices[0].lastReceivedAt = new Date(time - 3600000).toISOString();
+  check(pure.alarmEvidence(simulated, { ...simulated.alarms[0], deviceId: "simulation-meter", code: "offline" }, time) === null, "Simulated equipment does not generate offline alerts");
+  reset(); configure("Aktifkan peringatan"); mutateState((state) => { state.ponds[0].monitoringEnabled = false; });
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0, "Disabled pond monitoring produces no automatic warning");
+  reset(); configure("Aktifkan peringatan"); onReady = () => configure("Hentikan semua");
+  check((await service.dispatchWhatsappNotifications(time)).canceled === 1 && sends.length === 0, "Unsubscribing during gateway check cancels an already-queued alert");
+  reset(); configure("Aktifkan peringatan"); await service.dispatchWhatsappNotifications(time);
+  const later = time + 8 * 86400000;
+  mutateState((state) => { state.readings[0].timestamp = new Date(later).toISOString(); state.devices[0].lastReceivedAt = state.devices[0].lastMeasuredAt = new Date(later).toISOString(); });
+  check((await service.dispatchWhatsappNotifications(later)).processed === 0 && sends.length === 1, "Still-active events remain deduplicated after seven-day outbox retention");
+  reset(); configure("Ringkasan pagi");
+  check((await service.dispatchWhatsappNotifications(time)).processed === 0, "Morning report waits until 07.00 WIB");
+  check((await service.dispatchWhatsappNotifications(time + 60000)).sent === 1 && sends[0].url.endsWith("sendText"), "Morning report runs at 07.00 WIB across UTC day boundary");
+  check(sends[0].body.text.includes("0,1 kWh") && !sends[0].body.text.includes("100,1 kWh") && !sends[0].body.text.includes("Rahasia"), "Daily energy uses authorized meter deltas rather than cumulative totals");
+  check(sends[0].body.text.includes("WIB") && sends[0].body.text.includes("batas"), "Daily report includes time and pond thresholds");
+  await service.dispatchWhatsappNotifications(time + 1800000); check(sends.length === 1, "Daily report is deduplicated throughout its delivery window");
+  reset(time + 1800000); configure("Ringkasan pagi", time + 1800000);
+  check((await service.dispatchWhatsappNotifications(time + 1800000)).processed === 0, "Enabling after a scheduled slot does not backfill it unexpectedly");
+  check((await service.dispatchWhatsappNotifications(time + 86460000)).sent === 1 && sends[0].body.text.includes("DATA LAMA"), "Next day's report labels old measurements rather than claiming normal conditions");
+  reset(); configure("Pagi dan sore");
+  check(service.notificationPreferences(user, time).hours.join() === "7,17", "Farmer can choose both schedules");
+  check((await service.dispatchWhatsappNotifications(time + 60000)).sent === 1 && (await service.dispatchWhatsappNotifications(time + 36060000)).sent === 1, "Morning and evening each send once");
+  configure("Hentikan semua"); check(!service.notificationPreferences(user, time).alerts && service.notificationPreferences(user, time).hours.length === 0, "Stopping messages disables both proactive features");
+  const preferences = service.notificationPreferences({ ...user, phoneNumber: "081111111111" }, time);
+  check(!preferences.alerts && !preferences.hours.length, "Phone reassignment resets subscriptions");
+  reset(); configure("Aktifkan semua"); process.env.EBII_WHATSAPP_AUTOMATION_ENABLED = "false";
+  check((await service.dispatchWhatsappNotifications(time)).enabled === false && sends.length === 0, "Operational switch disables proactive sends");
+  process.env.EBII_WHATSAPP_AUTOMATION_ENABLED = "true";
+  const actualEvent = { event: "message", session: "isolated-session", payload: { id: "settings-8", from: message().chatId, fromMe: false, body: "8", timestamp: Math.floor(Date.now() / 1000) } };
+  check((await server.whatsappBot(actualEvent)).reply.message.title === "Pengaturan pesan", "Main menu number 8 opens settings through the authenticated bot pipeline");
+  check(pure.dailyNotification(readState(), user, time).length < 4096, "Daily message stays readable in WhatsApp");
+  const many = readState(), own = many.ponds[0], reading = many.readings[0];
+  many.ponds = Array.from({ length: 12 }, (_, index) => ({ ...own, id: "pond-" + index, name: "Kolam " + index + " " + "x".repeat(90) }));
+  many.readings = many.ponds.map((pond) => ({ ...reading, pondId: pond.id }));
+  check(pure.dailyNotification(many, user, time).length < 4096, "Many ponds remain bounded with dashboard guidance for additional details");
+  check(db().prepare("PRAGMA quick_check").get().quick_check === "ok", "Notification transactions preserve SQLite integrity");
+  console.log(JSON.stringify({ status: "passed", checks, database: "isolated", gateway: "mocked", whatsapp_messages_sent: 0 }));
+  db().close();
+} finally { globalThis.fetch = originalFetch; rmSync(directory, { recursive: true, force: true }); }

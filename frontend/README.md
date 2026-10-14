@@ -1079,17 +1079,17 @@ dan simulasi ditandai sesuai kondisinya. kWh kumulatif tidak dinyatakan sebagai
 pemakaian per hari; riwayat dan peramalan diarahkan ke dashboard.
 
 Kirim `Menu` atau `/Menu` (huruf besar/kecil bebas) untuk membuka pesan daftar
-WhatsApp dengan tombol **Pilih layanan**. Tujuh pilihan: kondisi air (suhu, pH,
+WhatsApp dengan tombol **Pilih layanan**. Delapan pilihan: kondisi air (suhu, pH,
 DO, salinitas), senyawa nitrogen (amonia, nitrat, nitrit), listrik dan energi
 (termasuk meter kumulatif dan frekuensi), sinyal alat, peringatan kolam,
-dashboard, dan bantuan. Pilihan memakai data terbaru dari seluruh kolam yang
+dashboard, bantuan, dan pengaturan pesan. Pilihan memakai data terbaru dari seluruh kolam yang
 diizinkan; untuk kolam tertentu, tulis pertanyaan beserta nama kolamnya.
 Menu dan klik diproses langsung tanpa Gemini, sementara pertanyaan bebas tetap
 memakai chatbot Gemini sebelumnya. Setiap klik memeriksa ulang akun dan mitra.
 
 Balasan daftar WAHA NOWEB dibaca dari `listResponseMessage` di `_data.message`,
 termasuk pembungkus ephemeral/view-once. Hanya ID pilihan `ebii:*` yang dikenal
-diterima; judul pilihan tidak dijadikan instruksi. Balas angka `1`–`7` juga
+diterima; judul pilihan tidak dijadikan instruksi. Balas angka `1`–`8` juga
 memilih layanan yang sama. Jika gateway secara pasti menolak daftar (HTTP
 400/404/405/422/501), n8n mengirim satu menu teks bernomor. Respons sukses,
 timeout, dan gangguan server tidak memicu pengiriman ulang. Jika aplikasi
@@ -1111,3 +1111,62 @@ untuk pertanyaan sederhana.
 Uji kandidat memakai salinan privat database serta API Gemini asli. Alur n8n
 diuji sampai pencatatan pengiriman melalui penampung pesan lokal; pengujian
 tersebut tidak mengirim pesan WhatsApp. Pengiriman nyata dipicu pesan Petambak.
+
+### Peringatan otomatis dan ringkasan harian WhatsApp
+
+Workflow n8n `SIVIA — Peringatan dan ringkasan harian Petambak` memanggil
+`POST /api/integrations/whatsapp/notifications` setiap menit dengan token
+integrasi yang sama. Backend merekonsiliasi alat offline tanpa menunggu
+dashboard dibuka, menyiapkan antrean persisten, memeriksa ulang akun/mitra,
+lalu mengirim melalui WAHA. Panggilan ini tidak memakai Gemini.
+
+Petambak membuka `Menu` → **8. Pengaturan pesan**. Pilihan mencakup aktifkan
+semua, hidup/matikan peringatan, ringkasan 07.00 WIB, 17.00 WIB, keduanya,
+matikan ringkasan, atau hentikan semua. Perintah teks yang sama tersedia jika
+daftar tidak dapat dibuka. Akun lain mulai tanpa langganan; nomor pemilik
+proyek yang telah diverifikasi dan meminta fitur ini diaktifkan saat deployment.
+Mengganti nomor pada akun menghapus langganan lama. Chatbot tetap tersedia
+meskipun semua pesan otomatis dihentikan.
+
+Peringatan menggabungkan kejadian baru per kolam. Bukti parameter harus masih
+segar, berada di luar batas saat ini, dan berasal dari alat aktif atau catatan
+manual yang ditandai. Data simulasi/future/terlambat tidak menjadi bukti kondisi
+air terkini. Peringatan konektivitas mengikuti status perangkat. Jeda minimum
+antar pesan kolam mengikuti pengaturan cooldown sistem (minimum lima menit).
+Kejadian yang sama tidak dikirim berulang, termasuk setelah restart. Jika alat
+pulih sebelum antrean terkirim, peringatan dibatalkan. Antrean kedaluwarsa
+setelah satu jam sehingga gangguan gateway tidak membanjiri pesan lama.
+Saat gateway kembali siap, kejadian yang belum pernah terkirim diperiksa ulang
+dengan bukti terbaru sebelum dibuatkan pesan baru.
+
+Pilihan **Sudah dicek** mencatat penerimaan dan tindakan pada detail peringatan
+yang sudah ada; kondisi aktif tidak diubah. **Perlu bantuan** mencatat permintaan
+bantuan di detail peringatan dashboard admin, bukan mengirim chat langsung
+kepada admin. Aksi dibatasi penerima aslinya, cakupan kolam terkini, serta tujuh
+hari sejak peringatan disiapkan, dan tidak mencatat tindakan ganda.
+
+Ringkasan berisi suhu, pH, DO, salinitas, batas, waktu WIB, data lama, jumlah
+peringatan tercatat/bukti terkini, dan konsumsi energi tercatat 24 jam terakhir.
+Energi dihitung dari selisih meter per perangkat memakai perhitungan dashboard;
+interval reset, data manual, dan simulasi tidak dijumlahkan. Estimasi biaya
+hanya muncul jika tarif admin sudah diisi. Jadwal memakai tanggal WIB,
+deduplikasi per akun/tanggal/jam, dan toleransi pemulihan satu jam. Aktivasi
+setelah jadwal tidak memicu ringkasan susulan untuk jam yang sudah lewat.
+
+`whatsapp_preferences`, `whatsapp_outbox`, dan `whatsapp_alert_events` menyimpan
+langganan, status gateway, serta deduplikasi. Riwayat antrean disimpan tujuh hari;
+ID kejadian yang masih aktif dipertahankan agar tidak dikirim ulang. `sent`
+berarti gateway menerima pesan dengan ID, bukan bukti penerima membacanya.
+Timeout/interupsi ditandai `unknown` dan tidak dicoba ulang otomatis. Penolakan
+daftar yang pasti memakai satu cadangan teks. Dua pekerjaan diproses per
+panggilan; akun nonaktif/ambigu/tidak terkait kolam dibatalkan sebelum dikirim.
+
+`EBII_WHATSAPP_AUTOMATION_ENABLED=false` menonaktifkan pengiriman otomatis pada
+backend. Untuk menghentikan jadwal, unpublish workflow notifikasi di n8n;
+workflow chatbot tetap dipertahankan. Jangan memulihkan database lama untuk
+rollback kode karena pengukuran baru harus tetap tersimpan.
+
+Pengujian: `npm run check:whatsapp-notifications` memakai SQLite terisolasi dan
+WAHA tiruan, mencakup akses, jadwal WIB, deduplikasi, cooldown, tindakan alarm,
+gateway putus, serta pengiriman yang meragukan. Uji integrasi kandidat memakai
+salinan database dan penampung pesan lokal, tanpa mengirim WhatsApp pengguna.

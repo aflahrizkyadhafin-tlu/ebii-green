@@ -123,11 +123,11 @@ try {
     const response = await server.whatsappBot(message("menu-" + index, undefined, text));
     check(response.replyType === "list" && response.model === "interactive-menu", "Menu returns an interactive list without Gemini");
     const rows = response.reply.message.sections.flatMap((section) => section.rows);
-    check(rows.length === 7 && rows.every((row) => row.title.length <= 24 && row.description.length <= 72) && response.reply.message.button.length <= 20, "List stays within WhatsApp row and text limits");
+    check(rows.length === 8 && rows.every((row) => row.title.length <= 24 && row.description.length <= 72) && response.reply.message.button.length <= 20, "List stays within WhatsApp row and text limits");
     check(rows.every((row) => row.rowId.startsWith("ebii:")) && response.fallbackReply.text.includes("1. Kondisi air"), "Menu contains stable selection IDs and a numbered fallback");
   }
   db().prepare("DELETE FROM whatsapp_bot_messages").run();
-  for (const option of menu.BOT_MENU_OPTIONS) {
+  for (const option of menu.BOT_MENU_OPTIONS.slice(0, 7)) {
     const response = await server.whatsappBot(selection("select-" + option.id, "ebii:" + option.id));
     check(response.replyType === "text" && response.model === "interactive-menu" && !/Rahasia|13,37/.test(response.reply.text), "Each click returns only authorized data or help");
     const expected = { water: "7,25", nitrogen: "15 mg/L", electricity: "44,7 kWh", signal: "-65 dBm", alarms: "Oksigen rendah", dashboard: "https://ebii.sivia.web.id/dashboard", help: "Menu atau /Menu" };
@@ -140,7 +140,7 @@ try {
   check(!(await server.whatsappBot(message("menu-stranger", "6281111111111@c.us", "Menu"))).shouldReply, "Unregistered numbers cannot open the menu");
   check(!(await server.whatsappBot(selection("select-water", "ebii:water"))).shouldReply, "Repeated interactive webhook is deduplicated");
   db().prepare("DELETE FROM whatsapp_bot_messages").run();
-  for (const [index, option] of menu.BOT_MENU_OPTIONS.entries()) check((await server.whatsappBot(message("number-" + index, undefined, String(index + 1)))).reply.text === pure.formatBotReply(readState(), user, menu.botMenuIntent(option.id)) + menu.BOT_MENU_HINT, "Numeric fallback matches the same supported menu action");
+  for (const [index, option] of menu.BOT_MENU_OPTIONS.slice(0, 7).entries()) check((await server.whatsappBot(message("number-" + index, undefined, String(index + 1)))).reply.text === pure.formatBotReply(readState(), user, menu.botMenuIntent(option.id)) + menu.BOT_MENU_HINT, "Numeric fallback matches the same supported menu action");
   db().prepare("DELETE FROM whatsapp_bot_messages").run();
   const lidMenu = await server.whatsappBot(message("menu-lid", "123456789@lid", "Menu"));
   check(lidMenu.replyType === "list" && lidMenu.reply.chatId === "123456789@lid", "Menu verifies LID identity and retains originating chat");

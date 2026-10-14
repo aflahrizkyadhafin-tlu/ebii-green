@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { db, digest, publicUsers, readState } from "./database";
 import { InputError, object } from "./operations";
@@ -6,13 +5,8 @@ import { METRICS } from "../operations-types";
 import { botPonds, botUser, fallbackBotIntent, formatBotReply, normalizeBotPhone, parseBotMessage, validateBotIntent } from "../whatsapp-bot";
 import type { BotIntent } from "../whatsapp-bot";
 import { botMenuAction, botMenuIntent, buildBotMenu, BOT_MENU_HINT } from "../whatsapp-menu";
-
-function secret(name: string) {
-  const file = process.env[name + "_FILE"];
-  const value = file ? readFileSync(file, "utf8").trim() : process.env[name];
-  if (!value) throw new InputError("Integrasi chatbot belum dikonfigurasi.", 503);
-  return value;
-}
+import { whatsappSecret as secret } from "./whatsapp-config";
+import { notificationInteraction } from "./whatsapp-notifications";
 export function requireBotToken(request: Request) {
   const actual = Buffer.from(request.headers.get("x-sivia-bot-token") ?? "");
   const expected = Buffer.from(secret("EBII_WHATSAPP_BOT_TOKEN"));
@@ -83,6 +77,11 @@ export async function whatsappBot(input: unknown) {
   try {
     let state = readState();
     const ponds = botPonds(state, user);
+    const notification = notificationInteraction(user, message);
+    if (notification) {
+      database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model='interactive-menu' WHERE key=?").run(key);
+      return { shouldReply: true, requestKey: key, receipt, model: "interactive-menu", ...notification };
+    }
     const action = botMenuAction(message);
     if (action !== null) {
       const response = action === "menu" && ponds.length ? buildBotMenu(session, message.chatId) : {
