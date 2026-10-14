@@ -9,6 +9,7 @@ import { startAuthenticatedSession } from "@/lib/authSession";
 import type { AppUser } from "@/data/mockUsers";
 import { OperationsProvider } from "@/lib/operations-context";
 import { PetambakModeProvider, usePetambakMode } from "@/lib/petambakModeContext";
+import PetambakExperience from "@/components/PetambakExperience";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -29,6 +30,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/maintenance": "Kalibrasi & Perawatan",
   "/dashboard/ai-evaluation": "Evaluasi AI",
   "/dashboard/account": "Keamanan Akun",
+  "/dashboard/guide": "Panduan Petambak",
 };
 
 function DashboardShell({
@@ -80,9 +82,8 @@ export default function DashboardLayoutShell({ children,user }: Readonly<{ child
 
   return (
     <OperationsProvider><PetambakModeProvider>
-      <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>
-        {children}
-      </DashboardShell>
+      {user.role === "petambak" ? <PetambakExperience key={user.id} user={user}>{children}</PetambakExperience> :
+        <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>{children}</DashboardShell>}
     </PetambakModeProvider></OperationsProvider>
   );
 }

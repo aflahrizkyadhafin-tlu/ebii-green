@@ -20,7 +20,8 @@ export function PetambakModeProvider({ children }: { children: React.ReactNode }
   const [mode, setModeState] = useState<PetambakMode>("simple");
 
   useEffect(() => {
-    const saved = localStorage.getItem("ebii_dashboard_view_v2");
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("ebii_dashboard_view_v2"); } catch { /* Browser storage is optional. */ }
     if (saved === "simple" || saved === "detail") {
       const timer=setTimeout(()=>setModeState(saved),0);
       return ()=>clearTimeout(timer);
@@ -29,13 +30,13 @@ export function PetambakModeProvider({ children }: { children: React.ReactNode }
 
   const setMode = useCallback((m: PetambakMode) => {
     setModeState(m);
-    localStorage.setItem("ebii_dashboard_view_v2", m);
+    try { localStorage.setItem("ebii_dashboard_view_v2", m); } catch { /* Keep the in-memory choice. */ }
   }, []);
 
   const toggle = useCallback(() => {
     setModeState((prev) => {
       const next = prev === "simple" ? "detail" : "simple";
-      localStorage.setItem("ebii_dashboard_view_v2", next);
+      try { localStorage.setItem("ebii_dashboard_view_v2", next); } catch { /* Keep the in-memory choice. */ }
       return next;
     });
   }, []);

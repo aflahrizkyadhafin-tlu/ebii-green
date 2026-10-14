@@ -131,7 +131,7 @@ try {
   await page.getByRole("button", { name: "Hasil aktual peramalan", exact: true }).click();
   check(await accuracy.getAttribute("data-evaluation") === "actual", "Actual outcomes are separate from historical model validation");
   const actualPH = accuracy.locator("table").first().locator("tbody tr").filter({ has: page.getByRole("button", { name: "pH", exact: true }) });
-  check(await actualPH.locator("td").nth(2).innerText() === "1" && (await actualPH.innerText()).includes("Butuh 3 pasangan uji"), "One genuine matched forecast shows error and sample size without a misleading percentage");
+  check(await actualPH.locator("td").nth(2).locator(".table-cell-value").innerText() === "1" && (await actualPH.innerText()).includes("Butuh 3 pasangan uji"), "One genuine matched forecast shows error and sample size without a misleading percentage");
   const additional = [(await act(input, farmer)).result.id, (await act(input, farmer)).result.id];
   const fixtureDB = new DatabaseSync(dbPath);
   fixtureDB.exec("PRAGMA busy_timeout=5000; BEGIN IMMEDIATE");
@@ -148,11 +148,11 @@ try {
   check(outcomes.length === 3 && outcomes.every(item => item.actual === 7.4), "Three saved QA forecasts obtain genuine post-target matches through ingestion");
   await go("ai-forecast"); await page.getByLabel("Parameter analisis", { exact: true }).selectOption("ph");
   await page.getByRole("button", { name: "Hasil aktual peramalan", exact: true }).click();
-  check(await actualPH.locator("td").nth(2).innerText() === "3", "Actual accuracy exposes the complete matched cohort");
+  check(await actualPH.locator("td").nth(2).locator(".table-cell-value").innerText() === "3", "Actual accuracy exposes the complete matched cohort");
   const expectedScore = outcomes.filter(item => Math.abs(item.predicted - item.actual) <= 0.1).length / 3 * 100;
-  check(Math.abs(Number((await actualPH.locator("td").last().innerText()).replace("%", "").replace(",", ".")) - expectedScore) <= 0.005, "Actual percentage equals the verified tolerance-hit fraction");
+  check(Math.abs(Number((await actualPH.locator("td").last().locator(".table-cell-value").innerText()).replace("%", "").replace(",", ".")) - expectedScore) <= 0.005, "Actual percentage equals the verified tolerance-hit fraction");
   await page.getByLabel("Horizon peramalan", { exact: true }).selectOption("360");
-  check(await actualPH.locator("td").nth(2).innerText() === "0", "Actual evaluation never mixes forecast horizons");
+  check(await actualPH.locator("td").nth(2).locator(".table-cell-value").innerText() === "0", "Actual evaluation never mixes forecast horizons");
   await page.getByRole("button", { name: "Validasi historis model", exact: true }).click();
   check(await page.getByText("Riwayat belum cukup untuk menguji horizon ini. Pilih horizon lebih pendek atau tunggu data tambahan.", { exact: true }).count() === 1, "Unsupported long horizon explains the history requirement");
   await page.getByLabel("Horizon peramalan", { exact: true }).selectOption("15");
@@ -180,15 +180,17 @@ try {
   await request("/api/telemetry", { key: gapDevice.apiKey, body: { deviceId: gapDevice.id, timestamp: new Date().toISOString(), values } });
   for (const route of ["ai-prediction", "ai-forecast"]) {
     await go(route); await page.getByLabel("Sumber analisis", { exact: true }).selectOption(gapDevice.id);
-    const pairCounts = await accuracy.locator("table").first().locator("tbody tr").evaluateAll(rows => rows.map(row => Number(row.cells[2].textContent)));
+    const pairCounts = await accuracy.locator("table").first().locator("tbody tr").evaluateAll(rows => rows.map(row => Number(row.cells[2].querySelector(".table-cell-value").textContent)));
     check(pairCounts.length === 8 && pairCounts.every(count => count >= 3), "Every parameter retains historical evaluation after a new isolated packet: " + route);
     check((await page.getByTestId("ai-error-pairs").innerText()).includes("Rentang riwayat evaluasi"), "Historical evidence exposes its actual time range: " + route);
     check(await page.getByTestId("forecast-chart").count() === 0, "Earlier history never enables a current forecast across an outage: " + route);
   }
   await page.screenshot({ path: output + "/historical-after-gap.png", fullPage: true, animations: "disabled" });
   await go("ai-forecast"); await page.getByLabel("Sumber analisis", { exact: true }).selectOption(device.id);
+  await page.getByRole("button", { name: "Lainnya", exact: true }).click();
   await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await page.getByRole("button", { name: "Close menu", exact: true }).click();
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     check(await page.getByRole("heading", { level: 1, name: "Water Quality Forecast", exact: true }).count() === 1, "Forecast heading supports English");

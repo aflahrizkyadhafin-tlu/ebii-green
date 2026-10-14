@@ -55,6 +55,7 @@ import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, defaultAccuracyTolera
   historicalValidation, metricRange, rangeStatus, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
 import type { SensorSeries } from "@/lib/sensor-analysis";
 import { usePetambakMode } from "@/lib/petambakModeContext";
+import { usePetambakExperience } from "./PetambakExperience";
 
 export type OperationMode =
   | "overview"
@@ -234,7 +235,7 @@ function WorkspaceModal({ title, description, pending = false, onClose, children
   }, []);
   const close = () => { if (!pending) dialog.current?.close(); };
   // Strict Mode can queue a cleanup close before reopening the same dialog.
-  return <dialog ref={dialog} onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
+  return <dialog ref={dialog} data-workspace-modal onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
     aria-labelledby="workspace-modal-title" aria-describedby={description ? "workspace-modal-description" : undefined}
     className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60">
     <div className="mb-4 flex items-start justify-between gap-4">
@@ -605,6 +606,10 @@ function DownloadReport({
     </div>
   );
 }
+function SecondaryOverview({ compact, children }: { compact: boolean; children: ReactNode }) {
+  if (!compact) return <>{children}</>;
+  return <details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="flex cursor-pointer items-center text-sm font-bold text-slate-700"><Text>Lihat energi dan listrik</Text></summary><div className="mt-4 space-y-4">{children}</div></details>;
+}
 function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: string; connectionError: boolean }) {
   const { t } = usePreferences();
   const { mode } = usePetambakMode();
@@ -655,6 +660,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   });
   return (
     <div data-testid="latest-dashboard" className="space-y-5">
+      {data.user.role === "petambak" && <section className="rounded-2xl border border-slate-200 bg-white p-3"><h2 className="sr-only"><Text>Pemeriksaan harian</Text></h2><div className="flex flex-wrap gap-2"><Link href="/dashboard/alerts" className={`inline-flex items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold ${active.length ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-600"}`}>{active.length} <Text>peringatan aktif</Text> →</Link><Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2 py-2 text-xs font-semibold text-teal-700"><Text>Saran tindakan</Text> →</Link></div></section>}
       {data.user.role === "admin" && <Stats
         items={[
           {
@@ -682,7 +688,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
       />}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
-          <div aria-label={t("Kualitas Air Kolam/Tambak")}><Card title="Kualitas Air Kolam/Tambak">
+          <div data-guide="pond-condition" aria-label={t("Kualitas Air Kolam/Tambak")}><Card title="Kualitas Air Kolam/Tambak">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">{pond.name}</p>
               {sources.length > 1 ? <label className="text-xs font-medium text-slate-500"><Text>
@@ -710,6 +716,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
               <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
+          <SecondaryOverview key={mode} compact={data.user.role === "petambak" && mode === "simple"}>
           <Card title="Pembacaan Energy Meter">
             {meters.length > 0 && <label className="mb-3 block max-w-sm text-xs font-semibold text-slate-500"><Text>Sumber meter</Text><select aria-label={t("Sumber meter")} className={`${inputStyle} mt-1`} value={meterId} onChange={(event) => setSelectedMeter(event.target.value)}>
               {meters.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -738,6 +745,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets}<Text> interval reset meter tidak dihitung.</Text></p>}
             <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat laporan energi →</Text></Link>
           </Card>
+          </SecondaryOverview>
           {mode === "detail" && <Card title="Tren Kualitas Air">
             <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>Parameter grafik
               </Text><select aria-label={t("Parameter grafik")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
@@ -1297,7 +1305,7 @@ function Sensors({
             <Text>{view === "history" ? "Riwayat periode" : "Realtime terbaru"}</Text>
           </button>)}
         </div>
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div data-guide="sensor-filters" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
               Sensor
               </Text><select
@@ -1331,7 +1339,7 @@ function Sensors({
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-slate-700"><Text>{METRICS[metric].label}</Text>{METRICS[metric].unit ? ` (${METRICS[metric].unit})` : ""}</p>
-          <button type="button" className={buttonStyle} onClick={() => setManualOpen(true)} aria-haspopup="dialog"><Plus className="h-4 w-4" /><Text>Input manual</Text></button>
+          <button data-guide="manual-reading" type="button" className={buttonStyle} onClick={() => setManualOpen(true)} aria-haspopup="dialog"><Plus className="h-4 w-4" /><Text>Input manual</Text></button>
         </div>
         <Trend data={{ ...data, readings: chartView === "history" ? filtered : pondReadings }} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} view={chartView} resetKey={range.key} />
         {chartView === "realtime" && <p className="mt-2 text-xs text-slate-500"><Text>Grafik realtime memakai pembacaan terbaru. Ringkasan, tabel, dan ekspor tetap mengikuti periode yang dipilih.</Text></p>}
@@ -2888,6 +2896,7 @@ export default function OperationalWorkspace({
 }) {
   const { data, error, loading, refresh, execute, realtime, realtimeEnabled, realtimeError } = useOperations(),
     [selectedPond, setSelectedPond] = useState("");
+  const farmer = usePetambakExperience();
   if (loading && !data)
     return (
       <div
@@ -2910,7 +2919,7 @@ export default function OperationalWorkspace({
       </Card>
     );
   const pondId =
-      data.ponds.find((p) => p.id === selectedPond)?.id ??
+      data.ponds.find((p) => p.id === (farmer?.selectedPond ?? selectedPond))?.id ??
       data.ponds[0]?.id ??
       "",
     [title, description] = TITLES[mode],
@@ -2919,10 +2928,10 @@ export default function OperationalWorkspace({
     <div className="mx-auto max-w-7xl space-y-5">
       <section className="px-1 py-1">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <h1 className="text-xl font-bold text-slate-900"><Text>{title}</Text></h1>
+          <div className={farmer ? "min-w-0 flex-1" : "max-w-3xl"}>
+            <h1 className="text-xl font-bold text-slate-900"><Text>{farmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-500">
-              <Text>{description}</Text>
+              <Text>{farmer && mode === "overview" ? "Lihat kondisi air, peringatan, dan kegiatan untuk kolam yang Anda pilih." : description}</Text>
             </p>
           </div>
           <button
@@ -2930,13 +2939,12 @@ export default function OperationalWorkspace({
             onClick={() => void refresh()}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >
-            <RefreshCw className="h-4 w-4" /><Text>
-            Perbarui
-          </Text></button>
+            <RefreshCw className="h-4 w-4" /><span className={farmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
+          </button>
         </div>
         <p className="mt-2 text-[11px] text-slate-400"><Text>
-          Diperbarui </Text>{time(data.now)}<Text>{realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
-        {realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
+          Diperbarui </Text>{time(data.now)}<Text>{farmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
+        {!farmer && realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
       </section>
       {error && (
         <p
@@ -2948,12 +2956,12 @@ export default function OperationalWorkspace({
         </Text></p>
       )}
       {scoped && data.ponds.length > 0 && (
-        <div className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-          <PondSelect data={data} value={pondId} onChange={setSelectedPond} />
-          <div className="self-end text-xs text-slate-500">
+        <div data-guide="pond-select" className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+          <PondSelect data={data} value={pondId} onChange={farmer?.selectPond ?? setSelectedPond} />
+          {!farmer && <div className="self-end text-xs text-slate-500">
             <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" /><Text>
             Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "kolam/tambak Anda"}</Text>
-          </div>
+          </div>}
         </div>
       )}
       {scoped && !pondId ? (
@@ -2962,7 +2970,7 @@ export default function OperationalWorkspace({
           administrator.
         </Text></Empty>
       ) : (
-        <div key={scoped ? pondId : mode} className="space-y-5">
+        <div data-guide="workspace-content" key={scoped ? pondId : mode} className="space-y-5">
           {mode === "overview" && <Overview data={data} pondId={pondId} connectionError={Boolean(error)} />}
           {mode === "devices" && (
             <Devices data={data} execute={execute} pondId={pondId} />
