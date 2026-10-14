@@ -4,9 +4,22 @@ import { METRICS, DASHBOARD_QUALITY_METRICS, deviceHealth } from "./operations-t
 import type { Metric, OperationsState, Reading } from "./operations-types";
 
 export type BotIntent = { intent: "latest" | "alarms" | "help" | "unknown" | "history" | "forbidden"; metrics: Metric[]; pondIds: string[] };
-export type BotMessage = { id: string; chatId: string; phone: string | null; text: string; session: string };
-export const BOT_HELP = "Saya membantu melihat data kolam yang terhubung ke akun Petambak Anda.\nContoh pertanyaan:\n• Sekarang pH air di kolam saya berapa?\n• Berapa suhu dan oksigen terlarut?\n• Tampilkan kondisi semua kolam saya.\n• Ada peringatan di kolam saya?\n• Berapa tegangan dan daya alat?\nJika memiliki beberapa kolam, sertakan nama kolamnya.";
+export type BotMessage = { id: string; chatId: string; phone: string | null; text: string; session: string; selection: string | null };
+export const BOT_HELP = "Ketik Menu atau /Menu untuk membuka daftar pilihan, lalu pilih layanan yang diperlukan.\nAnda juga tetap bisa bertanya langsung:\n• Sekarang pH air di kolam saya berapa?\n• Berapa suhu dan oksigen terlarut?\n• Tampilkan kondisi semua kolam saya.\n• Ada peringatan di kolam saya?\n• Berapa tegangan dan daya alat?\nData hanya untuk kolam yang terhubung ke akun Petambak Anda. Jika memiliki beberapa kolam, sertakan nama kolamnya dalam pertanyaan.";
 const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+function listSelection(message: Record<string, unknown>): string | null {
+  let content = record(record(message._data)?.message);
+  for (let depth = 0; content && depth < 6; depth++) {
+    if (Object.hasOwn(content, "listResponseMessage")) {
+      const id = record(record(content.listResponseMessage)?.singleSelectReply)?.selectedRowId;
+      // Never interpret an invalid list selection's display title as a free-text question.
+      return typeof id === "string" && id.length <= 200 ? id : "";
+    }
+    const wrapper = ["ephemeralMessage", "viewOnceMessage", "viewOnceMessageV2", "viewOnceMessageV2Extension", "documentWithCaptionMessage", "associatedChildMessage"].find((key) => record(content?.[key]));
+    content = wrapper ? record(record(content[wrapper])?.message) : null;
+  }
+  return null;
+}
 export function normalizeBotPhone(value: unknown): string | null {
   if (typeof value !== "string" || !/^[+\d ()-]+$/.test(value)) return null;
   let phone = value.replace(/[+ ()-]/g, "");
@@ -16,15 +29,18 @@ export function normalizeBotPhone(value: unknown): string | null {
 export function parseBotMessage(value: unknown, session: string, now = Date.now()): BotMessage | null {
   const event = record(value), message = record(event?.payload);
   if (event?.event !== "message" || event.session !== session || !message || message.fromMe !== false) return null;
+  const selection = listSelection(message);
   if (typeof message.id !== "string" || !message.id || message.id.length > 300 ||
-      typeof message.body !== "string" || !message.body.trim() || message.body.length > 2000 ||
+      (message.body != null && typeof message.body !== "string") ||
+      (typeof message.body === "string" && message.body.length > 2000) ||
+      (selection === null && (typeof message.body !== "string" || !message.body.trim())) ||
       typeof message.from !== "string" || typeof message.timestamp !== "number" ||
       !Number.isFinite(message.timestamp) || message.timestamp * 1000 < now - 300000 || message.timestamp * 1000 > now + 60000) return null;
   const pn = /^(\d{10,15})@(c\.us|s\.whatsapp\.net)$/.exec(message.from);
   const lid = /^\d{5,20}@lid$/.test(message.from);
   const phone = pn ? normalizeBotPhone(pn[1]) : null;
   if (!phone && !lid) return null;
-  return { id: message.id, chatId: message.from, phone, text: message.body.trim(), session };
+  return { id: message.id, chatId: message.from, phone, text: typeof message.body === "string" ? message.body.trim() : "", session, selection };
 }
 export function botUser(users: AppUser[], phone: string): AppUser | undefined {
   const matches = users.filter((user) => normalizeBotPhone(user.phoneNumber) === phone);

@@ -34,6 +34,7 @@ let checks = 0, calls = [], intent = { intent: "latest", metrics: ["ph"], pondId
 const check = (value, message) => { assert(value, message); checks++; };
 try {
   const pure = load(resolve(root, "lib/whatsapp-bot.ts"));
+  const menu = load(resolve(root, "lib/whatsapp-menu.ts"));
   const database = load(resolve(root, "lib/server/database.ts"));
   const server = load(resolve(root, "lib/server/whatsapp-bot.ts"));
   const { db, publicUsers, mutateState, readState } = database;
@@ -45,7 +46,7 @@ try {
     state.ponds = [{ id: "own", partnerId: "partner-a", userId: "different-user", name: "Kolam Utama", phMin: 6.8, phMax: 8.2, temperatureMin: 26, temperatureMax: 32, doMin: 4, doMax: 12 },
       { id: "foreign", partnerId: "partner-b", userId: "user-003", name: "Kolam Rahasia", phMin: 6.8, phMax: 8.2 }];
     state.devices = [];
-    state.readings = [{ id: "a", pondId: "own", timestamp: at, receivedAt: at, source: "manual", values: { ph: 7.25, temperature: 28.5, do: 0 } },
+    state.readings = [{ id: "a", pondId: "own", timestamp: at, receivedAt: at, source: "manual", values: { ph: 7.25, temperature: 28.5, do: 0, salinity: 0.5, ammonia: 0.12, nitrate: 15, nitrite: 0.08, voltage: 220, current: 0.5, power: 99, powerFactor: 0.9, frequently: 50, signalDbm: -65 } },
       { id: "partial", pondId: "own", timestamp: new Date(now).toISOString(), receivedAt: at, source: "manual", values: { energy: 44.7 } },
       { id: "secret", pondId: "foreign", timestamp: at, receivedAt: at, source: "manual", values: { ph: 13.37 } }];
     state.alarms = [{ id: "alert-a", pondId: "own", active: true, title: "Oksigen rendah", severity: "critical" }, { id: "alert-b", pondId: "foreign", active: true, title: "Alarm Rahasia", severity: "critical" }];
@@ -102,8 +103,55 @@ try {
   db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
   mutateState((state) => { state.readings[0].timestamp = new Date(Date.now() - 901000).toISOString(); });
   check(pure.formatBotReply(readState(), user, intent).includes("DATA LAMA"), "Stale value is not represented as current water quality");
-  check(pure.formatBotReply(readState(), user, { intent: "latest", metrics: ["nitrate"], pondIds: [] }).includes("belum ada pengukuran"), "Absent readings are not fabricated");
+  check(pure.formatBotReply(readState(), user, { intent: "latest", metrics: ["alkali"], pondIds: [] }).includes("belum ada pengukuran"), "Absent readings are not fabricated");
   check(pure.fallbackBotIntent("pemakaian energi hari ini", []).intent === "history", "Cumulative meter is not mislabeled as period consumption");
+  db().prepare("DELETE FROM whatsapp_bot_messages").run();
+  const selection = (id, rowId, body = "") => {
+    const event = message(id, "6281234560002@c.us", body);
+    event.payload._data = { message: { listResponseMessage: { title: body, singleSelectReply: { selectedRowId: rowId } } } };
+    return event;
+  };
+  for (const text of ["Menu", "/Menu", " /mEnU \n"]) check(menu.botMenuAction(pure.parseBotMessage(message("command", undefined, text), "isolated-session")) === "menu", "Menu commands are case insensitive and trimmed");
+  for (const text of ["menu pH", "Apa menu hari ini?", "7.25", "220", "/menu lain"]) check(menu.botMenuAction({ text, selection: null }) === null, "Ordinary questions and measurements remain free text");
+  check(pure.parseBotMessage(selection("click", "ebii:water"), "isolated-session")?.selection === "ebii:water", "Native NOWEB row ID is read even with an empty body");
+  const wrapped = selection("wrapped", "ebii:signal", "pH pada kolam lain?");
+  wrapped.payload._data.message = { ephemeralMessage: { message: { viewOnceMessageV2: { message: wrapped.payload._data.message } } } };
+  check(menu.botMenuAction(pure.parseBotMessage(wrapped, "isolated-session")) === "signal", "Wrapped list replies use the row ID rather than the display title");
+  for (const id of ["ebii:foreign", "ebii:water:foreign", "ph", "", "x".repeat(201)]) check(menu.botMenuAction(pure.parseBotMessage(selection("invalid", id, "Sekarang pH?"), "isolated-session")) === "invalid", "Forged or malformed selections cannot become Gemini requests");
+  const stateBeforeMenu = JSON.stringify(readState()), callsBeforeMenu = calls.length;
+  for (const [index, text] of ["Menu", "/Menu", "mEnU"].entries()) {
+    const response = await server.whatsappBot(message("menu-" + index, undefined, text));
+    check(response.replyType === "list" && response.model === "interactive-menu", "Menu returns an interactive list without Gemini");
+    const rows = response.reply.message.sections.flatMap((section) => section.rows);
+    check(rows.length === 7 && rows.every((row) => row.title.length <= 24 && row.description.length <= 72) && response.reply.message.button.length <= 20, "List stays within WhatsApp row and text limits");
+    check(rows.every((row) => row.rowId.startsWith("ebii:")) && response.fallbackReply.text.includes("1. Kondisi air"), "Menu contains stable selection IDs and a numbered fallback");
+  }
+  db().prepare("DELETE FROM whatsapp_bot_messages").run();
+  for (const option of menu.BOT_MENU_OPTIONS) {
+    const response = await server.whatsappBot(selection("select-" + option.id, "ebii:" + option.id));
+    check(response.replyType === "text" && response.model === "interactive-menu" && !/Rahasia|13,37/.test(response.reply.text), "Each click returns only authorized data or help");
+    const expected = { water: "7,25", nitrogen: "15 mg/L", electricity: "44,7 kWh", signal: "-65 dBm", alarms: "Oksigen rendah", dashboard: "https://ebii.sivia.web.id/dashboard", help: "Menu atau /Menu" };
+    check(response.reply.text.includes(expected[option.id]), "Choice " + option.id + " returns its actual supported information");
+    if (option.id === "electricity") check(response.reply.text.includes("50 Hz"), "Electrical menu includes the frequently field");
+  }
+  check(calls.length === callsBeforeMenu, "Menu commands and clicks make no Gemini or gateway calls");
+  check(JSON.stringify(readState()) === stateBeforeMenu, "Menu actions never mutate pond or telemetry data");
+  check((await server.whatsappBot(selection("forged", "ebii:water:foreign", "pH?"))).reply.text.includes("Pilihan tidak dikenali"), "Unknown selection gets a clear recovery instruction");
+  check(!(await server.whatsappBot(message("menu-stranger", "6281111111111@c.us", "Menu"))).shouldReply, "Unregistered numbers cannot open the menu");
+  check(!(await server.whatsappBot(selection("select-water", "ebii:water"))).shouldReply, "Repeated interactive webhook is deduplicated");
+  db().prepare("DELETE FROM whatsapp_bot_messages").run();
+  for (const [index, option] of menu.BOT_MENU_OPTIONS.entries()) check((await server.whatsappBot(message("number-" + index, undefined, String(index + 1)))).reply.text === pure.formatBotReply(readState(), user, menu.botMenuIntent(option.id)) + menu.BOT_MENU_HINT, "Numeric fallback matches the same supported menu action");
+  db().prepare("DELETE FROM whatsapp_bot_messages").run();
+  const lidMenu = await server.whatsappBot(message("menu-lid", "123456789@lid", "Menu"));
+  check(lidMenu.replyType === "list" && lidMenu.reply.chatId === "123456789@lid", "Menu verifies LID identity and retains originating chat");
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify({ ...user, status: "Nonaktif" }), user.id);
+  check(!(await server.whatsappBot(selection("inactive-click", "ebii:water"))).shouldReply, "A saved menu cannot bypass later account deactivation");
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
+  const linkedUser = { ...user, partnerId: "unlinked-partner" };
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(linkedUser), user.id);
+  check((await server.whatsappBot(message("no-pond-menu", undefined, "Menu"))).reply.text.includes("belum memiliki kolam"), "Unlinked accounts get an actionable explanation rather than an empty list");
+  check((await server.whatsappBot(selection("no-pond-click", "ebii:water"))).reply.text.includes("belum memiliki kolam"), "Old list selections recheck current partner membership");
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
   db().prepare("DELETE FROM whatsapp_bot_messages").run();
   const concurrent = await Promise.all(Array.from({ length: 5 }, () => server.whatsappBot(message("concurrent"))));
   check(concurrent.filter((entry) => entry.shouldReply).length === 1, "Concurrent duplicate requests claim the message once");

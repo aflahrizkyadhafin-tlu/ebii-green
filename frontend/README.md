@@ -1078,14 +1078,34 @@ atau `Berapa tegangan dan daya aktif alat?`. Data kosong, lama, alat offline,
 dan simulasi ditandai sesuai kondisinya. kWh kumulatif tidak dinyatakan sebagai
 pemakaian per hari; riwayat dan peramalan diarahkan ke dashboard.
 
+Kirim `Menu` atau `/Menu` (huruf besar/kecil bebas) untuk membuka pesan daftar
+WhatsApp dengan tombol **Pilih layanan**. Tujuh pilihan: kondisi air (suhu, pH,
+DO, salinitas), senyawa nitrogen (amonia, nitrat, nitrit), listrik dan energi
+(termasuk meter kumulatif dan frekuensi), sinyal alat, peringatan kolam,
+dashboard, dan bantuan. Pilihan memakai data terbaru dari seluruh kolam yang
+diizinkan; untuk kolam tertentu, tulis pertanyaan beserta nama kolamnya.
+Menu dan klik diproses langsung tanpa Gemini, sementara pertanyaan bebas tetap
+memakai chatbot Gemini sebelumnya. Setiap klik memeriksa ulang akun dan mitra.
+
+Balasan daftar WAHA NOWEB dibaca dari `listResponseMessage` di `_data.message`,
+termasuk pembungkus ephemeral/view-once. Hanya ID pilihan `ebii:*` yang dikenal
+diterima; judul pilihan tidak dijadikan instruksi. Balas angka `1`–`7` juga
+memilih layanan yang sama. Jika gateway secara pasti menolak daftar (HTTP
+400/404/405/422/501), n8n mengirim satu menu teks bernomor. Respons sukses,
+timeout, dan gangguan server tidak memicu pengiriman ulang. Jika aplikasi
+WhatsApp tidak membuka daftar, gunakan angka sesuai nomor pada pilihan.
+
 `POST /api/integrations/whatsapp` memerlukan header privat `X-Sivia-Bot-Token`.
 Kunci Gemini, token integrasi, dan API key WAHA dipasang sebagai Docker secrets,
 tidak dimasukkan ke Git/browser. Frontend dan n8n memakai jaringan
 `sivia-automation`. Tabel `whatsapp_bot_messages` menyimpan deduplikasi, ID akun,
 waktu, model, dan status pengiriman selama tujuh hari, tanpa teks pertanyaan.
-Batasnya 12 pertanyaan per menit per akun. Pengiriman gagal/meragukan tidak
-diulang otomatis agar tidak menggandakan pesan; kirim pertanyaan baru untuk
-mencoba lagi. Gangguan Gemini memakai pengenal lokal untuk pertanyaan sederhana.
+Batasnya 12 pesan per menit per akun, termasuk menu dan klik. Selain cadangan
+untuk penolakan daftar di atas, pengiriman gagal/meragukan tidak diulang
+otomatis agar tidak menggandakan pesan; kirim pertanyaan baru untuk mencoba
+lagi. ID pengiriman menerima format normal `id` dan format NOWEB `key.id`;
+respons 2xx tanpa ID dicatat `unknown`. Gangguan Gemini memakai pengenal lokal
+untuk pertanyaan sederhana.
 
 `npm run check:whatsapp-bot` memakai SQLite terisolasi dan provider tiruan.
 Uji kandidat memakai salinan privat database serta API Gemini asli. Alur n8n

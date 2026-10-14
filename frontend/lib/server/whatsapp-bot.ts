@@ -5,6 +5,7 @@ import { InputError, object } from "./operations";
 import { METRICS } from "../operations-types";
 import { botPonds, botUser, fallbackBotIntent, formatBotReply, normalizeBotPhone, parseBotMessage, validateBotIntent } from "../whatsapp-bot";
 import type { BotIntent } from "../whatsapp-bot";
+import { botMenuAction, botMenuIntent, buildBotMenu, BOT_MENU_HINT } from "../whatsapp-menu";
 
 function secret(name: string) {
   const file = process.env[name + "_FILE"];
@@ -82,6 +83,16 @@ export async function whatsappBot(input: unknown) {
   try {
     let state = readState();
     const ponds = botPonds(state, user);
+    const action = botMenuAction(message);
+    if (action !== null) {
+      const response = action === "menu" && ponds.length ? buildBotMenu(session, message.chatId) : {
+        replyType: "text" as const, reply: { session, chatId: message.chatId, text:
+          action === "invalid" ? "Pilihan tidak dikenali. Ketik Menu untuk membuka daftar terbaru, lalu pilih layanan yang tersedia." :
+          formatBotReply(state, user, botMenuIntent(action) ?? { intent: "help", metrics: [], pondIds: [] }) + BOT_MENU_HINT },
+      };
+      database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model='interactive-menu' WHERE key=?").run(key);
+      return { shouldReply: true, requestKey: key, receipt, model: "interactive-menu", ...response };
+    }
     let intent: BotIntent, model: string;
     try { intent = await geminiIntent(message.text, ponds.map(({ id, name }) => ({ id, name }))); model = process.env.EBII_GEMINI_MODEL || "gemini-3.8-flash"; }
     catch { intent = fallbackBotIntent(message.text, ponds); model = "local-fallback"; }
@@ -91,7 +102,7 @@ export async function whatsappBot(input: unknown) {
     state = readState();
     const text = formatBotReply(state, currentUser, intent);
     database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model=? WHERE key=?").run(model, key);
-    return { shouldReply: true, requestKey: key, receipt, model, reply: { session, chatId: message.chatId, text } };
+    return { shouldReply: true, requestKey: key, receipt, model, replyType: "text", reply: { session, chatId: message.chatId, text } };
   } catch (error) {
     database.prepare("UPDATE whatsapp_bot_messages SET status='failed' WHERE key=?").run(key);
     throw error;
