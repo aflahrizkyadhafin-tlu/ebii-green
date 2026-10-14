@@ -1,13 +1,14 @@
 "use client";
-import { ComposedChart, Line, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { ComposedChart, Line, LabelList, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Text, usePreferences } from "./PreferencesProvider";
 import { METRICS } from "@/lib/operations-types";
 import type { Metric } from "@/lib/operations-types";
+import InteractiveChart from "./InteractiveChart";
 import type { AnalysisPoint } from "@/lib/sensor-analysis";
 
-export default function ForecastChart({ history, points, metric, limits }: {
+export default function ForecastChart({ history, points, metric, limits, resetKey = "" }: {
   history: AnalysisPoint[]; points: AnalysisPoint[]; metric: Metric;
-  limits?: { min: number; max: number };
+  limits?: { min: number; max: number }; resetKey?: string;
 }) {
   const { t, theme } = usePreferences();
   const rows = new Map<number, { at: number; measured?: number; projected?: number }>();
@@ -25,11 +26,14 @@ export default function ForecastChart({ history, points, metric, limits }: {
       <span className="text-amber-700"><Text>Proyeksi</Text></span>
       {limits && <span className="text-slate-500"><Text>Batas</Text> {limits.min}–{limits.max} {METRICS[metric].unit}</span>}
     </p>
-    <div className="h-72 min-w-0">
+    <InteractiveChart title={`${t("Peramalan")} · ${t(METRICS[metric].label)} (${METRICS[metric].unit || t("tanpa satuan")})`}
+      extent={[data[0]?.at ?? 0, data.at(-1)?.at ?? 1]} resetKey={`${metric}:${resetKey}`} height={300}>
+      {({ domain, showLabels }) => <>
+
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <ComposedChart data={data} margin={{ top: 16, right: 20, left: 0, bottom: 8 }}>
+        <ComposedChart data={data.filter((row) => row.at >= domain[0] && row.at <= domain[1])} margin={{ top: 16, right: 20, left: 0, bottom: 8 }}>
           <CartesianGrid stroke={theme === "dark" ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
-          <XAxis dataKey="at" type="number" domain={["dataMin", "dataMax"]} tickFormatter={clock} tick={{ fontSize: 10 }} minTickGap={35} />
+          <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={clock} tick={{ fontSize: 10 }} minTickGap={35} />
           <YAxis domain={["auto", "auto"]} width={65} tick={{ fontSize: 10 }} />
           <Tooltip labelFormatter={(value) => `${clock(Number(value))} WIB`} formatter={(value, name) => [
             `${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} ${METRICS[metric].unit}`,
@@ -37,11 +41,12 @@ export default function ForecastChart({ history, points, metric, limits }: {
           ]} />
           {limits && <ReferenceLine y={limits.min} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}
           {limits && <ReferenceLine y={limits.max} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}
-          <Line dataKey="measured" stroke={theme === "dark" ? "#5eead4" : "#0f766e"} dot={false} connectNulls={false} isAnimationActive={false} />
-          <Line dataKey="projected" stroke="#d97706" strokeDasharray="6 3" dot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
+          <Line dataKey="measured" stroke={theme === "dark" ? "#5eead4" : "#0f766e"} dot={false} connectNulls={false} isAnimationActive={false}>{showLabels && data.filter((row) => row.at >= domain[0] && row.at <= domain[1] && row.measured !== undefined).length <= 24 && <LabelList dataKey="measured" position="top" fontSize={10} formatter={(value) => value === undefined ? "" : Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} />}</Line>
+          <Line dataKey="projected" stroke="#d97706" strokeDasharray="6 3" dot={{ r: 3 }} connectNulls={false} isAnimationActive={false}>{showLabels && <LabelList dataKey="projected" position="top" fontSize={10} formatter={(value) => value === undefined ? "" : Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} />}</Line>
         </ComposedChart>
       </ResponsiveContainer>
-    </div>
+      </>}
+    </InteractiveChart>
     <p className="mt-2 text-xs text-slate-500"><Text>Garis putus-putus merupakan proyeksi. Waktu ditampilkan dalam WIB.</Text></p>
   </div>;
 }

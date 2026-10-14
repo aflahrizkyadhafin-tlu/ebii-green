@@ -23,6 +23,7 @@ import {
   Trash2,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
+import GraphAnalytics from "./GraphAnalytics";
 import type { MeasuredChartType } from "./MeasuredTrend";
 import { useOperations } from "@/lib/operations-context";
 import {
@@ -68,11 +69,13 @@ export type OperationMode =
   | "ai-prediction"
   | "ai-forecast"
   | "sensors"
+  | "graphs"
   | "ponds"
   | "settings"
   | "users"
   | "account";
 const TITLES: Record<OperationMode, [string, string]> = {
+  graphs: ["Grafik Gabungan", "Bandingkan senyawa nitrogen, kondisi air, beban dan kondisi listrik, konsumsi energi, serta konektivitas alat dalam satu halaman."],
   overview: ["Dashboard Kolam/Tambak", "Pantau kualitas air termasuk DO dan salinitas, sinyal perangkat, serta pembacaan energy meter berdasarkan data server."],
   devices: [
     "Perangkat & Integrasi IoT",
@@ -741,7 +744,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
               </select>
             </label>
-            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} />
+            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} resetKey={range.key} />
           </Card>}
         </div>
         <div className="min-w-0 space-y-5">
@@ -1330,7 +1333,7 @@ function Sensors({
           <p className="text-sm font-semibold text-slate-700"><Text>{METRICS[metric].label}</Text>{METRICS[metric].unit ? ` (${METRICS[metric].unit})` : ""}</p>
           <button type="button" className={buttonStyle} onClick={() => setManualOpen(true)} aria-haspopup="dialog"><Plus className="h-4 w-4" /><Text>Input manual</Text></button>
         </div>
-        <Trend data={{ ...data, readings: chartView === "history" ? filtered : pondReadings }} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} view={chartView} />
+        <Trend data={{ ...data, readings: chartView === "history" ? filtered : pondReadings }} pondId={pondId} metric={metric} sourceId={source} chartType={chartType} view={chartView} resetKey={range.key} />
         {chartView === "realtime" && <p className="mt-2 text-xs text-slate-500"><Text>Grafik realtime memakai pembacaan terbaru. Ringkasan, tabel, dan ekspor tetap mengikuti periode yang dipilih.</Text></p>}
       </Card>
       <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
@@ -1503,7 +1506,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
             )}
           </select>
         </label>
-        <Trend data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} />
+        <Trend data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} resetKey={range.key} />
       </Card>
       <Card title="Cara membaca anomali">
         <p className="text-sm leading-relaxed text-slate-600"><Text>
@@ -2317,7 +2320,6 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
 }) {
   const { t } = usePreferences();
   const [display, setDisplay] = useState<"historical" | "actual">("historical");
-  const [tolerances, setTolerances] = useState<Partial<Record<Metric, string>>>({});
   const actual = kind === "forecast" && display === "actual";
   const historical = useMemo(() => analyses.map((item) => ({ ...item,
     model: historicalValidation(item.series, item.key, kind === "current" ? undefined : horizon),
@@ -2326,38 +2328,38 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
     const pairs: ForecastPair[] = actual ? runs.filter((run) => run.metric === item.key).flatMap((run) => {
       const pair = forecastOutcomePair(run); return pair ? [pair] : [];
     }) : item.model?.validationPairs ?? [];
-    const value = tolerances[item.key] ?? String(defaultAccuracyTolerance(item.limits) ?? "");
-    const tolerance = value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : undefined;
-    return { ...item, pairs, value, tolerance, evaluation: evaluatePairs(pairs, tolerance) };
+    const tolerance = defaultAccuracyTolerance(item.limits);
+    return { ...item, pairs, tolerance, evaluation: evaluatePairs(pairs, tolerance) };
   });
   const chosen = entries.find((item) => item.key === selected)!;
   const name = actual ? "Hasil aktual peramalan" : "Validasi historis model";
   const score = (item: typeof chosen) => item.evaluation.accuracy !== undefined ? `${fmt(item.evaluation.accuracy)}%`
-    : item.evaluation.count < 3 ? t("Butuh 3 pasangan uji") : t("Isi toleransi valid");
+    : item.evaluation.count < 3 ? t("Butuh 3 pasangan uji") : t("Belum ada batas");
   const head = ["Parameter", "Jenis evaluasi", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"];
   const report = entries.map((item) => [METRICS[item.key].label, name, item.evaluation.count,
     item.evaluation.mae ?? "", item.evaluation.rmse ?? "", item.tolerance ?? "", item.evaluation.hits ?? "",
     item.evaluation.accuracy ?? "", METRICS[item.key].unit, kind === "current" ? "1 langkah" : `${horizon} menit`]);
   const pairRow = (pair: ForecastPair) => [time(pair.originAt), time(pair.targetAt), time(pair.actualAt),
     pair.predicted, pair.actual, Math.abs(pair.predicted - pair.actual),
-    chosen.tolerance === undefined ? t("Isi toleransi valid") : evaluatePairs([pair], chosen.tolerance).hits ? t("Dalam toleransi") : t("Di luar toleransi"), METRICS[selected].unit || t("tanpa satuan")];
+    chosen.tolerance === undefined ? t("Belum ada batas") : evaluatePairs([pair], chosen.tolerance).hits ? t("Dalam toleransi") : t("Di luar toleransi"), METRICS[selected].unit || t("tanpa satuan")];
   return <Card title="Akurasi dan error per parameter" description="Evaluasi memakai pasangan prediksi dan pengukuran yang dapat diperiksa. Klik parameter untuk melihat setiap hasil uji.">
     <div data-testid="ai-accuracy" data-evaluation={actual ? "actual" : "historical"}>
       {kind === "forecast" && <div className="mb-4 flex flex-wrap gap-2">{(["historical", "actual"] as const).map((value) => <button key={value} type="button"
         aria-pressed={display === value} className={display === value ? buttonStyle : "rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"}
         onClick={() => setDisplay(value)}><Text>{value === "actual" ? "Hasil aktual peramalan" : "Validasi historis model"}</Text></button>)}</div>}
+      <details className="mb-4 rounded-xl bg-slate-50 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600"><Text>Metode evaluasi otomatis</Text></summary><div className="mt-3">
       <p className="mb-3 text-xs leading-relaxed text-slate-500"><Text>Akurasi dalam toleransi = jumlah error absolut yang tidak melebihi toleransi ÷ jumlah pasangan uji × 100%. Persentase ditampilkan setelah sedikitnya 3 pasangan uji; ini bukan probabilitas keberhasilan prediksi berikutnya.</Text></p>
-      <p className="mb-4 text-xs leading-relaxed text-slate-500"><Text>Toleransi awal adalah asumsi 10% dari lebar rentang threshold kolam. Sesuaikan dengan alat atau SOP. Mengubah toleransi evaluasi tidak mengubah threshold kualitas air.</Text></p>
+      <p className="mb-4 text-xs leading-relaxed text-slate-500"><Text>Toleransi evaluasi dihitung otomatis dengan asumsi 10% dari lebar threshold kolam. Tidak perlu mengisi nilai validasi. Persentase bukan jaminan hasil ramalan berikutnya.</Text></p>
       <p className="mb-4 text-xs text-slate-500"><Text>{actual ? "Hasil aktual mengikuti periode dan horizon terpilih; hanya pengukuran setelah target yang memenuhi toleransi waktu pencocokan dihitung." : "Validasi historis dipakai untuk membandingkan model pada riwayat sumber yang sama; data lama tetap dapat dievaluasi secara historis."}</Text> · {kind === "current" ? t("Prediksi satu langkah") : `${horizon} ${t("menit")}`}</p>
       {!actual && <p className="mb-4 text-xs text-slate-500"><Text>Validasi historis memakai segmen data berkesinambungan terpanjang dalam 24 jam terakhir. Filter periode berlaku untuk peramalan tersimpan.</Text></p>}
+      </div></details>
       <DownloadReport title={`Evaluasi-AI-${actual ? "Aktual" : "Historis"}`} head={[...head, "Satuan", "Horizon"]} rows={report} />
       <Table head={["Parameter", "Model terpilih", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"]} rows={entries}
         renderRow={(item) => [<button key="parameter" type="button" className="font-semibold text-teal-700 underline" onClick={() => onSelect(item.key)}>{t(METRICS[item.key].label)}</button>,
           actual ? t("Peramalan tersimpan") : item.model ? t(item.model.modelKind === "linear" ? "Regresi lokal" : "Nilai terakhir") : "—",
           item.evaluation.count, item.evaluation.mae === undefined ? "—" : `${fmt(item.evaluation.mae, 4)} ${METRICS[item.key].unit}`,
           item.evaluation.rmse === undefined ? "—" : `${fmt(item.evaluation.rmse, 4)} ${METRICS[item.key].unit}`,
-          <div key="tolerance"><input type="number" min={0} step="any" className={`${inputStyle} min-w-28`} aria-label={`${t("Toleransi galat")} ${t(METRICS[item.key].label)}`}
-            value={item.value} onChange={(event) => setTolerances({ ...tolerances, [item.key]: event.target.value })} /><span className="text-xs text-slate-500">{METRICS[item.key].unit || t("tanpa satuan")}</span></div>,
+          <span key="tolerance" data-testid={`ai-tolerance-${item.key}`}>{item.tolerance === undefined ? "—" : `${fmt(item.tolerance, 4)} ${METRICS[item.key].unit || t("tanpa satuan")}`}</span>,
           item.evaluation.hits === undefined || !item.evaluation.count ? "—" : `${item.evaluation.hits} / ${item.evaluation.count}`, score(item)]} />
       <div className="mt-5" data-testid="ai-error-pairs">
         {!actual && chosen.series.points.length > 0 && <p className="mb-3 text-xs text-slate-500"><Text>Rentang riwayat evaluasi</Text>: {time(chosen.series.points[0].timestamp)} – {time(chosen.series.points.at(-1)!.timestamp)} · {chosen.series.points.length} <Text>titik waktu</Text></p>}
@@ -2379,6 +2381,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
   const [selectedSource, setSelectedSource] = useState("");
   const [metric, setMetric] = useState<Metric>("ammonia");
   const [horizon, setHorizon] = useState(15);
+  const [savingForecast, setSavingForecast] = useState(false), [forecastError, setForecastError] = useState("");
   const [clock, setClock] = useState(Date.parse(data.now));
   useEffect(() => {
     const start = Date.now(), server = Date.parse(data.now);
@@ -2513,7 +2516,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
             { label: "Model terpilih", value: modelName(projection.modelKind) },
             { label: "MAE validasi", value: `${fmt(projection.mae, 4)} ${METRICS[metric].unit}`, note: `${projection.validationCount} ${t("uji kronologis")}` },
           ]} />
-          <div className="mt-5"><ForecastChart history={chosen.series.points} points={projection.points} metric={metric} limits={chosen.limits} /></div>
+          <div className="mt-5"><ForecastChart history={chosen.series.points} points={projection.points} metric={metric} limits={chosen.limits} resetKey={`${source}:${horizon}`} /></div>
           <p className="mt-3 text-xs text-slate-600"><Text>{projection.modelKind === "linear" ? "Regresi dipilih karena galat validasinya lebih kecil pada horizon ini." : "Nilai terakhir dipakai karena regresi belum lebih akurat pada horizon ini."}</Text></p>
           <p className="mt-2 text-xs text-slate-500"><Text>MAE regresi / pembanding:</Text> {fmt(projection.linearMae, 4)} / {fmt(projection.baselineMae, 4)} {METRICS[metric].unit}.</p>
           <p className="mt-2 text-xs text-slate-500">{chosen.series.rawCount} <Text>paket dalam 24 jam</Text> · {Math.min(60, chosen.series.points.length)} <Text>titik waktu terbaru</Text> · {chosen.series.sampleMinutes} <Text>menit per titik</Text>.</p>
@@ -2522,7 +2525,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
           <p className="mt-3 text-xs text-slate-500"><Text>Pratinjau belum tersimpan. Hasil mengikuti data saat ini dan dapat berubah saat pengukuran baru masuk.</Text></p>
         </> : <Empty><Text>{connectionError ? "Koneksi terganggu. Perbarui data sebelum analisis." : ANALYSIS_REASONS[preview.reason ?? "validation"]}</Text></Empty>}
       </Card>
-      <ModalForm title="Buat peramalan dari data terbaru" description="Gunakan sumber yang sama dan horizon yang mempunyai sedikitnya tiga uji historis. Data terbaru harus masih segar."
+      {mode === "ai" ? <ModalForm title="Buat peramalan dari data terbaru" description="Gunakan sumber yang sama dan horizon yang mempunyai sedikitnya tiga uji historis. Data terbaru harus masih segar."
         formKey={`${source}:${metric}:${horizon}`}
         fields={[
           { name: "deviceId", label: "Sumber pengukuran", type: "select", required: false, value: source === "manual" ? "" : source,
@@ -2535,26 +2538,36 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
           const result = await execute({ action: "ai.forecast", pondId, ...values });
           setMetric(values.metric as Metric); setSelectedSource(String(values.deviceId || "manual"));
           setHorizon(Number(values.horizonMinutes)); return result;
-        }} />
+        }} /> : <div>
+          <button type="button" className={buttonStyle} disabled={savingForecast || !projection} onClick={async () => {
+            if (savingForecast || !projection) return;
+            setSavingForecast(true); setForecastError("");
+            try { await execute({ action: "ai.forecast", pondId, deviceId: source === "manual" ? "" : source, metric, horizonMinutes: horizon }); }
+            catch (error) { setForecastError(error instanceof Error ? error.message : "Gagal menyimpan data."); }
+            finally { setSavingForecast(false); }
+          }}><Brain className="h-4 w-4" /><Text>{savingForecast ? "Menyimpan…" : "Simpan peramalan terbaru"}</Text></button>
+          {forecastError && <p role="alert" className="mt-2 text-xs text-red-600">{forecastError}</p>}
+        </div>}
       <Card title="Validasi dan hasil peramalan">
         <div className="mb-4"><DateRangeFilter range={range} /></div>
         <Stats items={[
           { label: "Peramalan tersimpan", value: runs.length }, { label: "Tercocokkan dengan pengukuran", value: evaluated.length },
           { label: "MAE aktual", value: evaluated.length ? `${fmt(evaluatePairs(evaluated.map((r) => forecastOutcomePair(r)!)).mae!, 4)} ${METRICS[metric].unit}` : "Belum tersedia" },
-          { label: "Umpan balik petambak", value: runs.filter((r) => r.feedback).length },
+          mode === "ai" ? { label: "Umpan balik petambak", value: runs.filter((r) => r.feedback).length }
+            : { label: "RMSE aktual", value: evaluated.length ? `${fmt(evaluatePairs(evaluated.map((r) => forecastOutcomePair(r)!)).rmse!, 4)} ${METRICS[metric].unit}` : "Belum tersedia" },
         ]} />
         <p className="my-4 text-xs text-slate-500"><Text>Riwayat dan galat hanya untuk parameter serta sumber yang dipilih. Pengukuran sebelum target tidak dihitung sebagai hasil aktual.</Text></p>
         <DownloadReport title={`Peramalan-${METRICS[metric].label}`} head={["Dibuat", "Parameter", "Target", "Prediksi", "MAE validasi / pembanding", "Aktual / kesalahan", "Data"]} rows={archiveRows} />
         <Table resetKey={`${range.key}:${source}:${metric}`} head={["Dibuat", "Parameter", "Target", "Prediksi", "MAE validasi / pembanding", "Aktual / kesalahan", "Data", "Detail"]}
-          rows={runs.map((r, index) => [...archiveRows[index], <IconAction key={r.id} label="Evaluasi" dialog onClick={() => setSelected(r.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>])} />
+          rows={runs.map((r, index) => [...archiveRows[index], <IconAction key={r.id} label={mode === "ai" ? "Evaluasi" : "Detail peramalan"} dialog onClick={() => setSelected(r.id)}><ClipboardPenLine className="h-4 w-4" aria-hidden="true" /></IconAction>])} />
       </Card>
     </>}
-    {run && <AIDetail run={run} execute={execute} onClose={() => setSelected("")} />}
+    {run && <AIDetail run={run} execute={execute} readOnly={mode !== "ai"} onClose={() => setSelected("")} />}
   </div>;
 }
-function AIDetail({ run, execute, onClose }: { run: AIRun; execute: Execute; onClose: () => void }) {
+function AIDetail({ run, execute, onClose, readOnly }: { run: AIRun; execute: Execute; onClose: () => void; readOnly: boolean }) {
   const [pending, setPending] = useState(false);
-  return <WorkspaceModal title="Penjelasan dan umpan balik" description={run.model} pending={pending} onClose={onClose}>
+  return <WorkspaceModal title={readOnly ? "Detail peramalan" : "Penjelasan dan umpan balik"} description={run.model} pending={pending} onClose={onClose}>
     <div className="grid gap-3 text-sm sm:grid-cols-2">
       <p><Text>Nilai terakhir:</Text> <strong>{fmt(run.latest, 4)} {METRICS[run.metric].unit}</strong></p>
       <p><Text>Proyeksi target</Text>: <strong>{fmt(run.predicted, 4)} {METRICS[run.metric].unit}</strong></p>
@@ -2565,16 +2578,17 @@ function AIDetail({ run, execute, onClose }: { run: AIRun; execute: Execute; onC
       <p>{run.count} <Text>titik waktu</Text> · {run.validationCount ?? "—"} <Text>uji kronologis</Text></p>
     </div>
     {run.trainingFrom && <p className="mt-3 text-xs text-slate-500"><Text>Rentang pengukuran</Text>: {time(run.trainingFrom)} – {time(run.trainingTo)} · {run.rawCount} <Text>paket dalam 24 jam</Text></p>}
-    {run.points && <div className="mt-4"><ForecastChart history={[]} points={run.points} metric={run.metric} limits={run.limits} /></div>}
+    {run.points && <div className="mt-4"><ForecastChart history={[]} points={run.points} metric={run.metric} limits={run.limits} resetKey={run.id} /></div>}
     <p className="mt-3 text-xs text-slate-600"><Text>{run.actual === undefined ? "Menunggu pengukuran setelah target." : run.actualAt && run.actualAt >= run.targetAt ? "Pengukuran setelah target telah tersedia." : "Perlu tinjau evaluasi lama"}</Text>
       {run.actual !== undefined && <> {fmt(run.actual, 4)} {METRICS[run.metric].unit} · {time(run.actualAt)} · <Text>Galat absolut</Text> {fmt(run.error, 4)}</>}
     </p>
     <p className="my-4 text-xs leading-relaxed text-slate-500"><Text>Model memperpanjang pola lokal. Perubahan pakan, cuaca, aerasi, atau kondisi biologis dapat mengubah hasil; evaluasi pengukuran target diperlukan.</Text></p>
-    <Form key={run.id} onPendingChange={setPending} reset={false} fields={[
+    {readOnly && run.note && <p className="mt-3 text-sm text-slate-600">{run.note}</p>}
+    {!readOnly && <Form key={run.id} onPendingChange={setPending} reset={false} fields={[
       { name: "feedback", label: "Penilaian petambak", type: "select", value: run.feedback,
         options: [{ value: "helpful", label: "Membantu" }, { value: "unhelpful", label: "Belum membantu" }, { value: "applied", label: "Digunakan dalam tindakan" }] },
       { name: "note", label: "Alasan, tindakan, dan hasil yang diamati", type: "textarea", value: run.note },
-    ]} onSave={async (values) => { await execute({ action: "ai.feedback", id: run.id, ...values }); onClose(); }} />
+    ]} onSave={async (values) => { await execute({ action: "ai.feedback", id: run.id, ...values }); onClose(); }} />}
   </WorkspaceModal>;
 }
 function Ponds({ data, execute }: { data: Snapshot; execute: Execute }) {
@@ -2964,6 +2978,7 @@ export default function OperationalWorkspace({
               pondId={pondId}
             />
           )}{" "}
+          {mode === "graphs" && <GraphAnalytics data={data} pondId={pondId} />}
           {mode === "logbook" && (
             <Logbook data={data} execute={execute} pondId={pondId} />
           )}{" "}

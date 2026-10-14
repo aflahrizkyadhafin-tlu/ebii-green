@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, Activity, Brain, Zap, Users, Settings,
+  LayoutDashboard, Activity, BarChart3, Brain, Zap, Users, Settings,
   Leaf, ChevronLeft, ChevronRight, ChevronDown, Droplets, Target, CalendarDays, Radio, Bell, Wrench, ClipboardList, Wallet, ShieldCheck, LockKeyhole,
 } from "lucide-react";
 import { UserRole, ROLE_LABELS } from "@/lib/roleAccess";
@@ -22,6 +22,7 @@ interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard",                   label: "Dashboard",         icon: <LayoutDashboard className="w-5 h-5" />, roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/sensors",           label: "Monitoring Sensor", icon: <Activity className="w-5 h-5" />,       roles: ["admin", "petambak"], group: "main"  },
+  { href: "/dashboard/graphs", label: "Grafik Gabungan", icon: <BarChart3 className="w-5 h-5" />, roles: ["admin", "petambak"], group: "main" },
   { href: "/dashboard/energy",            label: "Energi & Karbon",  icon: <Zap className="w-5 h-5" />,            roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/settings",          label: "Threshold Sensor", icon: <Settings className="w-5 h-5" />,       roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/devices", label:"Perangkat & IoT", icon:<Radio className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },

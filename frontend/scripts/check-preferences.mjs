@@ -127,7 +127,7 @@ for (const language of ["id", "en"]) {
   check(html.includes("90 / 300") && !html.includes("120 / 600"), "Guide freshness values follow device configuration");
   check(!html.includes("15 detik") && !html.includes("mechanical motor verification") && !html.includes("verifikasi mekanis"), "Guide removes obsolete polling and disclaimer narratives");
 }
-const modes = ["overview", "sensors", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "ai-recommendation", "ai-prediction", "ai-forecast", "settings", "account"];
+const modes = ["overview", "sensors", "graphs", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai", "ai-recommendation", "ai-prediction", "ai-forecast", "settings", "account"];
 for (const role of ["admin", "petambak"]) {
   snapshot = visibleSnapshot({ ...original, user: { ...original.user, role }, users: [original.user] });
   for (const language of ["id", "en"]) {
@@ -154,6 +154,11 @@ for (const role of ["admin", "petambak"]) {
         if (mode === "ai-prediction") check(html.includes(language === "id" ? "Estimasi pada sampel terbaru" : "Estimate at the Latest Sample") && !html.includes(language === "id" ? "Pratinjau peramalan" : "Forecast Preview"), "Current estimates have their own measured-versus-estimated view");
         if (mode === "ai-forecast") check(html.includes(language === "id" ? "Pratinjau peramalan" : "Forecast Preview") && !html.includes(language === "id" ? "Rekomendasi berbasis kondisi terukur" : "Measured-condition recommendations"), "Forecast page has a distinct preview and history");
       }
+      if (mode === "graphs") {
+        check(html.includes('data-testid="graph-analytics"'), "Combined graphs are available to both roles");
+        for (const panel of ["nitrogen", "water", "load", "electrical", "energy", "signal"]) check(html.includes('data-testid="graph-panel-' + panel + '"'), "Combined graph panel exists: " + panel);
+      }
+      if (["ai-recommendation", "ai-prediction", "ai-forecast"].includes(mode)) check(!html.includes('type="number"') && !html.includes("<textarea"), "Main AI pages have no validation input fields");
       if (mode === "devices") {
         check(html.includes('data-testid="device-connection-guide"'), "Both roles can read the current device guide");
         check(!html.includes("<form"), "Device forms stay hidden until a modal is opened");

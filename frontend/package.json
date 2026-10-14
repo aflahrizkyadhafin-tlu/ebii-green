@@ -14,6 +14,7 @@
     "check:date-ranges": "node scripts/check-date-ranges.mjs",
     "check:energy-simulation": "node scripts/check-energy-simulation.mjs",
     "check:thresholds": "node scripts/check-thresholds.mjs",
+    "check:graph-analysis": "node scripts/check-graph-analysis.mjs",
     "check:charts": "node scripts/check-chart-series.mjs",
     "check:analysis": "node scripts/check-analysis.mjs",
     "check:ai": "node scripts/check-ai.mjs",

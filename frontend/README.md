@@ -2,6 +2,81 @@
 
 Dashboard Next.js untuk monitoring budidaya. Data operasional berasal dari MQTT WSS, HTTPS telemetry, atau pengukuran manual, disimpan di SQLite server, dan dibatasi berdasarkan mitra akun atau penugasan lama per kolam/tambak. Halaman publik/tamu tetap merupakan demo yang diberi label; dashboard login tidak mengisi sensor, perangkat, atau hasil AI dengan angka simulasi.
 
+## Grafik interaktif, enam panel gabungan, dan AI ringkas · 14 Oktober 2026
+
+Semua grafik aktif memakai kontrol interaksi yang sama: zoom masuk/keluar,
+geser kiri/kanan atau drag mouse, reset, label titik, dan layar penuh. Dua jari
+melakukan pinch zoom; **Geser sentuh** mengaktifkan pan satu jari, sehingga
+scroll halaman dengan satu jari tetap tersedia saat mode itu mati. Mouse memakai
+Ctrl/Command + scroll. Keyboard pada area grafik mendukung +/−, pan dengan
+panah, dan Home untuk reset. Layar penuh memakai dialog sebesar viewport,
+mengunci scroll latar, mendukung Escape, dan mengembalikan fokus ke tombol asal.
+Dialog grafik di dalam rincian peramalan dapat ditutup tanpa menutup rincian.
+
+Zoom memilih kembali pengukuran asli dalam rentang waktu sebelum sampling,
+sehingga detail baru dapat muncul saat diperbesar. Sampling mempertahankan
+minimum/maksimum; fragmen parameter serentak digabung tanpa menimpa pengukuran
+berbeda pada timestamp sama. Label numerik ditampilkan bila maksimal 24 titik
+terlihat; grafik lebih rapat memberi petunjuk memperbesar lagi. Tooltip memuat
+nilai hingga empat desimal, satuan, dan waktu WIB. Filter periode/sumber/parameter
+mereset viewport; pembaruan data tidak menggeser pilihan zoom secara paksa.
+
+Menu **Grafik Gabungan** (`/dashboard/graphs`) tersedia untuk Admin dan Petambak
+melalui sidebar maupun menu ponsel, dengan cakupan mitra/kolam dari server.
+Sumber air/sinyal dan sumber listrik dipilih terpisah. Tanggal dan waktu custom
+WIB berlaku pada seluruh panel. Zoom/pan tersinkron sehingga semua grafik
+membandingkan rentang waktu yang sama.
+
+1. **Senyawa nitrogen:** tiga seri Ammonia/Nitrate/Nitrite dalam mg/L. Bila puncak
+   nitrat >10× puncak amonia/nitrit, atau keduanya nol, nitrat otomatis dipisahkan
+   agar variasi kecil tetap terbaca. Aturan ini mengatur skala visual, bukan threshold.
+2. **Kondisi air:** empat grafik kecil Temp, pH, DO, dan Salinitas, dengan satuan sendiri.
+3. **Beban listrik:** Arus (A) dan Daya aktif (W) bertumpuk dengan sumbu waktu sama.
+4. **Kondisi listrik:** kartu nilai/waktu terbaru dan tiga grafik Tegangan, Faktor daya,
+   serta Frekuensi listrik (`frequently`). Data lama ditandai sesuai waktu pengukuran.
+5. **Konsumsi energi:** meter kumulatif, total pemakaian, puncak pemakaian, cakupan
+   interval, batang per jam/hari WIB, dan tabel alokasi. Agregasi harian dipakai
+   untuk periode >31 hari; filter dan source berlaku sebelum perhitungan.
+6. **Konektivitas:** kartu dBm dan tren RSSI logger yang dipilih.
+
+Pemakaian energi memakai selisih meter pada sumber yang sama, bukan menjumlahkan
+nilai kumulatif. Hanya interval dengan kedua pembacaan di dalam periode dihitung.
+Meter turun dianggap reset; interval negatif dilewati dan penghitung reset tampil.
+Jika interval melintasi jam/hari, delta dialokasikan menurut proporsi durasi:
+**total delta tetap terukur**, sedangkan **waktu alokasi adalah estimasi** yang
+ditandai pada tooltip/tabel. Cakupan parsial tetap ditampilkan dan zoom tidak
+menghitung ulang delta. Satu titik atau data kosong tidak mengarang pemakaian.
+
+Sumber listrik operasional tetap default. Pilihan **Simulasi efisien — data buatan**
+memakai generator demonstrasi yang sudah ada, berlabel pada panel, kartu, dan
+layar penuh. Pilihan itu tidak mengisi sensor air, mengubah konfigurasi, atau
+menulis pembacaan ke database. Ekspor dan tabel monitoring lama tetap lengkap.
+
+Tiga halaman AI utama tidak lagi memiliki input toleransi, formulir pengaturan
+ulang saat menyimpan ramalan, atau form umpan balik di rincian. Toleransi dihitung
+secara otomatis dari asumsi 10% lebar threshold yang ditampilkan sebagai informasi.
+MAE/RMSE, pasangan uji, akurasi dalam toleransi, dan ekspor tetap tersedia; metode
+perhitungan diringkas di bagian yang dapat dibuka. Pilihan sumber, parameter,
+horizon, serta periode tetap tersedia karena menentukan hasil yang dilihat.
+**Simpan peramalan terbaru** memakai pilihan tersebut dalam satu aksi dan tetap
+memerlukan data segar/riwayat cukup. Rincian hanya membaca hasil; alur umpan balik
+lama tetap tersedia di menu lanjutan **Evaluasi AI**. Validasi API/server tetap aktif.
+
+Pemeriksaan khusus: `npm run check:graph-analysis`, `check-graph-ui.mjs`, dan
+`check-ai.mjs`. Uji browser mencakup pinch dengan event sentuh Chromium, pan,
+keyboard, Ctrl+wheel, label titik, fullscreen bertingkat, enam panel, isolasi sumber,
+reset meter/WIB, sumber simulasi, kedua peran, ID/EN, serta tampilan 320–1440 piksel.
+
+Verifikasi: lint/TypeScript dan build Docker lulus; 39 kalkulasi grafik, 17
+sampling, 247 analisis, 66 kalkulasi operasional, 66 rentang/akses, 31 simulasi,
+1.456 komponen/preferensi, 94 UI grafik, 191 UI sensor, 215 UI operasional,
+41 UI energi, dan 130 API/UI AI lulus. Snapshot identik berisi 7.045 pembacaan
+diuji tiga navigasi pada masing-masing image: median monitoring 305 ms pada
+versi sebelumnya dan 265 ms pada versi ini, tanpa long task >50 ms pada kedua
+versi. Pengukuran lokal ini memeriksa bahwa kontrol grafik tidak memperlambat
+pembukaan; waktu jaringan situs publik tetap terpisah.
+
+
 ## Grafik periode dan evaluasi akurasi AI · 13 Oktober 2026
 
 **Monitoring Sensor** membuka **Riwayat periode** secara bawaan: 24 jam,
