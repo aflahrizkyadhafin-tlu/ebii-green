@@ -17,7 +17,8 @@ services:
       retries: 3
     volumes:
       - ebii_data:/app/data
-    secrets: [iot_token]
+    secrets: [iot_token, whatsapp_bot_token, gemini_api_key, waha_api_key]
+    networks: [default, automation]
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
@@ -35,6 +36,12 @@ services:
       WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-}
       WHATSAPP_LANGUAGE: ${WHATSAPP_LANGUAGE:-id}
       WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-v23.0}
+      EBII_WHATSAPP_BOT_TOKEN_FILE: /run/secrets/whatsapp_bot_token
+      EBII_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      EBII_GEMINI_MODEL: gemini-3.8-flash
+      EBII_WAHA_URL: http://sivia-waha:3000
+      EBII_WAHA_SESSION: ebii_green_system
+      EBII_WAHA_API_KEY_FILE: /run/secrets/waha_api_key
 
   iot:
     container_name: ebii-green-system-iot
@@ -77,3 +84,14 @@ volumes:
 secrets:
   iot_token:
     file: ${EBII_IOT_TOKEN_FILE:-/home/sivia/ebii-config/iot/token}
+  whatsapp_bot_token:
+    file: /home/sivia/ebii-config/chatbot/bot-token
+  gemini_api_key:
+    file: /home/sivia/ebii-config/chatbot/gemini-api-key
+  waha_api_key:
+    file: /home/sivia/sivia-waha/.secrets/api-key
+
+networks:
+  automation:
+    external: true
+    name: sivia-automation

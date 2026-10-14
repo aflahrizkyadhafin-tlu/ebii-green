@@ -20,6 +20,7 @@
     "check:ai": "node scripts/check-ai.mjs",
     "check:preferences": "node scripts/check-preferences.mjs",
     "check:petambak-guide": "node scripts/check-petambak-guide.mjs",
+    "check:whatsapp-bot": "node scripts/check-whatsapp-bot.mjs",
     "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {

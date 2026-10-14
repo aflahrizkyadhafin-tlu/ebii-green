@@ -1055,3 +1055,39 @@ Kontrol brush ada pada dashboard dan Perangkat & IoT, tetapi dinonaktifkan
 secara bawaan. Status ON/OFF memerlukan laporan perangkat, bukan perubahan
 optimistis di browser. Cadangan sebelum penambahan service berada pada
 `/home/ebii-releases/go-services-20261005.5ziI76`.
+
+## Chatbot WhatsApp Petambak · 14 Oktober 2026
+
+Pesan pribadi WAHA diterima n8n pada `/webhook/sivia-waha-incoming`. Backend
+EBII memeriksa nomor Petambak aktif dan hubungan akun–mitra, lalu Gemini
+`gemini-3.8-flash` mengklasifikasikan pertanyaan. Nilai, satuan, batas kolam,
+dan waktu pengukuran WIB disusun langsung dari database. n8n mengirim jawaban
+melalui sesi WAHA `ebii_green_system` dan mencatat hasil pengiriman ke EBII.
+
+Admin memakai menu Pengguna yang sudah ada untuk mendaftarkan nomor dan mitra;
+registrasi tersebut dibaca pada setiap pesan. Format `08...`, `62...`, dan
+`+62...` dinormalisasi; nomor ganda yang ambigu ditolak. Nomor tidak terdaftar,
+akun nonaktif/dihapus, grup, broadcast, pesan sendiri, sesi lain, dan pesan
+berumur lebih dari lima menit diabaikan. Identitas `@lid` diverifikasi melalui
+pemetaan nomor WAHA. Gemini hanya menerima pertanyaan dan nama/ID kolam yang
+diizinkan; tidak menerima nomor telepon, password, atau data mitra lain.
+
+Contoh: `Sekarang pH air di kolam saya berapa?`, `Berapa suhu dan oksigen
+terlarut di Kolam 1?`, `Tampilkan kondisi semua kolam saya`, `Ada peringatan?`,
+atau `Berapa tegangan dan daya aktif alat?`. Data kosong, lama, alat offline,
+dan simulasi ditandai sesuai kondisinya. kWh kumulatif tidak dinyatakan sebagai
+pemakaian per hari; riwayat dan peramalan diarahkan ke dashboard.
+
+`POST /api/integrations/whatsapp` memerlukan header privat `X-Sivia-Bot-Token`.
+Kunci Gemini, token integrasi, dan API key WAHA dipasang sebagai Docker secrets,
+tidak dimasukkan ke Git/browser. Frontend dan n8n memakai jaringan
+`sivia-automation`. Tabel `whatsapp_bot_messages` menyimpan deduplikasi, ID akun,
+waktu, model, dan status pengiriman selama tujuh hari, tanpa teks pertanyaan.
+Batasnya 12 pertanyaan per menit per akun. Pengiriman gagal/meragukan tidak
+diulang otomatis agar tidak menggandakan pesan; kirim pertanyaan baru untuk
+mencoba lagi. Gangguan Gemini memakai pengenal lokal untuk pertanyaan sederhana.
+
+`npm run check:whatsapp-bot` memakai SQLite terisolasi dan provider tiruan.
+Uji kandidat memakai salinan privat database serta API Gemini asli. Alur n8n
+diuji sampai pencatatan pengiriman melalui penampung pesan lokal; pengujian
+tersebut tidak mengirim pesan WhatsApp. Pengiriman nyata dipicu pesan Petambak.
