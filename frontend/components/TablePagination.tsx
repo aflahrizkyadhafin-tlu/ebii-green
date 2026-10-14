@@ -3,6 +3,7 @@
 import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { usePetambakExperience } from "./PetambakExperience";
+import { usePetambakMode } from "@/lib/petambakModeContext";
 
 interface TablePaginationProps {
   page: number;
@@ -19,7 +20,8 @@ export default function TablePagination({
 }: TablePaginationProps) {
   const { t } = usePreferences();
   const farmer = usePetambakExperience();
-  const visibleCount = farmer ? 3 : 5;
+  const { mode } = usePetambakMode();
+  const visibleCount = farmer && mode === "simple" ? 3 : 5;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const activePage = Math.min(Math.max(1, page), totalPages);
   const startItem = totalItems === 0 ? 0 : (activePage - 1) * pageSize + 1;

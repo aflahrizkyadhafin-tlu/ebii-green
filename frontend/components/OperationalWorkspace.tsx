@@ -2897,6 +2897,8 @@ export default function OperationalWorkspace({
   const { data, error, loading, refresh, execute, realtime, realtimeEnabled, realtimeError } = useOperations(),
     [selectedPond, setSelectedPond] = useState("");
   const farmer = usePetambakExperience();
+  const { mode: petambakMode } = usePetambakMode();
+  const simpleFarmer = farmer && petambakMode === "simple";
   if (loading && !data)
     return (
       <div
@@ -2928,10 +2930,10 @@ export default function OperationalWorkspace({
     <div className="mx-auto max-w-7xl space-y-5">
       <section className="px-1 py-1">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className={farmer ? "min-w-0 flex-1" : "max-w-3xl"}>
-            <h1 className="text-xl font-bold text-slate-900"><Text>{farmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
+          <div className={simpleFarmer ? "min-w-0 flex-1" : "max-w-3xl"}>
+            <h1 className="text-xl font-bold text-slate-900"><Text>{simpleFarmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-500">
-              <Text>{farmer && mode === "overview" ? "Lihat kondisi air, peringatan, dan kegiatan untuk kolam yang Anda pilih." : description}</Text>
+              <Text>{simpleFarmer && mode === "overview" ? "Lihat kondisi air, peringatan, dan kegiatan untuk kolam yang Anda pilih." : description}</Text>
             </p>
           </div>
           <button
@@ -2939,12 +2941,12 @@ export default function OperationalWorkspace({
             onClick={() => void refresh()}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >
-            <RefreshCw className="h-4 w-4" /><span className={farmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
+            <RefreshCw className="h-4 w-4" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
           </button>
         </div>
         <p className="mt-2 text-[11px] text-slate-400"><Text>
-          Diperbarui </Text>{time(data.now)}<Text>{farmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
-        {!farmer && realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
+          Diperbarui </Text>{time(data.now)}<Text>{simpleFarmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
+        {!simpleFarmer && realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
       </section>
       {error && (
         <p
@@ -2958,7 +2960,7 @@ export default function OperationalWorkspace({
       {scoped && data.ponds.length > 0 && (
         <div data-guide="pond-select" className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
           <PondSelect data={data} value={pondId} onChange={farmer?.selectPond ?? setSelectedPond} />
-          {!farmer && <div className="self-end text-xs text-slate-500">
+          {!simpleFarmer && <div className="self-end text-xs text-slate-500">
             <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" /><Text>
             Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "kolam/tambak Anda"}</Text>
           </div>}

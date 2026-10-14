@@ -9,7 +9,8 @@ import { clearAuthenticatedSession } from "@/lib/authSession";
 import { useOperations } from "@/lib/operations-context";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 import { PETAMBAK_STEPS, readGuideProgress, type GuideProgress } from "@/lib/petambak-guide";
-import { NAV_ITEMS } from "./Sidebar";
+import Sidebar, { NAV_ITEMS } from "./Sidebar";
+import Topbar from "./Topbar";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
 import { Text, usePreferences } from "./PreferencesProvider";
@@ -74,7 +75,7 @@ function Walkthrough({ step, onStep, onPause, onFinish }: { step: number; onStep
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const target = pathname === item.path ? document.querySelector<HTMLElement>(`[data-guide="${item.target}"]`) : null;
+        const target = pathname === item.path ? [...document.querySelectorAll<HTMLElement>(`[data-guide="${item.target}"]`)].find((element) => element.getClientRects().length > 0) : null;
         if (target && !scrolled) {
           scrolled = true;
           if (item.target !== "farmer-navigation") window.scrollTo({ top: Math.max(0, window.scrollY + target.getBoundingClientRect().top - 130), behavior: "instant" });
@@ -105,7 +106,7 @@ function Walkthrough({ step, onStep, onPause, onFinish }: { step: number; onStep
   </>;
 }
 
-export default function PetambakExperience({ user, children }: { user: AppUser; children: ReactNode }) {
+export default function PetambakExperience({ user, pageTitle, children }: { user: AppUser; pageTitle: string; children: ReactNode }) {
   const { t } = usePreferences();
   const { mode, setMode } = usePetambakMode();
   const { error, setUpdatesActive } = useOperations();
@@ -143,23 +144,26 @@ export default function PetambakExperience({ user, children }: { user: AppUser; 
     catch { setUpdatesActive(true); setLogoutError("Gagal keluar. Coba lagi."); }
   };
   const moreActive = !daily.some((item) => item.href === pathname);
+  const simple = mode === "simple";
   return <Experience.Provider value={{ selectedPond, selectPond, progress, startGuide }}>
-    <div className="min-h-screen bg-slate-100"><div className="petambak-app mx-auto min-h-screen w-full max-w-[480px] border-x border-slate-200 bg-gray-50 shadow-sm" data-mode={mode}>
-      <header className="petambak-header sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2">
+    <div className={simple ? "min-h-screen bg-slate-100" : "flex min-h-screen bg-gray-50"}>
+      {!simple && <Sidebar role="petambak" />}
+      <div data-testid="petambak-layout" className={simple ? "petambak-app mx-auto min-h-screen w-full max-w-[480px] border-x border-slate-200 bg-gray-50 shadow-sm" : "flex min-w-0 flex-1 flex-col"} data-mode={mode}>
+      {simple ? <header className="petambak-header sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2">
         <div className="flex items-center justify-between gap-2"><Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="inline-flex shrink-0 items-center"><BrandLogo className="w-16" /></Link><div className="flex shrink-0 rounded-xl bg-slate-100 p-1" aria-label={t("Tampilan Petambak")}>
           {(["simple", "detail"] as const).map((value) => <button key={value} type="button" aria-label={t(value === "simple" ? "Tampilan Sederhana" : "Tampilan Detail")} aria-pressed={mode === value} onClick={() => setMode(value)} className="rounded-lg px-2 py-2 text-xs font-semibold aria-pressed:bg-white aria-pressed:text-teal-700 aria-pressed:shadow-sm"><Text>{value === "simple" ? "Ringkas" : "Detail"}</Text></button>)}
         </div><Link data-guide-link href="/dashboard/guide" className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold text-teal-700"><BookOpen className="h-4 w-4" /><Text>Panduan</Text></Link></div>
         {error && <p className="mt-1 text-xs text-amber-700" role="status"><Text>Koneksi terganggu</Text></p>}
-      </header>
-      <main className="petambak-main min-w-0 p-3">
+      </header> : <Topbar role="petambak" userName={user.name} pageTitle={pageTitle} petambakMode={mode} onModeToggle={() => setMode("simple")} />}
+      <main className={simple ? "petambak-main min-w-0 p-3" : "min-w-0 flex-1 overflow-auto p-4 sm:p-6"}>
         {ready && pathname === "/dashboard" && !progress.completed && !tour && <section className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-teal-200 bg-teal-50 p-3"><h2 className="text-sm font-bold text-teal-800"><Text>Mulai dari sini</Text></h2><button type="button" onClick={() => startGuide()} className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white"><Text>{progress.step ? "Lanjutkan panduan" : "Mulai panduan"}</Text></button></section>}
         {children}
       </main>
-      <nav data-guide="farmer-navigation" aria-label={t("Navigasi Petambak")} className="petambak-bottom-nav fixed bottom-0 z-30 grid border-t border-slate-200 bg-white px-1 pt-1 shadow-lg">
+      {simple && <nav data-guide="farmer-navigation" aria-label={t("Navigasi Petambak")} className="petambak-bottom-nav fixed bottom-0 z-30 grid border-t border-slate-200 bg-white px-1 pt-1 shadow-lg">
         {daily.map((item) => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold text-slate-500 aria-[current=page]:bg-teal-50 aria-[current=page]:text-teal-700"><item.icon className="h-5 w-5" /><Text>{item.label}</Text></Link>)}
         <button type="button" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold ${moreActive ? "bg-teal-50 text-teal-700" : "text-slate-500"}`}><Menu className="h-5 w-5" /><Text>Lainnya</Text></button>
-      </nav>
-      {menu && <FarmerMenu user={user} onClose={() => setMenu(false)} onLogout={() => void logout()} logoutError={logoutError} />}
+      </nav>}
+      {simple && menu && <FarmerMenu user={user} onClose={() => setMenu(false)} onLogout={() => void logout()} logoutError={logoutError} />}
       {tour && <Walkthrough step={progress.step} onStep={goStep} onPause={pause} onFinish={() => { saveProgress({ step: 0, completed: true }); pause(); }} />}
     </div></div>
   </Experience.Provider>;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Activity, BarChart3, Brain, Zap, Users, Settings,
-  Leaf, ChevronLeft, ChevronRight, ChevronDown, Droplets, Target, CalendarDays, Radio, Bell, Wrench, ClipboardList, Wallet, ShieldCheck, LockKeyhole,
+  Leaf, ChevronLeft, ChevronRight, ChevronDown, Droplets, Target, CalendarDays, Radio, Bell, Wrench, ClipboardList, Wallet, ShieldCheck, LockKeyhole, BookOpen,
 } from "lucide-react";
 import { UserRole, ROLE_LABELS } from "@/lib/roleAccess";
 import { useState } from "react";
@@ -33,6 +33,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/maintenance", label:"Kalibrasi & Perawatan", icon:<Wrench className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
   { href: "/dashboard/ai-evaluation", label:"Evaluasi AI", icon:<ShieldCheck className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
   { href: "/dashboard/account", label:"Keamanan Akun", icon:<LockKeyhole className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
+  { href: "/dashboard/guide", label:"Panduan Petambak", icon:<BookOpen className="w-5 h-5"/>,roles:["petambak"],group:"advanced" },
   { href: "/dashboard/ai-recommendation", label: "Rekomendasi",      icon: <Brain className="w-5 h-5" />,          roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-prediction",     label: "Prediksi Saat Ini", icon: <Target className="w-5 h-5" />,        roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-forecast",       label: "Peramalan",        icon: <CalendarDays className="w-5 h-5" />,   roles: ["admin", "petambak"], group: "ai"    },
@@ -80,7 +81,7 @@ export default function Sidebar({ role }: { role: UserRole }) {
       )}
 
       {/* Nav */}
-      <nav aria-label={t("Navigasi dashboard")} className="flex-1 overflow-y-auto py-4 px-2">
+      <nav data-guide={role === "petambak" ? "farmer-navigation" : undefined} aria-label={t("Navigasi dashboard")} className="flex-1 overflow-y-auto py-4 px-2">
         {!collapsed && (
           <p className="px-3 text-[10px] text-slate-600 uppercase tracking-wider font-semibold mb-2"><Text>Menu</Text></p>
         )}

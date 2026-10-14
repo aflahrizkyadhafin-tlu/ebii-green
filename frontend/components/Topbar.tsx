@@ -15,6 +15,7 @@ import {
   ChevronRight,
   LayoutDashboard,
   Layers,
+  BookOpen,
 } from "lucide-react";
 import { UserRole, ROLE_LABELS } from "@/lib/roleAccess";
 import { clearAuthenticatedSession } from "@/lib/authSession";
@@ -70,7 +71,7 @@ export default function Topbar({
         <span className="hidden xl:block min-w-0 truncate text-sm font-semibold text-gray-800">
           {t(pageTitle ?? "Dashboard")}
         </span>
-        {petambakMode && (
+        {petambakMode && role !== "petambak" && (
           <>
             <ChevronRight className="hidden xl:block w-3 h-3 text-gray-200" />
             <span
@@ -90,7 +91,8 @@ export default function Topbar({
 
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:gap-2 xl:flex-none xl:flex-nowrap">
         <PreferenceControls />
-        <details key={pageTitle} className={`relative ${role === "petambak" && petambakMode === "simple" ? "" : "lg:hidden"}`}>
+        {role === "petambak" && <Link href="/dashboard/guide" data-guide-link aria-label={t("Panduan")} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-teal-700"><BookOpen className="h-4 w-4" /><span className="hidden sm:inline"><Text>Panduan</Text></span></Link>}
+        <details data-guide={role === "petambak" ? "farmer-navigation" : undefined} key={pageTitle} className={`relative ${role === "petambak" && petambakMode === "simple" ? "" : "lg:hidden"}`}>
           <summary className="cursor-pointer rounded-lg border border-gray-200 px-2 sm:px-3 py-2 text-xs font-semibold text-slate-600"><Text>
             Menu
           </Text></summary>

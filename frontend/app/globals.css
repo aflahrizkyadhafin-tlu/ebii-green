@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Petambak keeps the phone layout even when opened on a desktop. */
+/* Only the simple Petambak view keeps the phone layout on desktop. */
 .petambak-app { overflow-wrap: anywhere; }
 .petambak-app .petambak-main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 .petambak-app :is(button, a, summary, select, input:not([type="checkbox"]):not([type="radio"]), textarea) { min-height: 44px; }
@@ -17,8 +17,10 @@
 .petambak-app [data-workspace-modal] [class*="col-span-"] { grid-column: auto; }
 .petambak-app .petambak-bottom-nav { left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
 .petambak-app .petambak-menu { position: fixed; inset: auto 0 12px; margin: auto; width: calc(100% - 24px); max-width: 456px; max-height: calc(90dvh - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
-.petambak-app .petambak-walkthrough { position: fixed; inset: auto 0 90px; margin: auto; width: calc(100% - 24px); max-width: 440px; max-height: 55dvh; overflow-y: auto; }
-.petambak-app .petambak-walkthrough-top { inset: 120px 0 auto; }
+.petambak-walkthrough { position: fixed; inset: auto 0 24px; margin: auto; width: calc(100% - 24px); max-width: 440px; max-height: 55dvh; overflow-y: auto; }
+.petambak-walkthrough button { min-height: 44px; }
+.petambak-app .petambak-walkthrough { bottom: 90px; }
+.petambak-walkthrough.petambak-walkthrough-top { inset: 120px 0 auto; }
 .petambak-app [data-mobile-cards] { display: block; }
 .petambak-app [data-mobile-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .petambak-app [data-mobile-cards] tbody { display: grid; gap: 12px; }

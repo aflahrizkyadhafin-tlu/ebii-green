@@ -25,7 +25,7 @@ try {
   const first = await act({ action: "pond.save", partnerId, userId: "user-002", name: "Petambak QA satu " + tag, kind: "kolam", location: "QA" });
   const second = await act({ action: "pond.save", partnerId, userId: "user-002", name: "Petambak QA dua " + tag, kind: "kolam", location: "QA" });
   const foreign = await act({ action: "pond.save", partnerId, userId: "user-003", name: "Kolam akun lain " + tag, kind: "kolam", location: "QA" });
-  for (let i = 0; i < 12; i++) await act({ action: "reading.manual", pondId: second.id, timestamp: new Date(Date.now() - i * 60000).toISOString(), values: { ph: 7.2 + i * 0.01, temperature: 28, do: 6, ammonia: 0.01, nitrate: 5, nitrite: 0.01, salinity: 1, signalDbm: -65 }, note: "Farmer QA " + i });
+  for (let i = 0; i < 45; i++) await act({ action: "reading.manual", pondId: second.id, timestamp: new Date(Date.now() - i * 60000).toISOString(), values: { ph: 7.2 + i * 0.002, temperature: 28, do: 6, ammonia: 0.01, nitrate: 5, nitrite: 0.01, salinity: 1, signalDbm: -65 }, note: "Farmer QA " + i });
   await login(context, true);
   const page = await context.newPage(); page.on("pageerror", (error) => errors.push(error.message));
   const writes = [];
@@ -35,15 +35,27 @@ try {
   await go("/dashboard");
   await scope.locator("select").first().selectOption(partnerId); await scope.locator("select").last().selectOption(first.id); await scope.locator("select").last().selectOption(second.id);
   check(await scope.locator(`option[value="${foreign.id}"]`).count() === 0, "Other farmer's pond is absent");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
+  check(await page.locator("aside").isVisible(), "Detail restores the website sidebar");
+  check((await page.locator("main").boundingBox()).width > 1000, "Detail uses the website content width");
+  check(await page.locator(".petambak-app").count() === 0, "Detail has no phone frame or mobile CSS");
+  check(await page.locator(".petambak-bottom-nav").count() === 0, "Detail uses website navigation");
+  check(await page.locator("header > div").first().evaluate((element) => [...element.children].every((child) => !child.getClientRects().length || child.getBoundingClientRect().right <= element.getBoundingClientRect().right + 1)), "Detail breadcrumb stays clear of the header controls");
+  check(await page.locator('[data-guide="pond-condition"] [class*="grid-cols-"]').first().evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length) === 3, "Detail restores three sensor columns on desktop");
+  check(await page.getByRole("heading", { name: "Tren Kualitas Air", exact: true }).isVisible(), "Detail retains its measured trend");
+  await page.reload(); await page.getByRole("heading", { level: 1 }).waitFor();
+  await page.locator("aside").waitFor();
+  check(await page.getByTestId("petambak-layout").getAttribute("data-mode") === "detail", "Detail website preference survives reload");
+  await page.getByRole("button", { name: "Tampilan Sederhana", exact: true }).click();
   const noOverflow = async (label) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label + " fits the viewport");
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const frame = await page.locator(".petambak-app").boundingBox();
-    check(frame.width <= 480 && frame.width <= width, "Farmer detail retains phone width: " + width);
+    check(frame.width <= 480 && frame.width <= width, "Simple retains phone width: " + width);
     check(Math.abs(frame.x - (width - frame.width) / 2) < 2, "Phone frame stays centered: " + width);
     check(await page.locator("aside").count() === 0, "Farmer has no desktop sidebar");
-    await noOverflow("Detail " + width);
+    await noOverflow("Simple " + width);
     const cards = page.locator('[data-guide="pond-condition"] [class*="grid-cols-"]').first();
     check(await cards.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length) === 1, "Sensor cards use the phone layout at " + width);
     for (const button of await page.getByRole("navigation", { name: "Navigasi Petambak", exact: true }).locator("a, button").all()) check((await button.boundingBox()).height >= 44, "Bottom action has a 44px touch target");
@@ -64,8 +76,24 @@ try {
   check(await cell.getAttribute("data-label"), "Mobile table cell retains its column label");
   check(await cell.locator(".table-cell-label").getAttribute("aria-hidden") === "true", "Visual mobile labels do not change the accessible cell value");
   await history.getByRole("button", { name: "Halaman berikutnya", exact: true }).click();
-  check(await history.locator("tbody tr").count() === 4, "Mobile cards retain correct next-page rows");
+  check(await history.locator("tbody tr").count() === 8, "Mobile cards retain correct next-page rows");
   await noOverflow("Mobile sensor history");
+  check(await history.locator("[data-pagination]").getByRole("button", { name: /^\d+$/ }).count() === 3, "Simple keeps three page numbers for touch navigation");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
+  check(await cell.evaluate((element) => getComputedStyle(element).display) === "table-cell", "Detail restores normal table columns");
+  check(await history.getByRole("columnheader", { name: "Waktu ukur", exact: true }).isVisible(), "Detail restores the visible table header");
+  check(await history.locator("[data-pagination]").getByRole("button", { name: /^\d+$/ }).count() === 5, "Detail restores five page numbers");
+  check(await history.getByRole("button", { name: "2", exact: true }).getAttribute("aria-current") === "page", "Switching layouts preserves the current table page");
+  check(await page.getByLabel("Periode", { exact: true }).inputValue() === "all", "Switching layouts preserves the selected period");
+  check(await page.getByLabel("Sumber data", { exact: true }).inputValue() === "manual", "Switching layouts preserves the selected source");
+  check(await scope.locator("select").last().inputValue() === second.id, "Switching layouts preserves the selected pond");
+  await page.getByRole("button", { name: "Input manual", exact: true }).click();
+  const desktopModal = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true }); await desktopModal.waitFor();
+  check((await desktopModal.boundingBox()).width > 600, "Detail restores the website form width");
+  check(await desktopModal.locator("form .grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length) === 2, "Detail form uses two columns on desktop");
+  await page.keyboard.press("Escape"); await desktopModal.waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Tampilan Sederhana", exact: true }).click(); await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Input manual", exact: true }).click();
   const modal = page.getByRole("dialog", { name: "Catat hasil ukur manual", exact: true }); await modal.waitFor();
   check((await modal.boundingBox()).width <= 456, "Farmer form fits mobile");
@@ -154,7 +182,6 @@ try {
   await page.getByRole("link", { name: "Panduan", exact: true }).click(); await page.getByRole("button", { name: "Ulangi panduan", exact: true }).click();
   check((await guide.innerText()).includes("1/10"), "Completed guide can be replayed");
   await guide.getByRole("button", { name: "Tutup dan coba sendiri", exact: true }).click();
-  await page.getByRole("button", { name: "Tampilan Sederhana", exact: true }).click();
   check(await page.getByRole("heading", { name: "Pembacaan Energy Meter", exact: true }).isVisible() === false, "Ringkas collapses secondary electricity detail");
   await page.getByText("Lihat energi dan listrik", { exact: true }).click();
   check(await page.getByRole("heading", { name: "Pembacaan Energy Meter", exact: true }).isVisible(), "Ringkas still exposes electricity when requested");
@@ -169,8 +196,28 @@ try {
   const fullscreen = page.getByRole("dialog"); await fullscreen.waitFor();
   check((await fullscreen.boundingBox()).width > 1000, "Chart fullscreen remains full viewport on desktop");
   await page.keyboard.press("Escape"); await fullscreen.waitFor({ state: "detached" });
+  await page.getByRole("link", { name: "Panduan", exact: true }).click(); await page.waitForURL("**/dashboard/guide");
+  await page.getByRole("button", { name: /^(Lanjutkan panduan|Mulai panduan interaktif|Ulangi panduan)$/ }).click();
+  await page.waitForURL(base + "/dashboard");
+  await page.getByTestId("guide-highlight").waitFor();
+  check(await guide.isVisible() && (await guide.boundingBox()).width <= 440, "Walkthrough stays usable in the website layout");
+  for (let step = 0; step < 9; step++) {
+    await guide.getByRole("button", { name: "Berikutnya", exact: true }).click();
+    await page.getByTestId("guide-highlight").waitFor();
+  }
+  await page.waitForURL(base + "/dashboard");
+  await page.waitForFunction(() => document.querySelector('[data-testid="guide-highlight"]')?.getBoundingClientRect().x < 240);
+  check((await page.getByTestId("guide-highlight").boundingBox()).x < 240, "Detail guide highlights the desktop sidebar");
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="guide-highlight"]')?.getBoundingClientRect().width < 100);
+  check((await page.getByTestId("guide-highlight").boundingBox()).width > 0, "Detail guide selects the visible Menu button on small screens");
+  await guide.getByRole("button", { name: "Selesai", exact: true }).click(); await guide.waitFor({ state: "detached" });
+  check(writes.length === writesBeforeTour, "Guides in both layouts perform zero operational writes");
   for (const path of ["alerts", "logbook", "ai-recommendation", "ai-prediction", "ai-forecast", "energy", "devices", "aerators", "costs", "maintenance", "settings", "ai-evaluation", "account", "guide"]) {
-    await page.setViewportSize({ width: 320, height: 740 }); await go("/dashboard/" + path); await noOverflow("Farmer " + path);
+    await page.setViewportSize({ width: 320, height: 740 }); await go("/dashboard/" + path); await noOverflow("Detail " + path);
+    await page.getByRole("button", { name: "Tampilan Sederhana", exact: true }).click(); await noOverflow("Simple " + path);
+    check((await page.getByTestId("petambak-layout").boundingBox()).width <= 480, "Simple frame applies on " + path);
+    await page.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
   }
   await page.evaluate((id) => { localStorage.setItem("ebii_petambak_guide_v1:user-002", "broken"); localStorage.setItem("ebii_petambak_pond_v1:user-002", id); }, foreign.id);
   await go("/dashboard");
@@ -187,7 +234,7 @@ try {
   await blockedPage.getByRole("button", { name: "Berikutnya", exact: true }).click();
   check((await blockedPage.locator("dialog.petambak-walkthrough").innerText()).includes("2/10"), "Guide works in memory when browser storage is blocked");
   await blockedPage.keyboard.press("Escape"); await blockedPage.getByRole("button", { name: "Tampilan Detail", exact: true }).click();
-  check(await blockedPage.getByRole("button", { name: "Tampilan Detail", exact: true }).getAttribute("aria-pressed") === "true", "Mode switching works with blocked storage");
+  check(await blockedPage.getByTestId("petambak-layout").getAttribute("data-mode") === "detail", "Mode switching works with blocked storage");
   await blocked.close();
   const adminPage = await admin.newPage(); await adminPage.goto(base + "/dashboard/sensors"); await adminPage.getByRole("heading", { level: 1 }).waitFor();
   check(await adminPage.locator("aside").isVisible(), "Admin desktop sidebar remains visible");

@@ -82,7 +82,7 @@ export default function DashboardLayoutShell({ children,user }: Readonly<{ child
 
   return (
     <OperationsProvider><PetambakModeProvider>
-      {user.role === "petambak" ? <PetambakExperience key={user.id} user={user}>{children}</PetambakExperience> :
+      {user.role === "petambak" ? <PetambakExperience key={user.id} user={user} pageTitle={pageTitle}>{children}</PetambakExperience> :
         <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>{children}</DashboardShell>}
     </PetambakModeProvider></OperationsProvider>
   );
