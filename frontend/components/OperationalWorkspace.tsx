@@ -56,6 +56,7 @@ import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, defaultAccuracyTolera
 import type { SensorSeries } from "@/lib/sensor-analysis";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 import { usePetambakExperience } from "./PetambakExperience";
+import WhatsAppNotificationSettings from "./WhatsAppNotificationSettings";
 
 export type OperationMode =
   | "overview"
@@ -2966,6 +2967,7 @@ export default function OperationalWorkspace({
           </div>}
         </div>
       )}
+      {["alerts", "account", "users"].includes(mode) && data.user.role !== "tamu" && <WhatsAppNotificationSettings key={`${data.user.id}:${mode}`} />}
       {scoped && !pondId ? (
         <Empty><Text>
           Belum ada kolam/tambak yang ditugaskan kepada akun ini. Hubungi

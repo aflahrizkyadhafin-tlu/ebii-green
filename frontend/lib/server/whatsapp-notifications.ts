@@ -3,9 +3,9 @@ import type { AppUser } from "@/data/mockUsers";
 import type { BotMessage } from "../whatsapp-bot";
 import { botPonds, botUser, normalizeBotPhone } from "../whatsapp-bot";
 import { alarmEvidence, alertNotification, dailyNotification, notificationSettingsMenu } from "../whatsapp-notifications";
-import type { WhatsAppPreferences } from "../whatsapp-notifications";
+import type { WhatsAppPreferences, WhatsAppWebSettings } from "../whatsapp-notifications";
 import { db, mutateState, publicUsers, readState } from "./database";
-import { reconcile } from "./operations";
+import { InputError, object, reconcile } from "./operations";
 import { whatsappSecret } from "./whatsapp-config";
 
 export function notificationDatabase() {
@@ -18,18 +18,77 @@ export function notificationDatabase() {
   return database;
 }
 export function notificationPreferences(user: AppUser, now = Date.now()): WhatsAppPreferences {
-  const database = notificationDatabase(), phone = normalizeBotPhone(user.phoneNumber)!;
+  const database = notificationDatabase(), phone = normalizeBotPhone(user.phoneNumber);
+  if (!phone) {
+    database.prepare("UPDATE whatsapp_preferences SET alerts=0,hours='[]',enabled_at=?,updated_at=? WHERE user_id=?").run(now, now, user.id);
+    cancelQueuedNotifications(user.id, { alerts: false, hours: [] });
+    return { alerts: false, hours: [], enabledAt: now };
+  }
   database.prepare("INSERT OR IGNORE INTO whatsapp_preferences(user_id,phone,enabled_at,updated_at) VALUES(?,?,?,?)").run(user.id, phone, now, now);
   const row = database.prepare("SELECT * FROM whatsapp_preferences WHERE user_id=?").get(user.id)!;
   // A reassigned phone starts unsubscribed, even if the account ID is unchanged.
   if (row.phone !== phone) {
     database.prepare("UPDATE whatsapp_preferences SET phone=?,alerts=0,hours='[]',enabled_at=?,updated_at=? WHERE user_id=?").run(phone, now, now, user.id);
+    cancelQueuedNotifications(user.id, { alerts: false, hours: [] });
     return { alerts: false, hours: [], enabledAt: now };
   }
   return { alerts: row.alerts === 1, hours: JSON.parse(row.hours as string).filter((hour: unknown) => hour === 7 || hour === 17), enabledAt: Number(row.enabled_at) };
 }
 function releaseUnsentEvents(job: Record<string, unknown>) {
   for (const id of JSON.parse(job.alarm_ids as string) as string[]) notificationDatabase().prepare("DELETE FROM whatsapp_alert_events WHERE user_id=? AND alarm_id=? AND created_at=?").run(String(job.user_id), id, Number(job.created_at));
+}
+function cancelQueuedNotifications(userId: string, preferences: Pick<WhatsAppPreferences, "alerts" | "hours">) {
+  const database = notificationDatabase();
+  const jobs = database.prepare("SELECT * FROM whatsapp_outbox WHERE user_id=? AND status='queued'").all(userId);
+  for (const job of jobs) {
+    const disabled = job.kind === "alert" ? !preferences.alerts : !preferences.hours.includes(new Date(Number(job.slot_at) + 7 * 3600000).getUTCHours());
+    if (!disabled) continue;
+    const canceled = database.prepare("UPDATE whatsapp_outbox SET status='canceled',error='Disabled by notification preferences' WHERE id=? AND status='queued' RETURNING *").get(String(job.id));
+    if (canceled) releaseUnsentEvents(canceled);
+  }
+}
+export function saveNotificationPreferences(user: AppUser, input: unknown, now = Date.now()): WhatsAppPreferences {
+  const patch = object(input);
+  if (Object.keys(patch).some((key) => key !== "alerts" && key !== "hours") || !Object.keys(patch).length ||
+    Object.hasOwn(patch, "alerts") && typeof patch.alerts !== "boolean" ||
+    Object.hasOwn(patch, "hours") && (!Array.isArray(patch.hours) || patch.hours.length > 2 || patch.hours.some((hour) => hour !== 7 && hour !== 17))) throw new InputError("Pengaturan pesan tidak valid.");
+  const database = notificationDatabase();
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    const previous = notificationPreferences(user, now);
+    const alerts = patch.alerts === undefined ? previous.alerts : patch.alerts as boolean;
+    const hours = patch.hours === undefined ? previous.hours : [...new Set(patch.hours as number[])].sort((a, b) => a - b);
+    if ((patch.alerts === true || patch.hours !== undefined && hours.length > 0) && botUser(publicUsers(), normalizeBotPhone(user.phoneNumber) ?? "")?.id !== user.id) throw new InputError("Nomor Petambak harus valid, unik, dan memiliki akun aktif sebelum pesan diaktifkan.");
+    const enabledAt = JSON.stringify(hours) === JSON.stringify(previous.hours) ? previous.enabledAt : now;
+    database.prepare("UPDATE whatsapp_preferences SET alerts=?,hours=?,enabled_at=?,updated_at=? WHERE user_id=?").run(alerts ? 1 : 0, JSON.stringify(hours), enabledAt, now, user.id);
+    cancelQueuedNotifications(user.id, { alerts, hours });
+    database.exec("COMMIT");
+    return { alerts, hours, enabledAt };
+  } catch (error) { database.exec("ROLLBACK"); throw error; }
+}
+function webNotificationUsers(actor: AppUser) {
+  const users = publicUsers(), current = users.find((user) => user.id === actor.id);
+  if (!current || current.status !== "Aktif" || !["admin", "petambak"].includes(current.role)) throw new InputError("Akses pengaturan pesan ditolak.", 403);
+  return { users, current, targets: users.filter((user) => user.role === "petambak" && (current.role === "admin" || user.id === current.id)) };
+}
+export function webNotificationSettings(actor: AppUser): WhatsAppWebSettings {
+  const { users, current, targets } = webNotificationUsers(actor), state = readState();
+  return { canManageOthers: current.role === "admin", automationEnabled: process.env.EBII_WHATSAPP_AUTOMATION_ENABLED === "true", recipients: targets.map((user) => {
+    const phone = normalizeBotPhone(user.phoneNumber), allowed = phone && botUser(users, phone)?.id === user.id;
+    const preferences = notificationPreferences(user);
+    return { userId: user.id, name: user.name, phoneNumber: user.phoneNumber, partnerName: state.partners.find((partner) => partner.id === user.partnerId)?.name ?? "Belum terhubung mitra", canEnable: Boolean(allowed),
+      restriction: allowed ? null : "Akun harus aktif dan nomor WhatsApp harus valid serta hanya terdaftar pada satu akun.", preferences: { alerts: preferences.alerts, hours: preferences.hours } };
+  }) };
+}
+export function updateWebNotificationSettings(actor: AppUser, input: unknown) {
+  const data = object(input), { current, targets } = webNotificationUsers(actor);
+  if (Object.keys(data).some((key) => !["userId", "alerts", "hours"].includes(key)) || typeof data.userId !== "string") throw new InputError("Pengaturan pesan tidak valid.");
+  if (current.role !== "admin" && data.userId !== current.id) throw new InputError("Anda hanya dapat mengatur pengiriman ke nomor sendiri.", 403);
+  const user = targets.find((target) => target.id === data.userId);
+  if (!user) throw new InputError("Akun Petambak tidak ditemukan.", 404);
+  const patch = Object.fromEntries(Object.entries(data).filter(([key]) => key !== "userId"));
+  saveNotificationPreferences(user, patch);
+  return webNotificationSettings(current);
 }
 export function notificationInteraction(user: AppUser, message: BotMessage, now = Date.now()) {
   const commands: Record<string, string> = { "pengaturan pesan": "settings", "aktifkan semua": "all", "aktifkan peringatan": "alerts-on", "matikan peringatan": "alerts-off", "ringkasan pagi": "morning", "ringkasan sore": "evening", "pagi dan sore": "both", "matikan ringkasan": "summary-off", "hentikan semua": "off" };
@@ -69,8 +128,8 @@ export function notificationInteraction(user: AppUser, message: BotMessage, now 
     if (!["all", "alerts-on", "alerts-off", "morning", "evening", "both", "summary-off", "off"].includes(action!)) return { replyType: "text" as const, reply: { session: message.session, chatId: message.chatId, text: "Pilihan pengaturan tidak dikenali. Ketik Pengaturan pesan untuk membuka daftar terbaru." } };
     const alerts = action === "all" || action === "alerts-on" ? true : action === "off" || action === "alerts-off" ? false : preferences.alerts;
     const hours = action === "all" || action === "morning" ? [7] : action === "evening" ? [17] : action === "both" ? [7, 17] : action === "off" || action === "summary-off" ? [] : preferences.hours;
-    database.prepare("UPDATE whatsapp_preferences SET alerts=?,hours=?,enabled_at=?,updated_at=? WHERE user_id=?").run(alerts ? 1 : 0, JSON.stringify(hours), JSON.stringify(hours) === JSON.stringify(preferences.hours) ? preferences.enabledAt : now, now, user.id);
-    return notificationSettingsMenu(message.session, message.chatId, { alerts, hours, enabledAt: now }, true);
+    const saved = saveNotificationPreferences(user, { alerts, hours }, now);
+    return notificationSettingsMenu(message.session, message.chatId, saved, true);
   }
   return notificationSettingsMenu(message.session, message.chatId, preferences);
 }
@@ -98,7 +157,7 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
       if (!ponds.length) continue;
       if (preference.alerts) for (const pond of ponds) {
         const cooldown = Math.max(5, Math.min(1440, state.settings.notificationCooldownMinutes || 30)) * 60000;
-        if (database.prepare("SELECT id FROM whatsapp_outbox WHERE user_id=? AND pond_id=? AND kind='alert' AND created_at>? LIMIT 1").get(user.id, pond.id, now - cooldown)) continue;
+        if (database.prepare("SELECT id FROM whatsapp_outbox WHERE user_id=? AND pond_id=? AND kind='alert' AND status!='canceled' AND created_at>? LIMIT 1").get(user.id, pond.id, now - cooldown)) continue;
         const alarms = state.alarms.filter((alarm) => alarm.pondId === pond.id && alarmEvidence(state, alarm, now) && !database.prepare("SELECT alarm_id FROM whatsapp_alert_events WHERE user_id=? AND alarm_id=?").get(user.id, alarm.id));
         if (!alarms.length) continue;
         const id = randomUUID();
@@ -139,7 +198,16 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
     try {
       const send = (path: string, body: unknown) => fetch(`${base}/api/${path}`, { method: "POST", headers, body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(12000) });
       let response = await send(payload.replyType === "list" ? "sendList" : "sendText", payload.reply);
-      if (payload.replyType === "list" && [400, 404, 405, 422, 501].includes(response.status)) response = await send("sendText", payload.fallbackReply);
+      if (payload.replyType === "list" && [400, 404, 405, 422, 501].includes(response.status)) {
+        const latestUser = botUser(publicUsers(), job.phone as string), latestState = readState();
+        if (!latestUser || latestUser.id !== job.user_id || !notificationPreferences(latestUser, now).alerts ||
+          !botPonds(latestState, latestUser).some((pond) => pond.id === job.pond_id) ||
+          !latestState.alarms.some((alarm) => alarms.some((original) => original.id === alarm.id) && alarmEvidence(latestState, alarm, now))) {
+          database.prepare("UPDATE whatsapp_outbox SET status='canceled',error='Access or subscription changed before fallback' WHERE id=? AND status='sending'").run(String(job.id));
+          releaseUnsentEvents(job); counts.canceled++; continue;
+        }
+        response = await send("sendText", payload.fallbackReply);
+      }
       if (!response.ok) { status = "failed"; error = `Gateway HTTP ${response.status}`; }
       else {
         const receipt = await response.json();

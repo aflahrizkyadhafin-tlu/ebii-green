@@ -1170,3 +1170,45 @@ Pengujian: `npm run check:whatsapp-notifications` memakai SQLite terisolasi dan
 WAHA tiruan, mencakup akses, jadwal WIB, deduplikasi, cooldown, tindakan alarm,
 gateway putus, serta pengiriman yang meragukan. Uji integrasi kandidat memakai
 salinan database dan penampung pesan lokal, tanpa mengirim WhatsApp pengguna.
+
+### Menghentikan pesan melalui website atau HP
+
+Kartu **Pengiriman WhatsApp** tersedia di halaman **Peringatan**, **Akun**,
+dan **Pengguna**. Tata letak menyesuaikan desktop maupun tampilan sederhana
+Petambak di HP, dengan tombol sentuh minimal 44 piksel.
+
+- Sakelar **Peringatan kolam ke WhatsApp** menghentikan/mengaktifkan peringatan
+  untuk seluruh kolam yang terkait dengan nomor tersebut. Jadwal ringkasan
+  harian tetap mengikuti pilihan terpisah.
+- **Ringkasan harian WhatsApp** memilih nonaktif, 07.00 WIB, 17.00 WIB,
+  atau keduanya.
+- **Hentikan semua pesan otomatis** mematikan peringatan dan ringkasan sekaligus.
+- Petambak mengatur nomornya sendiri. Admin dapat memilih nomor Petambak yang
+  akan diatur. Nomor tidak valid/ambigu atau akun nonaktif tidak dapat diaktifkan,
+  tetapi admin tetap bisa menghentikan pengirimannya.
+
+Perubahan langsung disimpan pada preferensi yang sama dengan bot WhatsApp
+(`Menu` → **Pengaturan pesan**). Website memperbarui status saat kembali ke
+tab dan setiap 30 detik selama tab terlihat. Pengaturan yang gagal disimpan
+tidak ditampilkan seolah berhasil. Sensor, batas kualitas air, dan riwayat
+alarm tetap berjalan. Pesan yang telah diproses gateway tidak dapat dijamin
+berhenti masuk setelah sakelar dimatikan.
+
+API sesi `GET/PATCH /api/whatsapp-preferences` memakai cookie HttpOnly dan
+validasi Origin. PATCH menerima `userId` serta perubahan `alerts` (boolean)
+dan/atau `hours` (array kosong, 7, 17, atau keduanya). Hak akses diperiksa
+ulang dari akun terkini; Petambak tidak dapat membaca atau mengubah nomor lain.
+Pengaturan tidak menerima nomor penerima bebas maupun kredensial gateway.
+
+Penyimpanan preferensi dan pembatalan antrean dilakukan dalam satu transaksi.
+Mematikan peringatan segera membatalkan antrean alarm; mematikan ringkasan
+membatalkan antrean jadwal yang dinonaktifkan. Pesan yang telah dibatalkan
+sebelum pengiriman tidak menghalangi evaluasi baru saat diaktifkan kembali.
+Jika daftar ditolak gateway, akses dan preferensi diperiksa ulang sebelum
+pengiriman menu teks cadangan.
+
+Uji browser: `npm run check:whatsapp-preferences-ui` memerlukan kandidat
+terisolasi pada `http://127.0.0.1:3105`, gateway penampung pesan lokal pada
+port 18097, dan modul Playwright melalui `PLAYWRIGHT_MODULE`. Pengujian ini
+memeriksa desktop, HP, kontrol admin, kepemilikan akun, sinkronisasi WhatsApp,
+pembatalan antrean, serta kegagalan penyimpanan; jangan arahkan ke produksi.

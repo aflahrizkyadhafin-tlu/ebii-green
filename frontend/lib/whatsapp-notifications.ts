@@ -4,6 +4,11 @@ import { deviceHealth, energySummary, METRICS } from "./operations-types";
 import type { Alarm, Metric, OperationsState } from "./operations-types";
 
 export type WhatsAppPreferences = { alerts: boolean; hours: number[]; enabledAt: number };
+export type WhatsAppWebSettings = {
+  canManageOthers: boolean;
+  automationEnabled: boolean;
+  recipients: { userId: string; name: string; phoneNumber: string; partnerName: string; canEnable: boolean; restriction: string | null; preferences: Pick<WhatsAppPreferences, "alerts" | "hours"> }[];
+};
 export const wibTime = (at: number | string) => new Date(at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB";
 const clean = (text: string) => text.replace(/[\r\n\t]/g, " ").slice(0, 100);
 const number = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 3 });

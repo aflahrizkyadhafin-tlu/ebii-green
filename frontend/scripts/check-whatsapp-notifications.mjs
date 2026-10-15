@@ -28,7 +28,7 @@ process.env.EBII_WAHA_SESSION = "isolated-session";
 process.env.EBII_WHATSAPP_AUTOMATION_ENABLED = "true";
 for (const key of ["EBII_WAHA_API_KEY_FILE", "EBII_WHATSAPP_BOT_TOKEN_FILE"]) delete process.env[key];
 const originalFetch = globalThis.fetch;
-let checks = 0, sends = [], listStatus = 201, missingId = false, throwSend = false, gatewayWorking = true, onReady;
+let checks = 0, sends = [], listStatus = 201, missingId = false, throwSend = false, gatewayWorking = true, onReady, duringSend;
 const check = (value, label) => { assert(value, label); checks++; };
 try {
   const { db, publicUsers, readState, mutateState } = load(resolve(root, "lib/server/database.ts"));
@@ -45,7 +45,7 @@ try {
     const database = service.notificationDatabase();
     for (const table of ["whatsapp_preferences", "whatsapp_outbox", "whatsapp_alert_events"]) database.exec("DELETE FROM " + table);
     db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify(user), user.id);
-    listStatus = 201; missingId = false; throwSend = false; gatewayWorking = true; onReady = undefined; sends = [];
+    listStatus = 201; missingId = false; throwSend = false; gatewayWorking = true; onReady = undefined; duringSend = undefined; sends = [];
     mutateState((state) => {
       state.ponds = [{ id: "own", name: "Kolam Utama", userId: "another-user", partnerId: "partner-a", monitoringEnabled: true, phMin: 6.8, phMax: 8.2, temperatureMin: 26, temperatureMax: 32, doMin: 4, doMax: 12 },
         { id: "foreign", name: "Kolam Rahasia", userId: "user-003", partnerId: "partner-b", monitoringEnabled: true, phMin: 6.8, phMax: 8.2 }];
@@ -63,6 +63,7 @@ try {
     check(String(url).startsWith("http://isolated-gateway/"), "Automations never call Gemini or another gateway");
     if (String(url).includes("/api/sessions/")) { if (onReady) { const action = onReady; onReady = undefined; action(); } return Response.json({ status: gatewayWorking ? "WORKING" : "STOPPED" }); }
     sends.push({ url: String(url), body: JSON.parse(options.body) });
+    if (duringSend) { const action = duringSend; duringSend = undefined; action(); }
     if (throwSend) throw new Error("Simulated uncertain transport");
     const status = String(url).endsWith("sendList") ? listStatus : 201;
     return Response.json(status >= 300 ? { error: "Rejected" } : missingId ? {} : { key: { id: "native-" + sends.length } }, { status });
@@ -137,7 +138,45 @@ try {
   reset(); configure("Aktifkan peringatan"); mutateState((state) => { state.ponds[0].monitoringEnabled = false; });
   check((await service.dispatchWhatsappNotifications(time)).processed === 0, "Disabled pond monitoring produces no automatic warning");
   reset(); configure("Aktifkan peringatan"); onReady = () => configure("Hentikan semua");
-  check((await service.dispatchWhatsappNotifications(time)).canceled === 1 && sends.length === 0, "Unsubscribing during gateway check cancels an already-queued alert");
+  await service.dispatchWhatsappNotifications(time);
+  check(db().prepare("SELECT status FROM whatsapp_outbox").get().status === "canceled" && sends.length === 0, "Unsubscribing during gateway check immediately cancels an already-queued alert");
+  reset(); configure("Aktifkan peringatan"); listStatus = 422; duringSend = () => configure("Matikan peringatan");
+  check((await service.dispatchWhatsappNotifications(time)).canceled === 1 && sends.length === 1, "Disabling while the list is being rejected prevents a later text fallback");
+  reset(); configure("Aktifkan semua"); gatewayWorking = false;
+  await service.dispatchWhatsappNotifications(time + 60000);
+  const stateBeforeOff = JSON.stringify(readState());
+  check(db().prepare("SELECT kind FROM whatsapp_outbox WHERE status='queued' ORDER BY kind").all().map((row) => row.kind).join() === "alert,summary", "Offline gateway holds an alert and daily report before preference changes");
+  const admin = publicUsers().find((entry) => entry.id === "user-001");
+  check(service.webNotificationSettings(user).recipients.map((entry) => entry.userId).join() === user.id, "Farmer web settings expose only their own recipient");
+  check(service.webNotificationSettings(admin).canManageOthers && service.webNotificationSettings(admin).recipients.some((entry) => entry.userId !== user.id), "Admin can manage registered farmer recipients");
+  assert.throws(() => service.updateWebNotificationSettings(user, { userId: "user-003", alerts: false }), (error) => error.status === 403); checks++;
+  assert.throws(() => service.updateWebNotificationSettings(admin, { userId: admin.id, alerts: true }), (error) => error.status === 404); checks++;
+  for (const patch of [{ alerts: "false" }, { hours: [8] }, { hours: null }, { hours: [7, 7, 17] }, { unexpected: true }, {}]) {
+    assert.throws(() => service.updateWebNotificationSettings(user, { userId: user.id, ...patch }), /Pengaturan pesan/); checks++;
+  }
+  service.updateWebNotificationSettings(user, { userId: user.id, alerts: false });
+  check(!service.notificationPreferences(user).alerts && service.notificationPreferences(user).hours.join() === "7", "Web alert switch preserves the daily report schedule");
+  check(db().prepare("SELECT kind,status FROM whatsapp_outbox ORDER BY kind").all().map((row) => row.kind + ":" + row.status).join() === "alert:canceled,summary:queued", "Switching alerts off cancels their queued jobs immediately and preserves reports");
+  check(service.notificationInteraction(user, message("Pengaturan pesan"), time).reply.message.description.includes("Peringatan: nonaktif"), "WhatsApp immediately reads changes made on the web");
+  service.updateWebNotificationSettings(user, { userId: user.id, alerts: false, hours: [] });
+  check(db().prepare("SELECT COUNT(*) AS n FROM whatsapp_outbox WHERE status='queued'").get().n === 0 && db().prepare("SELECT COUNT(*) AS n FROM whatsapp_alert_events").get().n === 0, "Stopping all messages immediately cancels remaining reports and releases unsent events");
+  gatewayWorking = true; await service.dispatchWhatsappNotifications(time + 120000); check(sends.length === 0, "Scheduler sends nothing after all queued messages are disabled");
+  check(JSON.stringify(readState()) === stateBeforeOff, "Notification switches never change sensor data or alarm conditions");
+  service.saveNotificationPreferences(user, { alerts: true }, time + 120000);
+  check((await service.dispatchWhatsappNotifications(time + 120000)).sent === 1, "Reactivating alerts reevaluates previously canceled unsent events without a false cooldown");
+  configure("Aktifkan semua");
+  check(service.webNotificationSettings(user).recipients[0].preferences.alerts, "Web settings reflect activation from WhatsApp");
+  service.updateWebNotificationSettings(admin, { userId: user.id, alerts: false });
+  check(!service.notificationPreferences(user).alerts, "Admin can disable delivery to a selected farmer");
+  service.updateWebNotificationSettings(admin, { userId: user.id, hours: [17, 7] });
+  check(service.notificationPreferences(user).hours.join() === "7,17", "Web schedule values are validated and stored in consistent order");
+  db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify({ ...user, status: "Nonaktif" }), user.id);
+  assert.throws(() => service.webNotificationSettings(user), (error) => error.status === 403); checks++;
+  service.updateWebNotificationSettings(admin, { userId: user.id, alerts: false, hours: [] });
+  check(!service.notificationPreferences(user).hours.length, "Admin can stop all messages for an inactive farmer");
+  assert.throws(() => service.updateWebNotificationSettings(admin, { userId: user.id, alerts: true }), /aktif/); checks++;
+  reset();
+  assert.throws(() => service.updateWebNotificationSettings({ ...user, role: "admin" }, { userId: "user-003", alerts: false }), (error) => error.status === 403); checks++;
   reset(); configure("Aktifkan peringatan"); await service.dispatchWhatsappNotifications(time);
   const later = time + 8 * 86400000;
   mutateState((state) => { state.readings[0].timestamp = new Date(later).toISOString(); state.devices[0].lastReceivedAt = state.devices[0].lastMeasuredAt = new Date(later).toISOString(); });

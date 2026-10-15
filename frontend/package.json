@@ -22,6 +22,7 @@
     "check:petambak-guide": "node scripts/check-petambak-guide.mjs",
     "check:whatsapp-bot": "node scripts/check-whatsapp-bot.mjs",
     "check:whatsapp-notifications": "node scripts/check-whatsapp-notifications.mjs",
+    "check:whatsapp-preferences-ui": "node scripts/check-whatsapp-preferences-ui.mjs",
     "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {
