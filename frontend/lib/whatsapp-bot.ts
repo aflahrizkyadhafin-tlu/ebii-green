@@ -2,10 +2,12 @@ import type { AppUser } from "@/data/mockUsers";
 import { canAccessPond } from "./pond-access";
 import { METRICS, DASHBOARD_QUALITY_METRICS, deviceHealth } from "./operations-types";
 import type { Metric, OperationsState, Reading } from "./operations-types";
+import { formatBotAnalysis } from "./whatsapp-analysis";
 
-export type BotIntent = { intent: "latest" | "alarms" | "help" | "unknown" | "history" | "forbidden"; metrics: Metric[]; pondIds: string[] };
+export const BOT_INTENTS = ["latest", "alarms", "help", "unknown", "history", "forbidden", "prediction", "forecast"] as const;
+export type BotIntent = { intent: typeof BOT_INTENTS[number]; metrics: Metric[]; pondIds: string[] };
 export type BotMessage = { id: string; chatId: string; phone: string | null; text: string; session: string; selection: string | null };
-export const BOT_HELP = "Ketik Menu atau /Menu untuk membuka daftar pilihan, lalu pilih layanan yang diperlukan.\nAnda juga tetap bisa bertanya langsung:\n• Sekarang pH air di kolam saya berapa?\n• Berapa suhu dan oksigen terlarut?\n• Tampilkan kondisi semua kolam saya.\n• Ada peringatan di kolam saya?\n• Berapa tegangan dan daya alat?\nData hanya untuk kolam yang terhubung ke akun Petambak Anda. Jika memiliki beberapa kolam, sertakan nama kolamnya dalam pertanyaan.";
+export const BOT_HELP = "Ketik Menu atau /Menu untuk membuka daftar pilihan, lalu pilih layanan yang diperlukan.\nAnda juga tetap bisa bertanya langsung:\n• Sekarang pH air di kolam saya berapa?\n• Berapa suhu dan oksigen terlarut?\n• Tampilkan kondisi semua kolam saya.\n• Ada peringatan di kolam saya?\n• Berapa tegangan dan daya alat?\n• Prediksi pH saat ini.\n• Peramalan oksigen di Kolam 1 untuk 2 jam lagi.\nPeramalan tersedia 15–360 menit ke depan, jika riwayat mencukupi.\nData hanya untuk kolam yang terhubung ke akun Petambak Anda. Jika memiliki beberapa kolam, sertakan nama kolamnya dalam pertanyaan.";
 const record = (value: unknown): Record<string, unknown> | null => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 function listSelection(message: Record<string, unknown>): string | null {
   let content = record(record(message._data)?.message);
@@ -52,7 +54,7 @@ export function botPonds(state: OperationsState, user: AppUser) {
 }
 export function validateBotIntent(value: unknown): BotIntent | null {
   const data = record(value);
-  if (!data || !["latest", "alarms", "help", "unknown", "history", "forbidden"].includes(String(data.intent)) ||
+  if (!data || !BOT_INTENTS.some((intent) => intent === data.intent) ||
       !Array.isArray(data.metrics) || data.metrics.length > Object.keys(METRICS).length ||
       data.metrics.some((metric) => typeof metric !== "string" || !Object.hasOwn(METRICS, metric)) ||
       !Array.isArray(data.pondIds) || data.pondIds.length > 100 ||
@@ -67,7 +69,9 @@ export function fallbackBotIntent(text: string, ponds: { id: string; name: strin
     ["power", /daya aktif|\bwatt\b|\bpower\b/i], ["energy", /meter|kwh|energi/i], ["frequently", /frekuensi|frequently|frequency|\bhz\b/i],
     ["alkali", /alkalinitas|alkali/i], ["acid", /keasaman|acid/i]];
   const metrics = rules.filter(([, regex]) => regex.test(text)).map(([metric]) => metric);
-  const intent = /riwayat|kemarin|per jam|per hari|pemakaian|konsumsi|peramalan|prediksi/i.test(text) ? "history" :
+  const intent = /riwayat|kemarin|pemakaian|konsumsi|\blalu\b/i.test(text) ? "history" :
+    /peramalan|ramalan|\bramal\b|forecast/i.test(text) || metrics.length > 0 && (/\blagi\b|mendatang|besok|lusa|ke depan|kedepan/i.test(text) || /prediksi|estimasi/i.test(text) && /\d\s*(?:menit|jam)\b/i.test(text)) ? "forecast" :
+    /prediksi|estimasi|prediction/i.test(text) ? "prediction" : /per jam|per hari/i.test(text) ? "history" :
     /peringatan|alarm|bahaya/i.test(text) ? "alarms" : /bantuan|\bhelp\b|\bmenu\b|^halo[! .]*$/i.test(text) ? "help" :
     metrics.length || /kondisi|status/i.test(text) ? "latest" : "unknown";
   return { intent, metrics, pondIds: ponds.filter((pond) => text.toLocaleLowerCase("id").includes(pond.name.toLocaleLowerCase("id"))).map((pond) => pond.id) };
@@ -75,13 +79,14 @@ export function fallbackBotIntent(text: string, ponds: { id: string; name: strin
 const clean = (text: string) => text.replace(/[\r\n\t]/g, " ").slice(0, 100);
 const num = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 const time = (at: string) => new Date(at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WIB";
-export function formatBotReply(state: OperationsState, user: AppUser, intent: BotIntent, now = Date.now()) {
+export function formatBotReply(state: OperationsState, user: AppUser, intent: BotIntent, now = Date.now(), horizonMinutes: number | null = 60) {
   const allowed = botPonds(state, user), allowedIds = new Set(allowed.map((pond) => pond.id));
   if (intent.intent === "forbidden" || intent.pondIds.some((id) => !allowedIds.has(id))) return "Saya hanya dapat menampilkan data kolam yang terhubung ke akun Petambak Anda.";
   if (!allowed.length) return "Akun Petambak Anda belum memiliki kolam yang dapat diakses. Hubungi admin untuk menghubungkan akun dengan mitra/kolam yang sesuai.";
-  if (intent.intent === "history") return "Saat ini bot menampilkan pengukuran terakhir dan peringatan aktif. Untuk riwayat, pemakaian energi per periode, dan peramalan, buka https://ebii.sivia.web.id/dashboard.";
+  if (intent.intent === "history") return "Untuk grafik riwayat dan pemakaian energi per periode, buka https://ebii.sivia.web.id/dashboard. Prediksi dan peramalan juga tersedia melalui Menu atau pertanyaan langsung, misalnya: Peramalan pH untuk 1 jam lagi.";
   if (intent.intent === "help" || intent.intent === "unknown") return BOT_HELP;
   const ponds = intent.pondIds.length ? allowed.filter((pond) => intent.pondIds.includes(pond.id)) : allowed;
+  if (intent.intent === "prediction" || intent.intent === "forecast") return formatBotAnalysis(state, ponds, intent.metrics, intent.intent, now, horizonMinutes);
   const partner = state.partners.find((entry) => entry.id === user.partnerId);
   const sections = ["EBII" + (partner ? " — " + clean(partner.name) : "")];
   const metrics = intent.metrics.length ? intent.metrics : [...DASHBOARD_QUALITY_METRICS];

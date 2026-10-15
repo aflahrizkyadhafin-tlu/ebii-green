@@ -1076,20 +1076,22 @@ Contoh: `Sekarang pH air di kolam saya berapa?`, `Berapa suhu dan oksigen
 terlarut di Kolam 1?`, `Tampilkan kondisi semua kolam saya`, `Ada peringatan?`,
 atau `Berapa tegangan dan daya aktif alat?`. Data kosong, lama, alat offline,
 dan simulasi ditandai sesuai kondisinya. kWh kumulatif tidak dinyatakan sebagai
-pemakaian per hari; riwayat dan peramalan diarahkan ke dashboard.
+pemakaian per hari; grafik riwayat dan pemakaian per periode diarahkan ke dashboard.
 
 Kirim `Menu` atau `/Menu` (huruf besar/kecil bebas) untuk membuka pesan daftar
-WhatsApp dengan tombol **Pilih layanan**. Delapan pilihan: kondisi air (suhu, pH,
+WhatsApp dengan tombol **Pilih layanan**. Sepuluh pilihan: kondisi air (suhu, pH,
 DO, salinitas), senyawa nitrogen (amonia, nitrat, nitrit), listrik dan energi
 (termasuk meter kumulatif dan frekuensi), sinyal alat, peringatan kolam,
-dashboard, bantuan, dan pengaturan pesan. Pilihan memakai data terbaru dari seluruh kolam yang
+dashboard, bantuan, pengaturan pesan, prediksi saat ini, dan peramalan satu jam.
+Nomor menu 1–8 dipertahankan; prediksi dan peramalan memakai nomor 9 dan 10.
+Pilihan memakai data terbaru dari seluruh kolam yang
 diizinkan; untuk kolam tertentu, tulis pertanyaan beserta nama kolamnya.
 Menu dan klik diproses langsung tanpa Gemini, sementara pertanyaan bebas tetap
 memakai chatbot Gemini sebelumnya. Setiap klik memeriksa ulang akun dan mitra.
 
 Balasan daftar WAHA NOWEB dibaca dari `listResponseMessage` di `_data.message`,
 termasuk pembungkus ephemeral/view-once. Hanya ID pilihan `ebii:*` yang dikenal
-diterima; judul pilihan tidak dijadikan instruksi. Balas angka `1`–`8` juga
+diterima; judul pilihan tidak dijadikan instruksi. Balas angka `1`–`10` juga
 memilih layanan yang sama. Jika gateway secara pasti menolak daftar (HTTP
 400/404/405/422/501), n8n mengirim satu menu teks bernomor. Respons sukses,
 timeout, dan gangguan server tidak memicu pengiriman ulang. Jika aplikasi
@@ -1111,6 +1113,46 @@ untuk pertanyaan sederhana.
 Uji kandidat memakai salinan privat database serta API Gemini asli. Alur n8n
 diuji sampai pencatatan pengiriman melalui penampung pesan lokal; pengujian
 tersebut tidak mengirim pesan WhatsApp. Pengiriman nyata dipicu pesan Petambak.
+
+### Prediksi dan peramalan melalui WhatsApp · 15 Oktober 2026
+
+- **9. Prediksi saat ini** mengestimasi sampel terbaru memakai riwayat sebelum
+  sampel tersebut. Nilai terukur, estimasi, dan galat sampel ditampilkan terpisah;
+  status kondisi mengikuti pengukuran, bukan angka estimasi.
+- **10. Peramalan 1 jam** menghitung proyeksi 60 menit dari waktu permintaan.
+  Pertanyaan langsung seperti `Peramalan pH di Kolam 1 untuk 2 jam lagi`
+  dapat memilih horizon 15–360 menit. Tanpa durasi, horizon 60 menit;
+  permintaan besok, jam absolut, atau di luar rentang dijelaskan tanpa diam-diam
+  diganti dengan horizon pendek. Durasi gabungan dapat ditulis `90 menit`.
+- Bot memakai `sensorSeries`, `currentEstimate`, `sensorForecast`, dan evaluasi
+  yang sama dengan web: regresi lokal dibanding model nilai terakhir, dipilih
+  melalui validasi kronologis. Default menampilkan tujuh parameter air dengan
+  DO lebih dahulu; sinyal dapat ditanyakan khusus. Listrik/meter energi tidak
+  diperlakukan sebagai parameter prediksi kualitas air.
+- Sumber dengan pengukuran valid terbaru dipilih per parameter dan diberi label.
+  Riwayat manual dan perangkat tidak digabung. Data simulasi, waktu mendatang,
+  alat offline/nonaktif, monitoring nonaktif, data lama, jeda telemetri, atau
+  riwayat yang tidak cukup tidak menghasilkan estimasi yang dianggap terkini.
+- Balasan menyertakan waktu WIB, batas kolam, model terpilih, MAE, RMSE,
+  jumlah uji, dan akurasi historis dalam toleransi ±10% lebar batas kolam.
+  Akurasi ini bukan persentase kepastian masa depan. Tanpa batas, status dan
+  akurasi tidak dinyatakan aman/tersedia. Pemeriksaan berdasarkan nilai terukur
+  di luar batas diprioritaskan, disusul potensi risiko proyeksi; arahan memakai
+  SOP yang sama dengan web tanpa dosis kimia atau perubahan peralatan otomatis.
+- Hasil merupakan pratinjau sesuai waktu permintaan dan tidak mengubah sensor,
+  alarm, atau arsip AI. Untuk menyimpan dan mencocokkan proyeksi dengan nilai
+  aktual nanti, gunakan **Simpan peramalan terbaru** di web. Laporan panjang
+  dibatasi secara utuh per parameter; rincian tersisa ditandai dan dapat
+  ditanyakan kembali dengan nama kolam/parameter.
+- Menu/angka/klik tidak memanggil Gemini. Pertanyaan bebas tetap memakai Gemini
+  sebagai pengenal maksud; perhitungan angka selalu dari database dan model
+  lokal. Pengenal lokal juga mendukung prediksi/peramalan saat Gemini gagal.
+  Pembatasan akun/mitra diperiksa ulang setelah panggilan Gemini. Mematikan
+  pesan otomatis tetap mengizinkan balasan prediksi/peramalan yang diminta.
+
+`npm run check:whatsapp-bot` mencakup menu lama/baru, kesamaan hasil model dengan
+web, horizon, galat/akurasi, batas akses, sumber terpisah, mutu data, dan kegagalan
+provider menggunakan database terisolasi, tanpa pengiriman WhatsApp nyata.
 
 ### Peringatan otomatis dan ringkasan harian WhatsApp
 

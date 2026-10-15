@@ -9,12 +9,14 @@ export const BOT_MENU_OPTIONS = [
   { id: "dashboard", title: "Buka dashboard", description: "Grafik, riwayat, energi, dan fitur AI di website", intent: "history", metrics: [] },
   { id: "help", title: "Bantuan", description: "Cara memakai menu dan bertanya kepada chatbot", intent: "help", metrics: [] },
   { id: "notifications", title: "Pengaturan pesan", description: "Atur peringatan otomatis dan jadwal ringkasan", intent: "help", metrics: [] },
+  { id: "prediction", title: "Prediksi saat ini", description: "Estimasi sampel terbaru, galat, dan dasar pemeriksaan", intent: "prediction", metrics: [] },
+  { id: "forecast", title: "Peramalan 1 jam", description: "Proyeksi kondisi air 60 menit ke depan dan galat validasi", intent: "forecast", metrics: [] },
 ] as const;
 type MenuAction = "menu" | "invalid" | typeof BOT_MENU_OPTIONS[number]["id"];
 export function botMenuAction(message: Pick<BotMessage, "text" | "selection">): MenuAction | null {
   if (message.selection !== null) return BOT_MENU_OPTIONS.find((option) => message.selection === "ebii:" + option.id)?.id ?? "invalid";
   if (/^\/?menu$/i.test(message.text)) return "menu";
-  if (/^[1-8]$/.test(message.text)) return BOT_MENU_OPTIONS[Number(message.text) - 1].id;
+  if (/^(?:[1-9]|10)$/.test(message.text)) return BOT_MENU_OPTIONS[Number(message.text) - 1].id;
   return null;
 }
 export function botMenuIntent(action: MenuAction): BotIntent | null {
@@ -27,11 +29,11 @@ export function buildBotMenu(session: string, chatId: string) {
     replyType: "list" as const,
     reply: { session, chatId, message: {
       title: "Menu Petambak EBII",
-      description: "Pilih layanan untuk kolam yang terhubung ke akun Anda. Anda juga bisa membalas angka 1–8.",
+      description: "Pilih layanan untuk kolam yang terhubung ke akun Anda. Anda juga bisa membalas angka 1–10.",
       footer: "Pertanyaan bebas tetap bisa diketik langsung.", button: "Pilih layanan",
       sections: [{ title: "Informasi kolam Anda", rows: BOT_MENU_OPTIONS.map((option, index) => ({ title: `${index + 1}. ${option.title}`, rowId: "ebii:" + option.id, description: option.description })) }],
     } },
-    fallbackReply: { session, chatId, text: `Menu Petambak EBII\n\n${options}\n\nBalas angka 1–8 untuk memilih. Data hanya untuk kolam yang terhubung ke akun Anda. Anda juga tetap bisa mengetik pertanyaan langsung.` },
+    fallbackReply: { session, chatId, text: `Menu Petambak EBII\n\n${options}\n\nBalas angka 1–10 untuk memilih. Data hanya untuk kolam yang terhubung ke akun Anda. Anda juga tetap bisa mengetik pertanyaan langsung.` },
   };
 }
 export const BOT_MENU_HINT = "\n\nKetik Menu untuk pilihan lainnya, atau tulis pertanyaan langsung.";
