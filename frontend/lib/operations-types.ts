@@ -1,4 +1,5 @@
 import type { AppUser } from "@/data/mockUsers";
+import type { WhatsAppDelivery, WhatsAppDeliveryContext } from "./whatsapp-delivery";
 
 export type Metric =
   | "ammonia"
@@ -126,6 +127,7 @@ export interface Alarm {
   acknowledgedAt?: string;
   acknowledgedBy?: string;
   assignedTo?: string;
+  assignedName?: string;
   actions: { at: string; by: string; note: string }[];
 }
 export interface Cycle {
@@ -226,6 +228,7 @@ export interface AIRun {
   note?: string;
   feedbackBy?: string;
 }
+// Archived legacy records are preserved in SQLite; active delivery uses whatsapp_outbox.
 export interface Notification {
   id: string;
   alarmId: string;
@@ -259,11 +262,13 @@ export interface OperationsState {
   settings: Settings;
   violations: Record<string, { since: string; last: string }>;
 }
-export interface Snapshot extends Omit<OperationsState, "violations"> {
+export interface Snapshot extends Omit<OperationsState, "violations" | "notifications"> {
   user: AppUser;
   users: AppUser[];
   now: string;
-  channels: { telegram: boolean; whatsapp: boolean; iot?: boolean };
+  channels: { whatsapp: boolean; iot?: boolean };
+  notifications: WhatsAppDelivery[];
+  whatsapp: WhatsAppDeliveryContext;
   totalReadings: number;
 }
 export const DASHBOARD_QUALITY_METRICS = [

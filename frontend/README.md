@@ -900,14 +900,39 @@ untuk konsumsi; tanpa cakupan interval, konsumsi/emisi ditampilkan belum tersedi
 
 ## Notifikasi eksternal
 
-Set kredensial di .env server (tidak dikirim ke browser):
+Pengiriman aktif hanya melalui bot WhatsApp dengan n8n dan WAHA. Kredensial
+`EBII_WHATSAPP_BOT_TOKEN_FILE` dan `EBII_WAHA_API_KEY_FILE` dipasang sebagai Docker
+secrets; URL, sesi, dan sakelar otomatis memakai `EBII_WAHA_URL`,
+`EBII_WAHA_SESSION`, serta `EBII_WHATSAPP_AUTOMATION_ENABLED`. Nomor penerima dan
+pilihan peringatan/ringkasan berasal dari akun serta preferensi masing-masing
+Petambak. Pengiriman tidak memerlukan variabel Cloud API atau kanal Telegram.
+Penjadwalan, cooldown, validasi bukti alarm, dan penolakan pengiriman ganda
+dijelaskan pada bagian peringatan otomatis di bawah.
 
-| Kanal | Variabel |
-| --- | --- |
-| Telegram | TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID |
-| WhatsApp Cloud API | WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_RECIPIENT, WHATSAPP_TEMPLATE, WHATSAPP_LANGUAGE (default id), WHATSAPP_API_VERSION (default v23.0; sesuaikan versi provider yang dipakai) |
+### Riwayat kejadian dan pengiriman WhatsApp · 15 Oktober 2026
 
-WhatsApp membutuhkan template provider yang sudah disetujui dengan **satu parameter teks pada body**, akses/token valid dan persetujuan penerima. Telegram membutuhkan bot yang dapat mengirim ke chat target. Cooldown mengikuti konfigurasi; maksimal 5 percobaan otomatis dengan backoff dan retry manual admin. Klaim pekerjaan disimpan atomik agar tidak digandakan oleh polling/worker. Status “Diterima penyedia” hanya penerimaan API, bukan delivery/read receipt. Tanpa konfigurasi, status “Belum dikonfigurasi”; alarm tetap ada. Pengiriman nyata harus diuji setelah kredensial dan penerima tersedia.
+Dashboard membaca `whatsapp_outbox` yang sama dengan bot. Setiap pesan memuat
+semua ID alarm terkait, penerima, waktu proses, ID pesan dari gateway, serta
+konfirmasi pemeriksaan atau permintaan bantuan melalui WhatsApp. Status nyata
+dibedakan menjadi menunggu, sedang dikirim, diterima WhatsApp, gagal, hasil
+belum pasti, dan dibatalkan. Penerimaan gateway tidak dianggap sebagai bukti
+pesan dibaca atau kondisi kolam telah pulih. Status campuran untuk beberapa
+penerima ditampilkan per jumlah hasil, bukan dianggap semuanya terkirim.
+
+**Kondisi**, **Pengiriman WhatsApp**, dan **Petugas** pada Riwayat kejadian
+dipisahkan. Peringatan yang belum memiliki pesan menunjukkan pilihan penerima
+aktif/nonaktif; kejadian pulih tanpa catatan tidak dibuatkan status terkirim.
+Petugas baru dianggap mengonfirmasi setelah tindakan web atau WhatsApp tercatat.
+Tabel pengiriman juga memuat ringkasan harian yang berkaitan dengan kolam yang
+dapat diakses penerima. Petambak hanya melihat catatan nomor sendiri; admin
+melihat penerima di kolam yang dapat dikelolanya. Riwayat pengiriman dibatasi
+tujuh hari, sedangkan riwayat kejadian tetap tersimpan.
+
+Catatan antrean lama dipertahankan di database sebagai arsip, tanpa ditampilkan
+sebagai pengiriman bot atau dijalankan kembali. Generator dan pengirim Telegram/
+Cloud API lama beserta tombol retry-nya telah dihapus dari jalur aktif. Pengiriman
+baru hanya dijalankan scheduler n8n melalui endpoint WhatsApp terautentikasi,
+sehingga membuka dashboard atau mengirim telemetri tidak menggandakan pesan.
 
 ## Pengujian terisolasi
 

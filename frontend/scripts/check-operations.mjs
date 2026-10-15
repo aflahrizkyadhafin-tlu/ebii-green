@@ -533,8 +533,8 @@ check(
   "Missing telemetry creates offline alarm",
 );
 check(
-  snapshot.notifications.some((n) => n.status === "unconfigured"),
-  "Unconfigured delivery is not mislabeled as sent",
+  snapshot.notifications.every((n) => ["queued", "sending", "sent", "failed", "unknown", "canceled"].includes(n.status)),
+  "Notification history exposes only actual WhatsApp delivery states",
 );
 check(
   snapshot.cycles.some((c) => c.id === cycleId && c.status === "closed"),

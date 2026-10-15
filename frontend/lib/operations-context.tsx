@@ -15,7 +15,8 @@ export function visibleSnapshot(snapshot: Snapshot): Snapshot {
   return { ...snapshot,
     alarms: snapshot.alarms.filter((alarm) => !removed.includes(alarm.code)),
     aiRuns: snapshot.aiRuns.filter((run) => !removed.includes(run.metric)),
-    notifications: snapshot.notifications.filter((notification) => !removedAlarms.has(notification.alarmId)),
+    notifications: snapshot.notifications.map((notification) => ({ ...notification, alarmIds: notification.alarmIds.filter((id) => !removedAlarms.has(id)) }))
+      .filter((notification) => notification.kind === "summary" || notification.alarmIds.length > 0),
   };
 }
 const Context = createContext<{

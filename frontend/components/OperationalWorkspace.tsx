@@ -57,6 +57,7 @@ import type { SensorSeries } from "@/lib/sensor-analysis";
 import { usePetambakMode } from "@/lib/petambakModeContext";
 import { usePetambakExperience } from "./PetambakExperience";
 import WhatsAppNotificationSettings from "./WhatsAppNotificationSettings";
+import { alarmWhatsAppDelivery, WHATSAPP_DELIVERY_LABELS, whatsappDeliveryNote } from "@/lib/whatsapp-delivery";
 
 export type OperationMode =
   | "overview"
@@ -1005,13 +1006,9 @@ function Devices({
         brushEnabled={guideDevice?.brushEnabled} />
       <Card title="Kanal notifikasi">
         <div className="mt-3 flex gap-2">
-          <Badge good={data.channels.telegram}><Text>
-            Telegram</Text>{" "}
-            <Text>{data.channels.telegram ? "terkonfigurasi" : "belum diatur"}</Text>
-          </Badge>
           <Badge good={data.channels.whatsapp}><Text>
             WhatsApp</Text>{" "}
-            <Text>{data.channels.whatsapp ? "terkonfigurasi" : "belum diatur"}</Text>
+            <Text>{data.channels.whatsapp ? "terkonfigurasi" : "Layanan belum siap"}</Text>
           </Badge>
         </div>
       </Card>
@@ -1049,7 +1046,7 @@ function Alerts({
         items={[
           { label: "Aktif", value: alarms.filter((a) => a.active).length },
           {
-            label: "Belum diterima",
+            label: "Belum dikonfirmasi petugas",
             value: data.alarms.filter(
               (a) => a.pondId === pondId && range.contains(a.createdAt) && !a.acknowledgedAt,
             ).length,
@@ -1060,14 +1057,14 @@ function Alerts({
               .length,
           },
           {
-            label: "Diterima penyedia notifikasi",
+            label: "Pesan diterima WhatsApp",
             value: data.notifications.filter(
-              (n) => n.pondId === pondId && range.contains(n.createdAt) && n.status === "sent",
+              (n) => n.pondIds.includes(pondId) && range.contains(n.createdAt) && n.status === "sent",
             ).length,
           },
         ]}
       />
-      <Card title="Riwayat kejadian">
+      <Card title="Riwayat kejadian" description="Kondisi kolam, pengiriman WhatsApp, dan konfirmasi petugas dicatat terpisah. Pesan yang diterima WhatsApp belum berarti petugas sudah memeriksanya.">
         <div className="mb-4"><DateRangeFilter range={range} /></div>
         <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600"><Text>
           Tampilkan
@@ -1077,7 +1074,7 @@ function Alerts({
             onChange={(event) => setFilter(event.target.value)}
           >
             <option value="active"><Text>Kondisi aktif</Text></option>
-            <option value="unacknowledged"><Text>Belum diterima petugas</Text></option>
+            <option value="unacknowledged"><Text>Belum dikonfirmasi petugas</Text></option>
             <option value="all"><Text>Semua kejadian</Text></option>
           </select>
         </label>
@@ -1087,29 +1084,33 @@ function Alerts({
             "Kejadian",
             "Urgensi",
             "Kondisi",
+            "Pengiriman WhatsApp",
             "Petugas",
             "Waktu",
             "Detail",
           ]}
-          rows={alarms.map((a) => [
+          rows={alarms.map((a) => {
+            const delivery = alarmWhatsAppDelivery(a, data.notifications, data.whatsapp);
+            return [
             a.title,
             <Badge key={a.id} danger={a.severity === "critical"}>
               <Text>{a.severity === "critical" ? "Bahaya" : "Perhatian"}</Text>
             </Badge>,
-            `${a.active ? "Aktif" : "Pulih"} · ${a.acknowledgedAt ? "Sudah diterima" : "Belum diterima"}`,
-            data.users.find((u) => u.id === a.assignedTo)?.name ??
-              a.acknowledgedBy ??
-              "Belum ditugaskan",
+            <Badge key="condition" danger={a.active} good={!a.active}><Text>{a.active ? "Aktif" : "Pulih"}</Text></Badge>,
+            <Badge key="delivery" good={delivery.good} danger={delivery.danger}><Text>{delivery.label}</Text></Badge>,
+            <div key="staff"><p>{a.assignedName ?? data.users.find((u) => u.id === a.assignedTo)?.name ?? a.acknowledgedBy ?? <Text>Menunggu tindak lanjut</Text>}</p>
+              <p className="mt-1 text-xs text-slate-500">{a.acknowledgedAt ? <><Text>Dikonfirmasi petugas</Text>: {a.acknowledgedBy} · {time(a.acknowledgedAt)}</> : <Text>Belum dikonfirmasi petugas</Text>}</p></div>,
             time(a.createdAt),
             <IconAction key={a.id} label="Buka" dialog onClick={() => setSelected(a.id)}><Eye className="h-4 w-4" aria-hidden="true" /></IconAction>,
-          ])}
+          ]; })}
         />
       </Card>
       {entry && (
         <WorkspaceModal pending={pending} onClose={() => setSelected("")}
           title={entry.title}
-          description={`Pulih: ${time(entry.clearedAt)}. Diterima petugas: ${time(entry.acknowledgedAt)}.`}
+          description={`Pulih: ${time(entry.clearedAt)}. Dikonfirmasi petugas: ${time(entry.acknowledgedAt)}.`}
         >
+          <p className="mb-4 text-sm"><Text>Pengiriman WhatsApp</Text>: <Text>{alarmWhatsAppDelivery(entry, data.notifications, data.whatsapp).label}</Text></p>
           <Form
             key={entry.id}
             onPendingChange={setPending}
@@ -1147,78 +1148,33 @@ function Alerts({
       )}
       <Card
         title="Pengiriman notifikasi"
-        description="Telegram/WhatsApp membutuhkan kredensial server dan penerima. Status diterima penyedia berarti API menerima permintaan, bukan bukti pesan sampai atau dibaca. Alarm tetap tercatat meskipun pengiriman gagal."
+        description="Catatan pengiriman bot WhatsApp. Diterima WhatsApp berarti gateway memberikan ID pesan; konfirmasi petugas dicatat terpisah. Riwayat pengiriman tersedia selama 7 hari."
       >
         <Table
           resetKey={range.key}
           head={[
-            "Kejadian",
-            "Kanal",
-            "Status",
-            "Percobaan",
+            "Pesan / Kejadian",
+            "Penerima",
+            "Status WhatsApp",
+            "Waktu",
             "Keterangan",
-            "Aksi",
           ]}
           rows={data.notifications
-            .filter((n) => n.pondId === pondId && range.contains(n.createdAt))
+            .filter((n) => n.pondIds.includes(pondId) && range.contains(n.createdAt))
             .slice()
-            .reverse()
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .map((n) => [
-              data.alarms.find((a) => a.id === n.alarmId)?.title,
-              n.channel,
-              n.status === "sent"
-                ? "Diterima penyedia"
-                : n.status === "unconfigured"
-                  ? "Belum dikonfigurasi"
-                  : n.status === "failed"
-                    ? "Gagal"
-                    : n.status === "sending"
-                      ? "Sedang dikirim"
-                      : "Menunggu",
-              n.attempts,
-              n.error ?? "—",
-              data.user.role === "admin" && n.status !== "sent" ? (
-                <Retry
-                  key={n.id}
-                  onClick={() =>
-                    execute({ action: "notification.retry", id: n.id })
-                  }
-                />
-              ) : (
-                "—"
-              ),
+              n.kind === "summary" ? "Ringkasan harian WhatsApp" : n.alarmIds.map((id) => data.alarms.find((a) => a.id === id)?.title).filter(Boolean).join(" · ") || "Peringatan kolam WhatsApp",
+              <div key="recipient"><p>{n.recipientName}</p><p className="mt-1 text-xs text-slate-500">{n.phoneNumber}</p></div>,
+              <Badge key="status" good={n.status === "sent"} danger={n.status === "failed" || n.status === "unknown"}><Text>{WHATSAPP_DELIVERY_LABELS[n.status]}</Text></Badge>,
+              time(n.claimedAt ?? n.createdAt),
+              <div key="note"><p className="break-words"><Text>{whatsappDeliveryNote(n)}</Text></p>
+                {n.checkedAt && <p className="mt-1 text-xs text-slate-500"><Text>Dikonfirmasi melalui WhatsApp</Text> · {time(n.checkedAt)}</p>}
+                {n.helpAt && <p className="mt-1 text-xs text-slate-500"><Text>Permintaan bantuan tercatat</Text> · {time(n.helpAt)}</p>}</div>,
             ])}
         />
       </Card>
     </>
-  );
-}
-function Retry({ onClick }: { onClick: () => Promise<unknown> }) {
-  const [pending, setPending] = useState(false),
-    [error, setError] = useState("");
-  return (
-    <div>
-      <IconAction
-        label={pending ? "Memproses…" : "Coba ulang"}
-        disabled={pending}
-        onClick={async () => {
-          setPending(true);
-          setError("");
-          try {
-            await onClick();
-          } catch (error) {
-            setError(error instanceof Error ? error.message : "Gagal.");
-          } finally {
-            setPending(false);
-          }
-        }}
-      ><RefreshCw className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" /></IconAction>
-      {error && (
-        <p role="alert" className="text-xs text-red-600">
-          <Text>{error}</Text>
-        </p>
-      )}
-    </div>
   );
 }
 function Sensors({

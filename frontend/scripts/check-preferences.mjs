@@ -78,9 +78,9 @@ const original = {
   readings: [{ id: "r", pondId: "p", deviceId: "d", source: "device", timestamp: now, receivedAt: now, values: { signalDbm: -65, temperature: 28.4, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08, do: 6, alkali: 60, acid: 0 }, note: "Catatan asli" }],
   alarms: ["do", "alkali", "acid", "ph"].map((code) => ({ id: code, code, pondId: "p", active: true, severity: "warning", title: "Alarm " + code, createdAt: now, updatedAt: now, startedAt: now, actions: [] })),
   cycles: [], journals: [], maintenance: [], aiRuns: ["do", "alkali", "acid"].map((metric) => ({ metric })),
-  notifications: ["do", "ph"].map((alarmId) => ({ id: alarmId, alarmId, pondId: "p", status: "sent", channel: "telegram", attempts: 1 })),
+  notifications: ["do", "ph"].map((alarmId) => ({ id: alarmId, alarmIds: [alarmId], pondIds: ["p"], userId: "u", recipientName: "Petambak", phoneNumber: "6281200000000", kind: "alert", status: "sent", gatewayId: "receipt-" + alarmId, createdAt: now })),
   settings: { tariffPerKwh: 1600, carbonFactor: null, carbonSource: "", carbonYear: "", carbonRegion: "", notificationCooldownMinutes: 30 },
-  channels: { telegram: false, whatsapp: false, iot: false }, totalReadings: 1,
+  channels: { whatsapp: true, iot: false }, whatsapp: { enabled: true, recipients: [] }, totalReadings: 1,
 };
 const saved = JSON.stringify(original);
 snapshot = visibleSnapshot(original);

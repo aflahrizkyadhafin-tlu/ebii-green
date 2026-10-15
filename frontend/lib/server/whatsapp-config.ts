@@ -7,3 +7,7 @@ export function whatsappSecret(name: string) {
   if (!value) throw new InputError("Integrasi chatbot belum dikonfigurasi.", 503);
   return value;
 }
+export function whatsappConfigured() {
+  try { return Boolean(whatsappSecret("EBII_WAHA_API_KEY") && whatsappSecret("EBII_WHATSAPP_BOT_TOKEN")); }
+  catch { return false; }
+}

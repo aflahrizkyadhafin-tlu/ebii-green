@@ -28,6 +28,8 @@ import type { AppUser } from "@/data/mockUsers";
 import { randomBytes } from "node:crypto";
 import { canAccessPond } from "@/lib/pond-access";
 import { ANALYSIS_REASONS, matchesForecastActual, metricRange, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
+import { whatsappConfigured } from "./whatsapp-config";
+import { whatsappDeliverySnapshot } from "./whatsapp-delivery";
 
 export class InputError extends Error {
   constructor(
@@ -130,15 +132,7 @@ export function deviceAccess(state: OperationsState, user: AppUser, id: string) 
 export function channelStatus() {
   return {
     iot: Boolean(process.env.EBII_IOT_URL && (process.env.EBII_IOT_INTERNAL_TOKEN || process.env.EBII_IOT_INTERNAL_TOKEN_FILE)),
-    telegram: Boolean(
-      process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID,
-    ),
-    whatsapp: Boolean(
-      process.env.WHATSAPP_TOKEN &&
-        process.env.WHATSAPP_PHONE_ID &&
-        process.env.WHATSAPP_RECIPIENT &&
-        process.env.WHATSAPP_TEMPLATE,
-    ),
+    whatsapp: whatsappConfigured(),
   };
 }
 function alarm(
@@ -180,26 +174,7 @@ function alarm(
     actions: [],
   };
   state.alarms.push(entry);
-  const recent = state.alarms.some(
-    (a) =>
-      a.id !== entry.id &&
-      a.code === code &&
-      a.deviceId === deviceId &&
-      a.pondId === pondId &&
-      Date.parse(now) - Date.parse(a.createdAt) <
-        state.settings.notificationCooldownMinutes * 60000,
-  );
-  if (!recent)
-    for (const channel of ["telegram", "whatsapp"] as const)
-      state.notifications.push({
-        id: newId("notification"),
-        alarmId: entry.id,
-        pondId,
-        channel,
-        status: channelStatus()[channel] ? "pending" : "unconfigured",
-        createdAt: now,
-        attempts: 0,
-      });
+
 }
 export function reconcile(
   state: OperationsState,
@@ -1061,21 +1036,6 @@ export function execute(user: AppUser, payload: unknown) {
         entry.feedbackBy = user.name;
         return { id: entry.id };
       }
-      case "notification.retry": {
-        admin(user);
-        const entry = state.notifications.find(
-          (n) => n.id === text(input, "id"),
-        );
-        if (!entry) throw new InputError("Notifikasi tidak ditemukan.", 404);
-        if (entry.status === "sent")
-          throw new InputError("Notifikasi sudah terkirim.");
-        entry.status = channelStatus()[entry.channel]
-          ? "pending"
-          : "unconfigured";
-        entry.attempts = 0;
-        entry.lastAttemptAt = undefined;
-        return { id: entry.id };
-      }
       default:
         throw new InputError("Tindakan tidak dikenal.");
     }
@@ -1084,7 +1044,7 @@ export function execute(user: AppUser, payload: unknown) {
 export function snapshot(user: AppUser): Snapshot {
   // Reconcile on dashboard reads as well as ingest, so loss of telemetry creates an alarm.
   mutateState((state) => reconcile(state));
-  const state = readState(),
+  const state = readState(), users = publicUsers(),
     ids = new Set(
       state.ponds
         .filter((p) => canAccessPond(user, p))
@@ -1096,17 +1056,17 @@ export function snapshot(user: AppUser): Snapshot {
     ponds: state.ponds.filter((p) => ids.has(p.id)),
     devices: state.devices.filter((d) => ids.has(d.pondId)),
     readings: state.readings.filter((r) => ids.has(r.pondId)),
-    alarms: state.alarms.filter((a) => ids.has(a.pondId)),
+    alarms: state.alarms.filter((a) => ids.has(a.pondId)).map((alarm) => ({ ...alarm, assignedName: users.find((user) => user.id === alarm.assignedTo)?.name })),
     cycles: state.cycles.filter((c) => ids.has(c.pondId)),
     journals: state.journals.filter((j) => ids.has(j.pondId)),
     maintenance: state.maintenance.filter((m) => ids.has(m.pondId)),
     aiRuns: state.aiRuns.filter((r) => ids.has(r.pondId)),
-    notifications: state.notifications.filter((n) => ids.has(n.pondId)),
+    ...whatsappDeliverySnapshot(user, state),
   };
   return {
     ...filtered,
     user,
-    users: publicUsers().filter(
+    users: users.filter(
       (u) => user.role === "admin" || u.id === user.id,
     ),
     settings: state.settings,
@@ -1114,120 +1074,4 @@ export function snapshot(user: AppUser): Snapshot {
     channels: channelStatus(),
     totalReadings: filtered.readings.length,
   };
-}
-let sending = false;
-export async function deliverNotifications() {
-  if (sending) return;
-  sending = true;
-  try {
-    const jobs = mutateState((state) => {
-      const pending = state.notifications
-        .filter(
-          (n) =>
-            (n.status === "pending" ||
-              (n.status === "failed" &&
-                Date.now() - Date.parse(n.lastAttemptAt ?? n.createdAt) >=
-                  Math.min(15, 2 ** Math.max(0, n.attempts - 1)) * 60000) ||
-              (n.status === "sending" &&
-                Date.now() - Date.parse(n.lastAttemptAt!) > 300000)) &&
-            n.attempts < 5,
-        )
-        .slice(0, 3);
-      for (const entry of pending) {
-        entry.status = "sending";
-        entry.attempts++;
-        entry.lastAttemptAt = new Date().toISOString();
-      }
-      return pending;
-    });
-    const state = readState();
-    await Promise.all(
-      jobs.map(async (entry) => {
-        const event = state.alarms.find((a) => a.id === entry.alarmId);
-        if (!event) return;
-        const message = `EBII ${event.severity === "critical" ? "BAHAYA" : "PERHATIAN"}\n${state.ponds.find((p) => p.id === event.pondId)?.name}\n${event.title}\nStatus saat pengiriman: ${event.active ? "aktif" : "sudah pulih / dinonaktifkan"}\n${event.createdAt}\nBuka dashboard untuk mencatat tindak lanjut.`;
-        let error = "";
-        const configured = channelStatus()[entry.channel];
-        try {
-          if (configured) {
-            const response =
-              entry.channel === "telegram"
-                ? await fetch(
-                    `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-                    {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        chat_id: process.env.TELEGRAM_CHAT_ID,
-                        text: message,
-                      }),
-                      signal: AbortSignal.timeout(8000),
-                    },
-                  )
-                : await fetch(
-                    `https://graph.facebook.com/${process.env.WHATSAPP_API_VERSION || "v23.0"}/${process.env.WHATSAPP_PHONE_ID}/messages`,
-                    {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-                      },
-                      body: JSON.stringify({
-                        messaging_product: "whatsapp",
-                        to: process.env.WHATSAPP_RECIPIENT,
-                        type: "template",
-                        template: {
-                          name: process.env.WHATSAPP_TEMPLATE,
-                          language: {
-                            code: process.env.WHATSAPP_LANGUAGE || "id",
-                          },
-                          components: [
-                            {
-                              type: "body",
-                              parameters: [
-                                {
-                                  type: "text",
-                                  text: message.replace(/\s+/g, " ").trim(),
-                                },
-                              ],
-                            },
-                          ],
-                        },
-                      }),
-                      signal: AbortSignal.timeout(8000),
-                    },
-                  );
-            if (!response.ok)
-              error = `Penyedia menolak pengiriman (HTTP ${response.status}). Periksa kredensial, penerima, dan template.`;
-            else {
-              const receipt = await response.json();
-              if (
-                entry.channel === "telegram"
-                  ? receipt.ok !== true
-                  : !receipt.messages?.[0]?.id
-              )
-                error =
-                  "Penyedia tidak memberikan bukti penerimaan permintaan. Periksa konfigurasi kanal.";
-            }
-          }
-        } catch {
-          error =
-            "Pengiriman gagal atau timeout. Coba ulang setelah memeriksa koneksi.";
-        }
-        mutateState((current) => {
-          const item = current.notifications.find((n) => n.id === entry.id);
-          if (item) {
-            item.status = !configured
-              ? "unconfigured"
-              : error
-                ? "failed"
-                : "sent";
-            item.error = error || undefined;
-          }
-        });
-      }),
-    );
-  } finally {
-    sending = false;
-  }
 }
