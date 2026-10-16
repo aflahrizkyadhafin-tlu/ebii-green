@@ -49,6 +49,7 @@ try {
   check(await desktopPage.getByTestId("petambak-layout").getAttribute("data-mode") === "detail", "Desktop detail view remains a website layout");
   check(await mobilePage.getByTestId("petambak-layout").getAttribute("data-mode") === "simple", "Mobile simple view preserves the farmer layout");
   await toggle(desktopPage).click(); await checked(desktopPage, false);
+  check((await settings(desktopPage).innerText()).includes("Ringkasan dijeda"), "OFF clearly pauses the saved daily schedule in the web interface");
   check((await api(desktop, "/api/whatsapp-preferences")).body.recipients[0].preferences.hours.join() === "7", "Alert switch preserves the daily summary");
   await refresh(mobilePage); await checked(mobilePage, false);
   check(true, "Mobile updates to the setting changed on the desktop");
@@ -56,7 +57,7 @@ try {
   const afterOff = await api(admin, "/api/integrations/whatsapp/notifications", "POST", {}, serviceHeaders);
   check(afterOff.status === 200, "Dispatcher remains healthy after alerts are disabled");
   const messagesAfterOff = await (await admin.request.get("http://127.0.0.1:18097/sends")).json();
-  check(messagesAfterOff.every((entry) => entry.path === "/api/sendText" && entry.body.text.startsWith("Ringkasan harian")), "Canceled alerts are never sent; separately enabled daily reports remain allowed");
+  check(messagesAfterOff.length === 0, "OFF stops both alerts and daily reports, including queued messages");
   let serial = 0; const run = randomUUID();
   const bot = async (text) => api(admin, "/api/integrations/whatsapp", "POST", { event: "message", session: "ebii_green_system", payload: { id: "controls-test-" + run + "-" + (++serial), from: "6281234560002@c.us", fromMe: false, body: text, timestamp: Math.floor(Date.now() / 1000) } }, serviceHeaders);
   check((await bot("Pengaturan pesan")).body.reply.message.description.includes("Peringatan: nonaktif"), "WhatsApp reads the web setting immediately");

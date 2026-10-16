@@ -29,6 +29,7 @@ export function whatsappDeliveryNote(job: WhatsAppDelivery) {
   if (job.status === "unknown") return "Hasil pengiriman belum dapat dipastikan; tidak diulang otomatis untuk menghindari pesan ganda.";
   if (job.status === "failed") return job.error?.startsWith("Gateway HTTP ") ? `WhatsApp menolak pengiriman (HTTP ${job.error.slice(13)}).` : "Pengiriman gagal. Periksa layanan WhatsApp.";
   if (job.status === "canceled") return job.error === "Disabled by notification preferences" ? "Penerima mematikan pengiriman pesan ini." :
+    job.error === "Summary skipped: pond offline or data not fresh" ? "Ringkasan dilewati karena perangkat offline, monitoring nonaktif, atau data air belum segar dan lengkap." :
     job.error === "Delivery window expired" ? "Jendela waktu pengiriman telah berakhir." : "Dibatalkan karena kondisi pulih, pilihan penerima berubah, atau akses sudah tidak berlaku.";
   return job.status === "sending" ? "Bot sedang memproses pesan." : "Menunggu jadwal bot dan koneksi WhatsApp.";
 }

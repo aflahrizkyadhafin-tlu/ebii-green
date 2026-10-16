@@ -15,14 +15,14 @@ const number = (value: number) => value.toLocaleString("id-ID", { maximumFractio
 export function notificationSettingsMenu(session: string, chatId: string, preferences: WhatsAppPreferences, saved = false) {
   const options = [
     ["all", "Aktifkan semua", "Peringatan aktif dan ringkasan setiap pukul 07.00 WIB"],
-    [preferences.alerts ? "alerts-off" : "alerts-on", preferences.alerts ? "Matikan peringatan" : "Aktifkan peringatan", "Ringkasan harian tetap mengikuti jadwal pilihan Anda"],
+    [preferences.alerts ? "alerts-off" : "alerts-on", preferences.alerts ? "Matikan peringatan" : "Aktifkan peringatan", "Sakelar pesan otomatis: OFF menghentikan peringatan dan ringkasan"],
     ["morning", "Ringkasan pagi", "Kirim setiap pukul 07.00 WIB"],
     ["evening", "Ringkasan sore", "Kirim setiap pukul 17.00 WIB"],
     ["both", "Pagi dan sore", "Kirim pukul 07.00 dan 17.00 WIB"],
     ["summary-off", "Matikan ringkasan", "Peringatan tetap mengikuti pengaturan Anda"],
     ["off", "Hentikan semua", "Hentikan pesan otomatis; chatbot tetap dapat dipakai"],
   ];
-  const status = `${saved ? "Pengaturan tersimpan.\n" : ""}Peringatan: ${preferences.alerts ? "aktif" : "nonaktif"}.\nRingkasan: ${preferences.hours.length ? preferences.hours.map((hour) => String(hour).padStart(2, "0") + ".00").join(" dan ") + " WIB" : "nonaktif"}.`;
+  const status = `${saved ? "Pengaturan tersimpan.\n" : ""}Peringatan: ${preferences.alerts ? "aktif" : "nonaktif"}.\nRingkasan: ${preferences.hours.length ? preferences.hours.map((hour) => String(hour).padStart(2, "0") + ".00").join(" dan ") + " WIB" + (preferences.alerts ? "" : " (dijeda: pengiriman otomatis OFF)") : "nonaktif"}.\nOFF menghentikan semua pesan otomatis. Ringkasan dilewati saat alat offline/data air belum segar; tanpa kirim susulan.`;
   return { replyType: "list" as const, reply: { session, chatId, message: {
     title: "Pengaturan pesan", description: status + "\nPilih jadwal atau pengaturan yang diinginkan.", button: "Atur pesan",
     footer: "Ketik Menu untuk kembali. Chatbot tetap tersedia.",
@@ -58,9 +58,28 @@ export function alertNotification(state: OperationsState, user: AppUser, alarms:
   return { replyType: "list" as const, reply: { session, chatId, message: { title: "Peringatan kolam EBII", description, footer: "Sudah dicek tidak berarti kondisi sudah pulih.", button: "Tindak lanjut", sections: [{ title: "Pilihan tindakan", rows }] } },
     fallbackReply: { session, chatId, text: `${description}\n\nBalas:\nSUDAH DICEK ${id}\natau PERLU BANTUAN ${id}\n\nKetik Menu untuk melihat data atau Pengaturan pesan untuk mengatur notifikasi.` } };
 }
+export function dailySummaryReady(state: OperationsState, user: AppUser, now: number) {
+  const ponds = botPonds(state, user), metrics: Metric[] = ["temperature", "ph", "do", "salinity"];
+  return ponds.length > 0 && ponds.every((pond) => {
+    if (!pond.monitoringEnabled) return false;
+    const devices = state.devices.filter((device) => device.pondId === pond.id && device.enabled && !device.id.startsWith("simulation-"));
+    if (devices.some((device) => deviceHealth(device, now) !== "online")) return false;
+    return metrics.every((metric) => {
+      const latest = state.readings.filter((reading) => reading.pondId === pond.id &&
+        !reading.deviceId?.startsWith("simulation-") && !/simulasi/i.test(reading.note ?? "") &&
+        Number.isFinite(reading.values[metric]) && reading.values[metric]! >= METRICS[metric].min && reading.values[metric]! <= METRICS[metric].max &&
+        Date.parse(reading.timestamp) <= now + 30000)
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0];
+      if (!latest) return false;
+      const device = latest.deviceId ? devices.find((device) => device.id === latest.deviceId) : undefined;
+      return (!latest.deviceId || Boolean(device)) && now - Date.parse(latest.timestamp) <= (device?.staleAfterSeconds ?? 900) * 1000;
+    });
+  });
+}
 export function dailyNotification(state: OperationsState, user: AppUser, now: number) {
   const ponds = botPonds(state, user);
-  const text = formatBotReply(state, user, { intent: "latest", metrics: ["temperature", "ph", "do", "salinity"], pondIds: [] }, now);
+  const observed = { ...state, readings: state.readings.filter((row) => !row.deviceId?.startsWith("simulation-") && !/simulasi/i.test(row.note ?? "") && Date.parse(row.timestamp) <= now + 30000) };
+  const text = formatBotReply(observed, user, { intent: "latest", metrics: ["temperature", "ph", "do", "salinity"], pondIds: [] }, now);
   const additional = ponds.slice(0, 5).map((pond) => {
     const recorded = state.alarms.filter((alarm) => alarm.pondId === pond.id && alarm.active);
     const alarms = recorded.filter((alarm) => alarmEvidence(state, alarm, now));

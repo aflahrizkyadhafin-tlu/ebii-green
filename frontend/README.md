@@ -1212,13 +1212,32 @@ bantuan di detail peringatan dashboard admin, bukan mengirim chat langsung
 kepada admin. Aksi dibatasi penerima aslinya, cakupan kolam terkini, serta tujuh
 hari sejak peringatan disiapkan, dan tidak mencatat tindakan ganda.
 
-Ringkasan berisi suhu, pH, DO, salinitas, batas, waktu WIB, data lama, jumlah
+Ringkasan berisi suhu, pH, DO, salinitas, batas, waktu WIB, jumlah
 peringatan tercatat/bukti terkini, dan konsumsi energi tercatat 24 jam terakhir.
 Energi dihitung dari selisih meter per perangkat memakai perhitungan dashboard;
 interval reset, data manual, dan simulasi tidak dijumlahkan. Estimasi biaya
 hanya muncul jika tarif admin sudah diisi. Jadwal memakai tanggal WIB,
-deduplikasi per akun/tanggal/jam, dan toleransi pemulihan satu jam. Aktivasi
+deduplikasi per akun/tanggal/jam, dan jendela pengiriman maksimal satu jam. Aktivasi
 setelah jadwal tidak memicu ringkasan susulan untuk jam yang sudah lewat.
+
+Mulai 16 Oktober 2026, sakelar peringatan menjadi sakelar **Pengiriman otomatis
+ke WhatsApp**: OFF menghentikan peringatan **dan** ringkasan, walaupun jadwal
+07.00/17.00 masih tersimpan. Pemilihan jadwal saat OFF hanya menyimpan jadwal;
+bot dan web menandainya **dijeda**. Mengaktifkan kembali sakelar setelah waktu
+jadwal tidak mengirim laporan susulan untuk jadwal yang terlewat.
+
+Ringkasan hanya memenuhi syarat bila semua kolam yang terhubung sedang dipantau,
+semua perangkat aktif selain simulasi berstatus online, dan masing-masing kolam
+memiliki suhu, pH, DO, serta salinitas yang valid dan segar. Catatan manual tetap
+didukung saat tidak ada logger yang offline. Monitoring nonaktif, perangkat
+offline/stale/belum pernah mengirim, data kosong/parsial/lama, sumber nonaktif,
+simulasi, dan waktu alat terlalu maju membuat laporan dilewati. Slot tersebut
+dicatat **Dibatalkan** beserta alasan dan tidak dikirim ulang saat alat kembali
+online, termasuk bila masih dalam jam jadwal. Antrean yang tadinya sehat juga
+dibatalkan jika data menjadi offline/lama sebelum pengiriman. Pemeriksaan
+diulang setelah gateway siap, tepat sebelum pesan dikirim. Peringatan
+konektivitas tetap mengikuti sakelar otomatis; chatbot yang diminta pengguna
+tidak ikut dihentikan.
 
 `whatsapp_preferences`, `whatsapp_outbox`, dan `whatsapp_alert_events` menyimpan
 langganan, status gateway, serta deduplikasi. Riwayat antrean disimpan tujuh hari;
@@ -1244,9 +1263,10 @@ Kartu **Pengiriman WhatsApp** tersedia di halaman **Peringatan**, **Akun**,
 dan **Pengguna**. Tata letak menyesuaikan desktop maupun tampilan sederhana
 Petambak di HP, dengan tombol sentuh minimal 44 piksel.
 
-- Sakelar **Peringatan kolam ke WhatsApp** menghentikan/mengaktifkan peringatan
-  untuk seluruh kolam yang terkait dengan nomor tersebut. Jadwal ringkasan
-  harian tetap mengikuti pilihan terpisah.
+- Sakelar **Pengiriman otomatis ke WhatsApp** menghentikan/mengaktifkan seluruh
+  pesan otomatis untuk nomor tersebut. OFF langsung membatalkan antrean
+  peringatan dan ringkasan. Jadwal harian tetap tersimpan sebagai pilihan yang
+  dijeda dan baru berlaku kembali pada jadwal berikutnya setelah diaktifkan.
 - **Ringkasan harian WhatsApp** memilih nonaktif, 07.00 WIB, 17.00 WIB,
   atau keduanya.
 - **Hentikan semua pesan otomatis** mematikan peringatan dan ringkasan sekaligus.
@@ -1268,7 +1288,7 @@ ulang dari akun terkini; Petambak tidak dapat membaca atau mengubah nomor lain.
 Pengaturan tidak menerima nomor penerima bebas maupun kredensial gateway.
 
 Penyimpanan preferensi dan pembatalan antrean dilakukan dalam satu transaksi.
-Mematikan peringatan segera membatalkan antrean alarm; mematikan ringkasan
+Mematikan sakelar otomatis segera membatalkan antrean alarm dan ringkasan; mematikan jadwal ringkasan
 membatalkan antrean jadwal yang dinonaktifkan. Pesan yang telah dibatalkan
 sebelum pengiriman tidak menghalangi evaluasi baru saat diaktifkan kembali.
 Jika daftar ditolak gateway, akses dan preferensi diperiksa ulang sebelum

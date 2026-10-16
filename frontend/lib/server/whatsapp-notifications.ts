@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AppUser } from "@/data/mockUsers";
 import type { BotMessage } from "../whatsapp-bot";
 import { botPonds, botUser, normalizeBotPhone } from "../whatsapp-bot";
-import { alarmEvidence, alertNotification, dailyNotification, notificationSettingsMenu } from "../whatsapp-notifications";
+import { alarmEvidence, alertNotification, dailyNotification, dailySummaryReady, notificationSettingsMenu } from "../whatsapp-notifications";
 import type { WhatsAppPreferences, WhatsAppWebSettings } from "../whatsapp-notifications";
 import { db, mutateState, publicUsers, readState } from "./database";
 import { InputError, object, reconcile } from "./operations";
@@ -41,7 +41,7 @@ function cancelQueuedNotifications(userId: string, preferences: Pick<WhatsAppPre
   const database = notificationDatabase();
   const jobs = database.prepare("SELECT * FROM whatsapp_outbox WHERE user_id=? AND status='queued'").all(userId);
   for (const job of jobs) {
-    const disabled = job.kind === "alert" ? !preferences.alerts : !preferences.hours.includes(new Date(Number(job.slot_at) + 7 * 3600000).getUTCHours());
+    const disabled = !preferences.alerts || job.kind === "summary" && !preferences.hours.includes(new Date(Number(job.slot_at) + 7 * 3600000).getUTCHours());
     if (!disabled) continue;
     const canceled = database.prepare("UPDATE whatsapp_outbox SET status='canceled',error='Disabled by notification preferences' WHERE id=? AND status='queued' RETURNING *").get(String(job.id));
     if (canceled) releaseUnsentEvents(canceled);
@@ -59,7 +59,7 @@ export function saveNotificationPreferences(user: AppUser, input: unknown, now =
     const alerts = patch.alerts === undefined ? previous.alerts : patch.alerts as boolean;
     const hours = patch.hours === undefined ? previous.hours : [...new Set(patch.hours as number[])].sort((a, b) => a - b);
     if ((patch.alerts === true || patch.hours !== undefined && hours.length > 0) && botUser(publicUsers(), normalizeBotPhone(user.phoneNumber) ?? "")?.id !== user.id) throw new InputError("Nomor Petambak harus valid, unik, dan memiliki akun aktif sebelum pesan diaktifkan.");
-    const enabledAt = JSON.stringify(hours) === JSON.stringify(previous.hours) ? previous.enabledAt : now;
+    const enabledAt = JSON.stringify(hours) === JSON.stringify(previous.hours) && !(alerts && !previous.alerts) ? previous.enabledAt : now;
     database.prepare("UPDATE whatsapp_preferences SET alerts=?,hours=?,enabled_at=?,updated_at=? WHERE user_id=?").run(alerts ? 1 : 0, JSON.stringify(hours), enabledAt, now, user.id);
     cancelQueuedNotifications(user.id, { alerts, hours });
     database.exec("COMMIT");
@@ -138,7 +138,7 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
   if (process.env.EBII_WHATSAPP_AUTOMATION_ENABLED !== "true") return { enabled: false, processed: 0 };
   const database = notificationDatabase(), users = publicUsers();
   const preferences = database.prepare("SELECT user_id FROM whatsapp_preferences WHERE alerts=1 OR hours!='[]'").all();
-  if (!preferences.length) return { enabled: true, processed: 0 };
+  if (!preferences.length && !database.prepare("SELECT 1 FROM whatsapp_outbox WHERE status='queued' LIMIT 1").get()) return { enabled: true, processed: 0 };
   const session = process.env.EBII_WAHA_SESSION || "ebii_green_system", base = process.env.EBII_WAHA_URL || "http://sivia-waha:3000";
   const headers = { "Content-Type": "application/json", "X-Api-Key": whatsappSecret("EBII_WAHA_API_KEY") };
   mutateState((state) => reconcile(state, new Date(now).toISOString()));
@@ -154,6 +154,8 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
       const user = users.find((candidate) => candidate.id === entry.user_id), phone = user && normalizeBotPhone(user.phoneNumber);
       if (!user || !phone || botUser(users, phone)?.id !== user.id) continue;
       const preference = notificationPreferences(user, now), ponds = botPonds(state, user);
+      cancelQueuedNotifications(user.id, preference);
+      if (!preference.alerts) continue;
       if (!ponds.length) continue;
       if (preference.alerts) for (const pond of ponds) {
         const cooldown = Math.max(5, Math.min(1440, state.settings.notificationCooldownMinutes || 30)) * 60000;
@@ -168,7 +170,9 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
       for (const hour of preference.hours) {
         const slot = Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00+07:00`);
         if (now < slot || now >= slot + 3600000 || preference.enabledAt > slot) continue;
-        database.prepare("INSERT OR IGNORE INTO whatsapp_outbox(id,event_key,kind,user_id,phone,slot_at,created_at) VALUES(?,?,'summary',?,?,?,?)").run(randomUUID(), `summary:${user.id}:${day}:${hour}`, user.id, phone, slot, now);
+        const ready = dailySummaryReady(state, user, now);
+        database.prepare("INSERT OR IGNORE INTO whatsapp_outbox(id,event_key,kind,user_id,phone,slot_at,created_at,status,error) VALUES(?,?,'summary',?,?,?,?,?,?)").run(randomUUID(), `summary:${user.id}:${day}:${hour}`, user.id, phone, slot, now, ready ? "queued" : "canceled", ready ? null : "Summary skipped: pond offline or data not fresh");
+        if (!ready) database.prepare("UPDATE whatsapp_outbox SET status='canceled',error='Summary skipped: pond offline or data not fresh' WHERE user_id=? AND kind='summary' AND status='queued'").run(user.id);
       }
     }
     database.exec("COMMIT");
@@ -187,9 +191,10 @@ export async function dispatchWhatsappNotifications(now = Date.now()) {
     const currentUsers = publicUsers(), user = botUser(currentUsers, job.phone as string), current = readState();
     const preference = user && notificationPreferences(user, now), ponds = user ? botPonds(current, user) : [];
     const alarms = current.alarms.filter((alarm) => alarm.pondId === job.pond_id && (JSON.parse(job.alarm_ids as string) as string[]).includes(alarm.id) && alarmEvidence(current, alarm, now));
-    const valid = user?.id === job.user_id && ponds.length && (job.kind === "alert" ? preference?.alerts && ponds.some((pond) => pond.id === job.pond_id) && alarms.length && now - Number(job.created_at) < 3600000 : preference?.hours.includes(new Date(Number(job.slot_at) + 7 * 3600000).getUTCHours()) && now - Number(job.slot_at) < 3600000 && preference.enabledAt <= Number(job.slot_at));
+    const summaryReady = job.kind !== "summary" || Boolean(user && dailySummaryReady(current, user, now));
+    const valid = user?.id === job.user_id && preference?.alerts && ponds.length && summaryReady && (job.kind === "alert" ? ponds.some((pond) => pond.id === job.pond_id) && alarms.length && now - Number(job.created_at) < 3600000 : preference.hours.includes(new Date(Number(job.slot_at) + 7 * 3600000).getUTCHours()) && now - Number(job.slot_at) < 3600000 && preference.enabledAt <= Number(job.slot_at));
     if (!valid) {
-      database.prepare("UPDATE whatsapp_outbox SET status='canceled',error='Expired, recovered, unsubscribed, or access revoked' WHERE id=?").run(String(job.id));
+      database.prepare("UPDATE whatsapp_outbox SET status='canceled',error=? WHERE id=?").run(!summaryReady ? "Summary skipped: pond offline or data not fresh" : "Expired, recovered, unsubscribed, or access revoked", String(job.id));
       releaseUnsentEvents(job); counts.canceled++; continue;
     }
     const chatId = job.phone + "@c.us";

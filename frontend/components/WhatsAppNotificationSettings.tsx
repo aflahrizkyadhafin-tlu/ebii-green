@@ -68,9 +68,9 @@ export default function WhatsAppNotificationSettings() {
       {!data.automationEnabled && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><Text>Layanan pengiriman otomatis sedang dinonaktifkan oleh pengelola.</Text></p>}
       {recipient.restriction && <p className="text-sm text-amber-700"><Text>{recipient.restriction}</Text></p>}
       <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h3 className="text-sm font-semibold text-slate-900"><Text>Peringatan kolam ke WhatsApp</Text></h3>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600"><Text>Matikan untuk menghentikan pesan peringatan dari bot. Ringkasan harian diatur terpisah.</Text></p></div>
-        <button data-testid="whatsapp-alert-toggle" type="button" role="switch" aria-label={t("Pengiriman peringatan WhatsApp")} aria-checked={recipient.preferences.alerts}
+        <div><h3 className="text-sm font-semibold text-slate-900"><Text>Pengiriman otomatis ke WhatsApp</Text></h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600"><Text>Nonaktif menghentikan peringatan dan ringkasan harian. Jadwal ringkasan tetap disimpan.</Text></p></div>
+        <button data-testid="whatsapp-alert-toggle" type="button" role="switch" aria-label={t("Pengiriman otomatis ke WhatsApp")} aria-checked={recipient.preferences.alerts}
           disabled={disabled || !recipient.canEnable && !recipient.preferences.alerts} onClick={() => void save({ alerts: !recipient.preferences.alerts })}
           className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold disabled:cursor-wait disabled:opacity-50 ${recipient.preferences.alerts ? "bg-teal-700 text-white" : "border border-slate-300 bg-white text-slate-700"}`}>
           <span aria-hidden="true" className={`inline-flex h-6 w-11 items-center rounded-full p-0.5 ${recipient.preferences.alerts ? "bg-white/30" : "bg-slate-300"}`}><span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${recipient.preferences.alerts ? "translate-x-5" : "translate-x-0"}`} /></span><Text>{recipient.preferences.alerts ? "Aktif" : "Nonaktif"}</Text>
@@ -81,6 +81,8 @@ export default function WhatsAppNotificationSettings() {
           className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal">
           <option value=""><Text>Nonaktif</Text></option><option value="7" disabled={!recipient.canEnable}>07.00 WIB</option><option value="17" disabled={!recipient.canEnable}>17.00 WIB</option><option value="7,17" disabled={!recipient.canEnable}>07.00 dan 17.00 WIB</option>
         </select></label>
+      {!recipient.preferences.alerts && recipient.preferences.hours.length > 0 && <p role="status" className="text-xs text-slate-600"><Text>Ringkasan dijeda karena pengiriman otomatis nonaktif. Jadwal yang tersimpan tidak mengirim pesan sampai diaktifkan kembali.</Text></p>}
+      <p className="text-xs leading-relaxed text-slate-500"><Text>Ringkasan hanya dikirim saat seluruh kolam yang terhubung dipantau, perangkat aktif online, dan data air masih segar. Jadwal yang dilewati tidak dikirim susulan setelah perangkat pulih.</Text></p>
       <button type="button" data-testid="whatsapp-stop-all" disabled={disabled || !recipient.preferences.alerts && !recipient.preferences.hours.length} onClick={() => void save({ alerts: false, hours: [] })}
         className="min-h-12 w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 disabled:opacity-50 sm:w-auto"><Text>Hentikan semua pesan otomatis</Text></button>
       <p className="text-xs leading-relaxed text-slate-500"><Text>Sensor dan riwayat alarm tetap dipantau. Chatbot tetap dapat digunakan. Pesan yang sudah diproses WhatsApp mungkin tetap masuk.</Text></p>
