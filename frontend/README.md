@@ -553,7 +553,7 @@ dependensi, skema database, akun atau kredensial perangkat saat deploy.
   password dan device key identik sebelum/sesudah switch dan setelah browser
   publik. BUMDes Amanah, Kolam 1, lima akun dan satu perangkat tetap utuh.
 - Backup SQLite konsisten, source bundle, build log, fingerprint dan rollback:
-  `/home/sivia/ebii-releases/device-modals-20261010.coPOHr`.
+  `/home/sivia/sivia-ebii/ebii-releases/device-modals-20261010.coPOHr`.
   Image rollback `ebii-green-system-frontend:before-device-modals-coPOHr`;
   rollback mengganti image saja, tidak menimpa transaksi database terbaru.
   Alat fisik tidak diuji; penggantian password nyata tetap memerlukan pembaruan
@@ -588,7 +588,7 @@ grafik dan formulir yang ada, dengan renderer Recharts dan dialog native.
   grafik sengaja menampilkan belum ada pengukuran, bukan angka simulasi.
 - Backup SQLite konsisten sebelum build/switch, source bundle, log build,
   fingerprint dan script rollback berada di
-  `/home/sivia/ebii-releases/sensors-ui-20261010.q3l9Zb`.
+  `/home/sivia/sivia-ebii/ebii-releases/sensors-ui-20261010.q3l9Zb`.
   Image rollback: `ebii-green-system-frontend:before-sensors-ui-q3l9Zb`.
   Pemulihan mengganti image saja, tidak menimpa transaksi database terbaru.
   Sensor, meter energi dan brush fisik belum diuji.
@@ -628,7 +628,7 @@ protokol perangkat dan modul yang sama; tidak ada database tambahan.
   browser identik dengan sesudah koreksi konfigurasi.
 - Backup SQLite konsisten sebelum koreksi, salinan backup wajib script,
   source bundle, log build dan sidik data berada di
-  `/home/sivia/ebii-releases/partners-20261010.tCfUKa`. Seluruh state selain
+  `/home/sivia/sivia-ebii/ebii-releases/partners-20261010.tCfUKa`. Seluruh state selain
   konfigurasi mitra/unit, tabel akun/hash password, device key dan tabel brush
   identik sebelum/sesudah koreksi. Integrity check SQLite lulus.
   Image sebelumnya: `ebii-green-system-frontend:before-partners-tCfUKa`.
@@ -678,7 +678,7 @@ dari workspace tanpa penggantian DNS; HTTP publik dialihkan 308 ke HTTPS.
 - Volume `ebii-green-system_ebii_data` dipertahankan. Sidik state, akun/hash
   password, serta device key identik sebelum/sesudah deploy dan QA browser.
   Cadangan SQLite konsisten, image sebelumnya, bundle dan log build berada di
-  `/home/sivia/ebii-releases/realtime-20261010.441bwb`. Pemulihan image tidak
+  `/home/sivia/sivia-ebii/ebii-releases/realtime-20261010.441bwb`. Pemulihan image tidak
   mengganti database. Perangkat sensor, meter, dan brush fisik belum diuji.
 - Snapshot penuh mempertahankan riwayat/grafik; untuk armada besar perlu delta
   terindeks dan pengukuran beban. PDF revisi 4 tetap menjadi panduan sebelumnya;
@@ -689,14 +689,14 @@ dari workspace tanpa penggantian DNS; HTTP publik dialihkan 308 ke HTTPS.
 Target project: `/home/sivia/sivia-ebii`; domain `https://ebii.sivia.web.id`.
 HTTPS dan MQTT WSS memakai domain yang sama, melalui tunnel Cloudflare khusus
 EBII; frontend host hanya mendengarkan loopback port 8094. Konfigurasi privat
-berada di `/home/sivia/ebii-config`, bukan di Git. Compose menggunakan nama
+berada di `/home/sivia/sivia-ebii/ebii-config`, bukan di Git. Compose menggunakan nama
 project `ebii-green-system` agar nama volume tetap `ebii-green-system_ebii_data`.
 
 Perintah operasional server baru dari root project:
 
 ```sh
-docker compose --env-file /home/sivia/ebii-config/project.env up -d --no-build
-docker compose --env-file /home/sivia/ebii-config/project.env ps
+docker compose --env-file /home/sivia/sivia-ebii/ebii-config/project.env up -d --no-build
+docker compose --env-file /home/sivia/sivia-ebii/ebii-config/project.env ps
 systemctl status ebii-cloudflared.service ebii-mqtt-tls.timer
 ```
 
@@ -720,14 +720,14 @@ memiliki empat koneksi siap, serta unit tunnel/timer TLS aktif saat boot.
   endpoint tanpa autentikasi lulus. Tidak ada publish sensor/brush ke produksi.
 - Token integrasi dan CA lama identik; sertifikat MQTT baru sesuai hostname,
   chain valid, dan renewal kedua tidak menerbitkan ulang sertifikat yang valid.
-  Toolchain Go 1.27.1/dependensi tersedia di `/home/sivia/ebii-tools`; rebuild
+  Toolchain Go 1.27.1/dependensi tersedia di `/home/sivia/sivia-ebii/ebii-tools`; rebuild
   tanpa stamp VCS menghasilkan binary identik dengan binary yang dipindahkan.
 - Server lama hanya menjalankan pengalihan HTTP 308 ke domain baru pada port
   8094. Container frontend/Go lama dan timer TLS lama dihentikan; volume lama
   disimpan untuk pemulihan. Tidak ada dua database produksi aktif. Aplikasi
   lain di server baru mempertahankan container ID yang sama.
 - Backup SQLite, source/config awal, bundle, dan log verifikasi tersedia di
-  `/home/sivia/ebii-releases/migration-20261010.2BcgNa`. Cadangan asal tetap di
+  `/home/sivia/sivia-ebii/ebii-releases/migration-20261010.2BcgNa`. Cadangan asal tetap di
   `/home/ebii-releases/migration-20261010.RkHcUn` pada server lama. Jangan
   mengaktifkan database lama sebagai produksi setelah ada transaksi baru;
   hentikan penulisan dan salin balik backup konsisten terbaru terlebih dahulu.
@@ -953,7 +953,7 @@ Pemeriksaan API/UI **membuat data pengujian**; hanya menerima hostname loopback.
 
 ## Deployment & data
 
-Dari root proyek server baru: `docker compose --env-file /home/sivia/ebii-config/project.env build frontend`, kemudian `docker compose --env-file /home/sivia/ebii-config/project.env up -d --no-deps frontend`. Port host **127.0.0.1:8094**, named volume `ebii-green-system_ebii_data` dipasang pada `/app/data`, healthcheck `/api/health`. File env mempertahankan nama project; jangan menjalankan Compose tanpa file tersebut pada direktori baru. Tunnel HTTPS meneruskan Host/X-Forwarded-Host serta X-Forwarded-Proto agar pemeriksaan origin dan cookie secure sesuai domain publik. Database lokal pengujian tidak ikut build.
+Dari root proyek server baru: `docker compose --env-file /home/sivia/sivia-ebii/ebii-config/project.env build frontend`, kemudian `docker compose --env-file /home/sivia/sivia-ebii/ebii-config/project.env up -d --no-deps frontend`. Port host **127.0.0.1:8094**, named volume `ebii-green-system_ebii_data` dipasang pada `/app/data`, healthcheck `/api/health`. File env mempertahankan nama project; jangan menjalankan Compose tanpa file tersebut pada direktori baru. Tunnel HTTPS meneruskan Host/X-Forwarded-Host serta X-Forwarded-Proto agar pemeriksaan origin dan cookie secure sesuai domain publik. Database lokal pengujian tidak ikut build.
 
 Sebelum update simpan archive source dan tag image container aktif untuk rollback. Setelah pemasangan periksa health lokal/domain publik, login, log container, dan mount volume. Untuk rollback gunakan source/image backup, **pertahankan volume database**. Jangan menjalankan docker compose down -v.
 

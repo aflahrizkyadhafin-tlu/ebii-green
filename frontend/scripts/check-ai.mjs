@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 const base = process.env.EBII_TEST_URL || "http://127.0.0.1:3131";
 assert(["localhost", "127.0.0.1", "[::1]"].includes(new URL(base).hostname), "AI write checks require isolated loopback QA.");
 const dbPath = process.env.EBII_TEST_DB_PATH;
-assert(dbPath?.startsWith("/home/sivia/ebii-releases/analysis-20261013/qa-") || dbPath?.startsWith("/tmp/ebii-ai-"), "Supply an isolated AI QA database path for controlled actual-outcome fixtures.");
+assert(dbPath?.startsWith("/home/sivia/sivia-ebii/ebii-releases/analysis-20261013/qa-") || dbPath?.startsWith("/tmp/ebii-ai-"), "Supply an isolated AI QA database path for controlled actual-outcome fixtures.");
 const output = process.env.EBII_QA_DIR || "/tmp/ebii-ai-ui";
 await mkdir(output, { recursive: true });
 let checks = 0;

@@ -37,7 +37,7 @@ Setelah deploy frontend `46c6a55`, 309 pemeriksaan browser produksi baca-saja
 Admin/Petambak lulus. Kedua layanan dan tunnel sehat; fingerprint state, lima
 akun, satu kolam, satu perangkat/key, serta riwayat tetap sama. Runtime Go
 tidak diganti. Backup source, SQLite dan image sebelumnya tersedia di
-`/home/sivia/ebii-releases/iot-guide-20261010.FuzP42`.
+`/home/sivia/sivia-ebii/ebii-releases/iot-guide-20261010.FuzP42`.
 Bagian rilis di bawah mencatat riwayat implementasi sebelumnya.
 
 ## Mitra dan kolam/tambak · 10 Oktober 2026
@@ -52,7 +52,7 @@ memiliki satu unit tidak otomatis memberi akses seluruh unit mitra tersebut.
 Data produksi: **BUMDes Amanah → Kolam 1**. Lima akun/hash password, ID unit
 pertama, penanggung jawab, threshold dan tabel perangkat/operasional dipertahankan.
 Dua unit contoh kosong dicadangkan sebelum dikeluarkan. Backup konsisten dan
-image sebelumnya: `/home/sivia/ebii-releases/partners-20261010.tCfUKa`.
+image sebelumnya: `/home/sivia/sivia-ebii/ebii-releases/partners-20261010.tCfUKa`.
 Uji candidate Linux lulus 51 hirarki/backup/RBAC, 114 API, 83 browser operasional,
 85 MQTT/provisioning, 45 browser IoT, 11 browser mitra serta Go race/vet.
 Integrasi lokal lulus 50 + 36 pengiriman T+0/30/60 detik. Produksi lulus 277
@@ -106,7 +106,7 @@ IoT; Go race/vet lulus. Integrasi lokal 48 + 36 pengiriman T+0/30/60 lulus, term
 Client ID/username terpisah. Produksi lulus 266 browser baca-saja dan penolakan
 MQTT publik untuk identitas tak terdaftar; tidak ada telemetry/brush uji produksi.
 Backup SQLite konsisten dan image lama berada di
-`/home/sivia/ebii-releases/realtime-20261010.441bwb`; pemulihan hanya image, bukan
+`/home/sivia/sivia-ebii/ebii-releases/realtime-20261010.441bwb`; pemulihan hanya image, bukan
 menimpa database. Alat fisik belum diuji. Uraian migrasi berikut adalah riwayat.
 
 Project baru: `/home/sivia/sivia-ebii`. Domain HTTPS/WSS:
@@ -115,9 +115,9 @@ dipertahankan; sertifikat server MQTT diperbarui untuk hostname baru.
 `renew-tls.sh` memeriksa masa berlaku sekaligus kesesuaian hostname, sehingga
 sertifikat domain lama tidak dilewati hanya karena belum kedaluwarsa.
 
-Konfigurasi privat di `/home/sivia/ebii-config`; contoh variabel nonrahasia
+Konfigurasi privat di `/home/sivia/sivia-ebii/ebii-config`; contoh variabel nonrahasia
 ada pada `deployment.env.example`. Jalankan Compose dengan
-`--env-file /home/sivia/ebii-config/project.env`, yang mempertahankan nama
+`--env-file /home/sivia/sivia-ebii/ebii-config/project.env`, yang mempertahankan nama
 project/volume `ebii-green-system`. Install unit `ebii-cloudflared.service`
 untuk tunnel khusus EBII dan `ebii-mqtt-tls.service`/`.timer` untuk renewal.
 Kredensial tunnel tidak disimpan dalam source; frontend port 8094 hanya
@@ -132,10 +132,10 @@ Build Linux, 112 pemeriksaan API terisolasi, Go race/vet/build, dan 260 browser
 HTTPS baca-saja lulus. HTTPS/WSS publik, autentikasi negatif, dan pembaruan
 sertifikat idempoten diperiksa. QA workspace memakai A record publik selama
 cache NXDOMAIN macOS tertinggal; TLS hostname tetap diverifikasi.
-Toolchain/dependensi Go dipindahkan ke `/home/sivia/ebii-tools`; binary rebuild
+Toolchain/dependensi Go dipindahkan ke `/home/sivia/sivia-ebii/ebii-tools`; binary rebuild
 tanpa stamp VCS identik dengan binary lama. Service Go tidak ditulis ulang.
 
-Backup: `/home/sivia/ebii-releases/migration-20261010.2BcgNa`. Server lama hanya
+Backup: `/home/sivia/sivia-ebii/ebii-releases/migration-20261010.2BcgNa`. Server lama hanya
 mengalihkan HTTP 308 ke domain baru; kedua container penulis database dan timer
 TLS lama dihentikan, volume tidak dihapus. Jangan mengaktifkan kembali database
 lama tanpa menyinkronkan transaksi terbaru dari server baru. PDF panduan revisi
@@ -326,12 +326,12 @@ MQTT memakai Mochi MQTT, bukan parser buatan. Binary produksi CGO_ENABLED=0.
 
 ```sh
 cd /home/sivia/sivia-ebii/backend
-mkdir -p /home/sivia/ebii-tools/go-tmp
-export GOCACHE=/home/sivia/ebii-tools/go-cache GOMODCACHE=/home/sivia/ebii-tools/go-modules GOTMPDIR=/home/sivia/ebii-tools/go-tmp
-/home/sivia/ebii-tools/go1.27.1/go/bin/go test ./...
-/home/sivia/ebii-tools/go1.27.1/go/bin/go vet ./...
-CGO_ENABLED=0 /home/sivia/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
-docker compose --env-file /home/sivia/ebii-config/project.env -f ../docker-compose.yml build iot
+mkdir -p /home/sivia/sivia-ebii/ebii-tools/go-tmp
+export GOCACHE=/home/sivia/sivia-ebii/ebii-tools/go-cache GOMODCACHE=/home/sivia/sivia-ebii/ebii-tools/go-modules GOTMPDIR=/home/sivia/sivia-ebii/ebii-tools/go-tmp
+/home/sivia/sivia-ebii/ebii-tools/go1.27.1/go/bin/go test ./...
+/home/sivia/sivia-ebii/ebii-tools/go1.27.1/go/bin/go vet ./...
+CGO_ENABLED=0 /home/sivia/sivia-ebii/ebii-tools/go1.27.1/go/bin/go build -trimpath -ldflags='-s -w' -o ebii-iot .
+docker compose --env-file /home/sivia/sivia-ebii/ebii-config/project.env -f ../docker-compose.yml build iot
 ```
 
 Dockerfile runtime mengemas binary yang sudah dibangun. Container non-root,
@@ -339,8 +339,8 @@ filesystem read-only, tanpa capability, dan HTTP tidak dipublikasikan ke host.
 Frontend dan Go membaca integration token privat dari Docker secret file.
 Token, CA private key, serta sertifikat server tidak dimasukkan ke Git.
 
-Konfigurasi privat: `/home/sivia/ebii-config/iot/token` (UID 1000, mode 0600) dan
-`/home/sivia/ebii-config/iot/tls`. CA key hanya pada host, tidak dipasang ke container.
+Konfigurasi privat: `/home/sivia/sivia-ebii/ebii-config/iot/token` (UID 1000, mode 0600) dan
+`/home/sivia/sivia-ebii/ebii-config/iot/tls`. CA key hanya pada host, tidak dipasang ke container.
 `renew-tls.sh` menerbitkan sertifikat server 90 hari dan memperbaruinya jika
 sisa masa berlaku kurang dari 30 hari. Timer `ebii-mqtt-tls.timer` memeriksa
 setiap hari; Go membaca sertifikat baru pada handshake tanpa restart.

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 umask 077
-configuration=${EBII_IOT_CONFIG_DIR:-/home/sivia/ebii-config/iot}
+configuration=${EBII_IOT_CONFIG_DIR:-/home/sivia/sivia-ebii/ebii-config/iot}
 mkdir -p "$configuration/tls"
 chmod 700 "$configuration" "$configuration/tls"
 if [ ! -f "$configuration/ca.key" ]; then
