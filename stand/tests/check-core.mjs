@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { topics, electrical } from '../topics.js';
+import { topicArt } from '../art.js';
+import { normalize,chooseMatch,motionDirection,readExamples,STORAGE_KEY } from '../recognition.js';
+let checks=0;const check=(value,reason)=>{assert(value,reason);checks++;};
+check(topics.length===12 && new Set(topics.map(topic=>topic.id)).size===12,'Twelve distinct equipment/parameter guides');
+for(const topic of topics) {
+  check(topic.title && topic.description && topic.detail && topic.cue && topic.steps.length>=2,'Guide includes an explanation and working sequence: '+topic.id);
+  const art=topicArt(topic);check(art.length>300 && !/undefined|NaN|<script/.test(art),'Every guide renders its own complete illustration: '+topic.id);
+}
+check(electrical.length===6 && electrical.every(item=>item.length===3),'Electrical guide covers all six meter values');
+check(normalize([0,0])===null && normalize([Infinity,1])===null,'Empty/invalid embeddings are rejected');
+check(Math.abs(normalize([3,4])[0]-.6)<1e-10,'Image vectors are normalized');
+const a=Array(256).fill(0),b=Array(256).fill(0),unknown=Array(256).fill(0);a[0]=1;b[1]=1;unknown[2]=1;
+const examples={ph:[a,a,a],do:[b,b,b]};
+check(chooseMatch(a,examples)==='ph' && chooseMatch(b,examples)==='do','Distinct learned visual features select the matching guide');
+check(chooseMatch(unknown,examples)===null,'Unseen visual features never force a label');
+check(chooseMatch(a,{ph:[a,a,a]})===null,'A second learned class is required before recognition');
+check(chooseMatch(a,{ph:[a,a],do:[b,b,b]})===null,'Insufficient training samples are rejected');
+check(chooseMatch(a,{ph:[a,a,a],do:[a,a,a]})===null,'Visually identical devices remain uncertain');
+const stored=readExamples({getItem:()=>JSON.stringify({ph:[a,a,a],do:[b,b,b],foreign:[a,a,a]})},['ph','do']);
+check(Object.keys(stored).join()==='ph,do','Saved labels are allowlisted');
+for(const raw of ['null','[]','{bad',JSON.stringify({ph:[[null],[1,2,3]],do:'invalid'})]) check(Object.values(readExamples({getItem:()=>raw},['ph','do'])).every(rows=>rows.length===0),'Malformed local examples do not crash the page');
+check(Object.keys(readExamples({getItem:()=>{throw new Error('blocked');}},['ph'])).length===0,'Storage denial keeps manual guidance usable');
+check(STORAGE_KEY.startsWith('sivia.stand.'),'Reference examples use their own storage namespace');
+const width=80,height=60,blank=new Uint8ClampedArray(width*height*4);
+const frame=(side)=>{const data=blank.slice();for(let y=8;y<52;y++)for(let x=side==='left'?5:50;x<(side==='left'?29:75);x++)for(let c=0;c<3;c++)data[(y*width+x)*4+c]=255;return data;};
+check(motionDirection(null,blank,width,height)===null,'First camera frame never triggers navigation');
+check(motionDirection(blank,frame('left'),width,height)==='left','Motion on the left selects previous');
+check(motionDirection(blank,frame('right'),width,height)==='right','Motion on the right selects next');
+check(motionDirection(blank,new Uint8ClampedArray(width*height*4).fill(255),width,height)===null,'Whole-frame lighting change does not become a gesture');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../stand.js',import.meta.url),'utf8');
+check(html.includes('Ilustrasi, bukan data kolam') && html.includes('Contoh untuk penjelasan'),'Illustrative data is explicitly labeled');
+check(!/api\/|gemini|apiKey|api-key|Bearer|fetch\(/i.test(app),'Guide does not call sensors, bot APIs, or external inference services');
+console.log(JSON.stringify({status:'passed',checks,scope:'guides,illustrations,recognition,motion,storage,frontend-only'}));
