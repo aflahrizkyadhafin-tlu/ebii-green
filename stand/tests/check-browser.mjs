@@ -1,99 +1,58 @@
 import assert from 'node:assert/strict';
-import { mkdirSync,writeFileSync } from 'node:fs';
-import { topics } from '../topics.js';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {topics} from '../topics.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'/root/.npm/_npx/e41f203b7505f1fb/node_modules/playwright/index.mjs');
-const base=process.env.STAND_TEST_URL||'http://127.0.0.1:8298';
-assert(new URL(base).hostname==='127.0.0.1' && new URL(base).port==='8298','Camera/model checks require the isolated local stand.');
-const output=process.env.STAND_QA_DIR||'/tmp/sivia-stand-qa';mkdirSync(output,{recursive:true});
-let checks=0;const check=(value,reason)=>{assert(value,reason);checks++;};
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+const base=process.env.STAND_TEST_URL||'http://127.0.0.1:8298';assert.equal(new URL(base).origin,'http://127.0.0.1:8298');
+const output=process.env.STAND_QA_DIR||'/tmp/sivia-stand-three-qa';mkdirSync(output,{recursive:true});
+const sizes=[[320,568],[360,640],[390,844],[568,320],[844,390],[768,1024],[1024,600],[1280,720],[1366,768],[1536,864],[1600,950],[1920,800],[1920,1080]];
+let checks=0;const check=(value,message)=>{assert(value,message);checks++;},hash=data=>createHash('sha256').update(data).digest('hex');
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
 const errors=[],requests=[];
 try {
-  const context=await browser.newContext({viewport:{width:1920,height:1080}}),page=await context.newPage();
-  page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>requests.push({url:request.url(),method:request.method()}));
-  const response=await page.goto(base+'/stand');check(response.status()===200,'Canonical no-slash stand route responds');
-  await page.locator('.topic-button[aria-current=true]').waitFor();await page.waitForTimeout(1200);
-  check((await page.title()).includes('Stand Interaktif EBII'),'Stand has its own title');
-  check(await page.evaluate(()=>document.documentElement.scrollHeight===1080 && document.documentElement.scrollWidth===1920),'1920 by 1080 exhibition fills exactly one screen');
-  check(!requests.some(request=>request.url.includes('vendor/')),'Animation mode does not load camera ML resources');
-  for(const selector of ['.topic-button[aria-current=true]','.mode-picker button[aria-pressed=true]']) {
-    const button=page.locator(selector);await button.hover();await page.waitForTimeout(220);
-    const contrast=await button.evaluate(el=>{
-      const style=getComputedStyle(el),luminance=color=>{const c=color.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;};
-      const a=luminance(style.color),b=luminance(style.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-    });
-    check(contrast>=4.5,'Selected control text remains readable while hovered: '+selector);
+  const context=await browser.newContext({viewport:{width:1920,height:1080},hasTouch:true}),page=await context.newPage();
+  await page.addInitScript(()=>{window.__cameraCalls=0;if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>{window.__cameraCalls++;throw new Error('Camera must not be used');};});
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push({url:r.url(),method:r.method()}));
+  const response=await page.goto(base+'/stand');check(response.status()===200,'Stand responds');check(response.headers()['permissions-policy'].includes('camera=()'),'Camera permission is explicitly disabled');
+  await page.waitForFunction(()=>document.querySelector('#scene-canvas').dataset.ready==='true'&&Number(document.querySelector('#scene-canvas').dataset.frames)>1,null,{timeout:30000});
+  check(await page.locator('#scene-canvas').evaluate(canvas=>Boolean(canvas.getContext('webgl2'))),'Actual WebGL 2 renderer is running');
+  await page.locator('#play-toggle').click();check(await page.locator('#exhibit').evaluate(el=>el.classList.contains('paused')),'Pause stops the simulation clock');
+  for(const topic of topics){await page.locator('.topic-button[data-topic="'+topic.id+'"]').click();await page.waitForTimeout(80);check(await page.locator('#scene-canvas').getAttribute('data-model')===topic.id,'Real 3D model follows guide: '+topic.id);check(await page.locator('#guide-title').innerText()===topic.title,'Guide text follows model: '+topic.id);await page.screenshot({path:output+'/model-'+topic.id+'.png'});}
+  const pausedImage=hash(await page.locator('#scene-canvas').screenshot());await page.waitForTimeout(180);check(hash(await page.locator('#scene-canvas').screenshot())===pausedImage,'Paused 3D scene remains visually still');
+  await page.locator('.topic-button[data-topic=sistem]').click();await page.waitForTimeout(100);const overview=await page.locator('#scene-canvas').boundingBox();let picked;
+  for(const fractionX of [.7,.75,.8,.85,.9]){for(const fractionY of [.3,.4,.5,.6,.7,.8]){const x=overview.x+overview.width*fractionX,y=overview.y+overview.height*fractionY;await page.mouse.move(x,y);if(/meter|pembacaan listrik/i.test(await page.locator('#part-name').innerText())){picked={x,y};break;}}if(picked)break;}
+  check(Boolean(picked),'Raycasting finds the actual 3D electricity meter');await page.mouse.click(picked.x,picked.y);check(await page.locator('#scene-canvas').getAttribute('data-model')==='energi','Tapping the model opens its corresponding guide');
+  await page.locator('.topic-button[data-topic=ph]').click();await page.waitForTimeout(100);const beforeDrag=hash(await page.locator('#scene-canvas').screenshot());
+  const rect=await page.locator('#scene-canvas').boundingBox(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+130,y+40,{steps:8});await page.mouse.up();await page.mouse.move(5,5);await page.waitForTimeout(100);
+  check(hash(await page.locator('#scene-canvas').screenshot())!==beforeDrag,'Mouse drag rotates the actual rendered model');
+  check(await page.locator('[data-mode=explore]').getAttribute('aria-pressed')==='true','Interacting enters Explore mode');
+  const beforeZoom=hash(await page.locator('#scene-canvas').screenshot());await page.locator('#zoom-in').click();await page.waitForTimeout(80);check(hash(await page.locator('#scene-canvas').screenshot())!==beforeZoom,'Zoom button changes the 3D view');
+  await page.locator('#reset-view').click();await page.waitForTimeout(80);check(hash(await page.locator('#scene-canvas').screenshot())===beforeDrag,'Reset restores the original view');
+  const cdp=await context.newCDPSession(page);const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map((p,index)=>({id:index+1,x:p[0],y:p[1],radiusX:3,radiusY:3,force:1}))});
+  const beforePinch=hash(await page.locator('#scene-canvas').screenshot());await touch('touchStart',[[x-50,y],[x+50,y]]);await touch('touchMove',[[x-100,y],[x+100,y]]);await touch('touchEnd',[]);await page.waitForTimeout(100);
+  check(hash(await page.locator('#scene-canvas').screenshot())!==beforePinch,'Two-finger pinch zooms the actual rendered model');check(!await page.locator('#touch-indicator').isVisible(),'Touch indicator clears on release');
+  await page.locator('#scene-canvas').focus();await page.keyboard.press('ArrowRight');await page.keyboard.press('+');await page.keyboard.press('0');check(await page.locator('#scene').getAttribute('data-topic')==='ph','Canvas keyboard controls rotate and zoom without changing guide');
+  await page.locator('.step-button').nth(2).click();check(await page.locator('#scene').getAttribute('data-step')==='2','Step buttons select the teaching phase');
+  await page.locator('#help-open').click();check(await page.locator('#help-dialog').isVisible(),'Help opens');await page.keyboard.press('Escape');check(!await page.locator('#help-dialog').isVisible(),'Help closes with Escape');
+  await page.locator('#fullscreen').click();check(await page.evaluate(()=>Boolean(document.fullscreenElement)),'Fullscreen enters');await page.locator('#fullscreen').click();check(await page.evaluate(()=>!document.fullscreenElement),'Fullscreen exits');
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});if(await page.locator('.view-switch').isVisible())await page.locator('.view-switch [data-view=guide]').click();
+    const failures=await page.evaluate(()=>{const out=[],parent=document.querySelector('.workspace').getBoundingClientRect();for(const button of document.querySelectorAll('.topic-button')){button.click();for(const el of document.querySelectorAll('#guide-title,#guide-description,.example-reading,.step-button,#detail-open')){if(!el.getClientRects().length)continue;const r=el.getBoundingClientRect();if(r.top<parent.top-1||r.bottom>parent.bottom+1||r.left<0||r.right>innerWidth+1)out.push(button.dataset.topic+':'+(el.id||el.className));}}return out;});
+    check(!failures.length,'All 12 guides fit at '+width+'x'+height+': '+failures.join(','));
+    check(await page.evaluate(()=>document.documentElement.scrollHeight===innerHeight&&document.documentElement.scrollWidth===innerWidth&&document.body.scrollHeight===innerHeight),'No document scroll at '+width+'x'+height);
+    check(await page.locator('button:not(:disabled),select').evaluateAll(elements=>elements.every(el=>{if(!el.getClientRects().length)return true;const r=el.getBoundingClientRect();return r.width>=43.9&&r.height>=43.9&&r.top>=0&&r.bottom<=innerHeight+1;})),'Visible controls fit and keep 44 px targets at '+width+'x'+height);
+    if(width===320||width===1366)await page.screenshot({path:output+'/guide-'+width+'x'+height+'.png'});
+    await page.locator('#detail-open').evaluate(button=>button.click());check(await page.locator('#detail-dialog').isVisible(),'Full explanation accessible at '+width+'x'+height);await page.keyboard.press('Escape');
+    if(await page.locator('.view-switch').isVisible())await page.locator('.view-switch [data-view=scene]').click();
+    check(await page.locator('#scene-canvas').evaluate(el=>el.getBoundingClientRect().height>=60),'3D canvas retains usable space at '+width+'x'+height);
+    if(width===320||width===1366)await page.screenshot({path:output+'/scene-'+width+'x'+height+'.png'});
   }
-  await page.mouse.move(0,0);
-  await page.screenshot({path:output+'/stand-1920.png',fullPage:true});
-  await page.getByRole('button',{name:'Jeda panduan',exact:false}).click();
-  check(await page.locator('#exhibit').evaluate(el=>el.classList.contains('paused')),'Pause controls continuous animations');
-  for(const topic of topics) {
-    await page.locator('.topic-button[data-topic="'+topic.id+'"]').click();
-    check((await page.locator('#guide-title').innerText())===topic.title,'Guide heading updates: '+topic.id);
-    check((await page.locator('#scene').getAttribute('data-topic'))===topic.id && (await page.locator('#topic-art').innerHTML()).length>300,'Artwork updates: '+topic.id);
-    check(await page.evaluate(()=>!document.querySelector('.sensor-group')||getComputedStyle(document.querySelector('.sensor-group')).opacity==='1'),'Paused guide remains fully visible: '+topic.id);
-  }
-  await page.locator('.topic-button[data-topic="ph"]').click();
-  await page.locator('.step-button').nth(2).click();check(await page.locator('#scene').getAttribute('data-step')==='2','Lesson buttons control the animated stage');
-  await page.getByRole('button',{name:'Panduan berikutnya',exact:true}).click();check(await page.locator('#scene').getAttribute('data-topic')==='do','Next guide works');
-  await page.getByRole('button',{name:'Panduan sebelumnya',exact:true}).click();check(await page.locator('#scene').getAttribute('data-topic')==='ph','Previous guide works');
-  await page.locator('body').click({position:{x:10,y:10}});await page.keyboard.press('ArrowRight');check(await page.locator('#scene').getAttribute('data-topic')==='do','Keyboard navigation works');
-  await page.getByRole('button',{name:'Cara menggunakan',exact:false}).click();check(await page.locator('#help-dialog').isVisible(),'Usage guide opens');await page.keyboard.press('Escape');check(!await page.locator('#help-dialog').isVisible(),'Usage dialog closes with Escape');
-  await page.getByRole('button',{name:'Layar penuh',exact:false}).click();check(await page.evaluate(()=>Boolean(document.fullscreenElement)),'Fullscreen enters on request');await page.getByRole('button',{name:'Keluar layar penuh',exact:false}).click();check(await page.evaluate(()=>!document.fullscreenElement),'Fullscreen exits');
-  for(const [width,height] of [[320,844],[390,844],[768,1024],[1024,768],[1280,800],[1920,1080]]) {
-    await page.setViewportSize({width,height});
-    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Responsive width has no horizontal overflow: '+width);
-    const failures=await page.locator('button:not([disabled])').evaluateAll(elements=>elements.filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&(r.width<43.9||r.height<43.9);}).map(el=>el.id||el.textContent));
-    check(!failures.length,'Controls retain a usable target size: '+width+' '+failures.join(','));
-    if(width===390) await page.screenshot({path:output+'/stand-mobile.png',fullPage:true});
-  }
-  await page.setViewportSize({width:1920,height:1080});
-  await page.locator('.topic-button[data-topic="ph"]').click();await page.screenshot({path:output+'/stand-ph-1920.png',fullPage:true});
-  if(await page.locator('#exhibit').evaluate(el=>el.classList.contains('paused'))) await page.getByRole('button',{name:'Lanjutkan panduan',exact:false}).click();
-  const autoplay=await browser.newContext({viewport:{width:1920,height:1080}}),autoPage=await autoplay.newPage();await autoPage.goto(base+'/stand');
-  const autoCheck=autoPage.waitForFunction(()=>document.querySelector('#scene').dataset.topic==='suhu',null,{timeout:23000}).then(()=>true,error=>error);
-
-  await page.getByRole('button',{name:'Gerakan kamera',exact:true}).click();await page.getByRole('button',{name:'Aktifkan kamera',exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('#camera-video').srcObject?.active && document.querySelector('#camera-toggle').textContent==='Matikan kamera');
-  check(/telunjuk/i.test(await page.locator('#camera-status').innerText()),'Finger mode starts a real browser camera stream');
-  await page.evaluate(()=>{window.__track=document.querySelector('#camera-video').srcObject.getVideoTracks()[0];});
-  await page.getByRole('button',{name:'Animasi otomatis',exact:true}).click();check(await page.evaluate(()=>window.__track.readyState==='ended'),'Changing to animation stops camera tracks');
-  await page.getByRole('button',{name:'Kenali alat',exact:true}).click();await page.getByRole('button',{name:'Aktifkan kamera',exact:true}).click();
-  await page.waitForFunction(()=>!document.querySelector('#teach-open').disabled,null,{timeout:45000});
-  check((await page.locator('#camera-status').innerText()).includes('Belum ada cukup contoh'),'Untrained recognition explains required examples without guessing');
-  await page.getByRole('button',{name:'Ajari kamera',exact:true}).click();
-  await page.evaluate(async()=>{
-    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;const ctx=canvas.getContext('2d');
-    window.__fixtureCanvas=canvas;window.__paintFixture=(type)=>{ctx.fillStyle='#e5e1cf';ctx.fillRect(0,0,640,480);if(type==='probe'){ctx.fillStyle='#1b5667';ctx.fillRect(290,140,60,42);ctx.fillStyle='#5c6361';ctx.fillRect(305,182,30,160);ctx.fillStyle='#f0c260';ctx.fillRect(307,321,26,25);}else{ctx.fillStyle='#111c19';ctx.fillRect(220,150,200,180);ctx.fillStyle='#acd8b7';ctx.fillRect(237,172,166,67);ctx.fillStyle='#111c19';ctx.font='35px Arial';ctx.fillText('220 V',250,218);ctx.fillStyle='#909186';ctx.fillRect(240,270,160,30);}};
-    window.__paintFixture('probe');window.__fixtureStream=canvas.captureStream(10);const video=document.querySelector('#camera-video');video.srcObject=window.__fixtureStream;await video.play();
-  });
-  const train=async(id,type)=>{await page.locator('#teach-topic').selectOption(id);await page.evaluate(type=>window.__paintFixture(type),type);await page.waitForTimeout(200);for(let i=1;i<=3;i++){await page.getByRole('button',{name:'Simpan contoh',exact:true}).click();await page.waitForFunction(({id,count})=>JSON.parse(localStorage.getItem('sivia.stand.examples.mobilenet025.v1')||'{}')[id]?.length===count,{id,count:i});}};
-  await train('ph','probe');await train('energi','meter');
-  check((await page.locator('#teach-status').innerText()).includes('2 alat'),'Real local CNN embeddings are captured for two equipment classes');
-  await page.getByRole('button',{name:'Tutup pengajaran kamera',exact:true}).click();
-  await page.locator('.topic-button[data-topic="do"]').click();await page.evaluate(()=>window.__paintFixture('probe'));
-  await page.waitForFunction(()=>document.querySelector('#scene').dataset.topic==='ph',null,{timeout:15000});
-  check((await page.locator('#camera-status').innerText()).includes('Cocok dengan contoh'),'Camera recognition opens a guide after stable actual embedding matches');
-  await page.getByRole('button',{name:'Ajari kamera',exact:true}).click();
-  const tensorMemory=await page.evaluate(async()=>{const {imageVector}=await import('/stand/recognition.js');const before=tf.memory().numTensors;for(let i=0;i<12;i++)await imageVector(window.__fixtureCanvas);return {before,after:tf.memory().numTensors};});
-  check(tensorMemory.after===tensorMemory.before,'Repeated image inference disposes temporary tensors');
-  await page.locator('#teach-topic').selectOption('energi');await page.getByRole('button',{name:'Hapus contoh alat ini',exact:true}).click();
-  check((await page.locator('#teach-count').innerText()).startsWith('0 contoh'),'Deleting one class removes only that class');
-  check(await page.evaluate(()=>JSON.parse(localStorage.getItem('sivia.stand.examples.mobilenet025.v1')).ph.length===3),'Other learned classes are preserved');
-  await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('#camera-status').textContent.includes('cukup contoh'));check(true,'Removing a learned class returns recognition to its untrained state');await page.screenshot({path:output+'/stand-camera-1920.png',fullPage:true});
-  await page.getByRole('button',{name:'Matikan kamera',exact:true}).click();check(await page.locator('#camera-video').evaluate(video=>video.srcObject===null),'Camera stop clears the preview stream');
-  await page.evaluate(()=>window.__fixtureStream.getTracks().forEach(track=>track.stop()));
-  await page.reload();check(await page.evaluate(()=>JSON.parse(localStorage.getItem('sivia.stand.examples.mobilenet025.v1')).ph.length===3),'Learned visual examples survive a reload locally');
-  const reducedContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),reducedPage=await reducedContext.newPage();await reducedPage.goto(base+'/stand');
-  check(await reducedPage.locator('#exhibit').evaluate(el=>el.classList.contains('paused')),'Reduced-motion preference starts the page paused');
-  check(await reducedPage.locator('.water-ripples').evaluate(el=>getComputedStyle(el).animationName)==='none','Reduced-motion preference removes decorative animation');
-  const deniedContext=await browser.newContext(),denied=await deniedContext.newPage();await denied.addInitScript(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Denied','NotAllowedError'));});await denied.goto(base+'/stand');await denied.getByRole('button',{name:'Gerakan kamera',exact:true}).click();await denied.getByRole('button',{name:'Aktifkan kamera',exact:true}).click();
-  await denied.waitForFunction(()=>document.querySelector('#camera-status').textContent.includes('ditolak'));check(true,'Camera permission denial has a usable recovery message');
-  const blockedContext=await browser.newContext(),blocked=await blockedContext.newPage();await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Blocked','SecurityError');}}));await blocked.goto(base+'/stand');check(await blocked.locator('.topic-button').count()===12,'Blocked storage does not break animation or manual selection');
-  check((await autoCheck)===true,'Autoplay advances to the next guide without interaction');
-  check(requests.every(request=>request.method==='GET' && new URL(request.url).origin===base),'Camera analysis and training make no uploads or third-party requests');
-  check(errors.length===0,'Application and model load have no unhandled browser errors: '+errors.join(';'));
-  const result={status:'passed',checks,viewports:[320,390,768,1024,1280,1920],camera:'Chromium synthetic device and canvas fixtures',model:'real local MobileNet embeddings',physical_sensor_accuracy:'not measured',backend_requests:0};
-  writeFileSync(output+'/verification.json',JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify(result));
-} finally {await browser.close();}
+  const reducedContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),reducedPage=await reducedContext.newPage();await reducedPage.goto(base+'/stand');check(await reducedPage.locator('#exhibit').evaluate(el=>el.classList.contains('paused')),'Reduced-motion preference starts paused');
+  const unavailableContext=await browser.newContext(),unavailable=await unavailableContext.newPage();await unavailable.addInitScript(()=>{const native=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2'&&!window.__allowWebGL?null:native.call(this,type,...args);};});await unavailable.goto(base+'/stand');await unavailable.locator('#render-retry').waitFor();check((await unavailable.locator('#render-status').innerText()).includes('WebGL 2'),'Unavailable WebGL has a usable explanation and retry');check(await unavailable.locator('.topic-button').count()===12,'Text guides remain usable without WebGL');
+  check(await unavailable.locator('#zoom-in').isDisabled(),'3D controls are disabled when rendering is unavailable');
+  await unavailable.evaluate(()=>{window.__allowWebGL=true;});await unavailable.locator('#render-retry').click();await unavailable.waitForFunction(()=>document.querySelector('#scene-canvas').dataset.ready==='true');check(!await unavailable.locator('#render-status').isVisible(),'Retry recovers when WebGL becomes available');check(await unavailable.locator('#zoom-in').isEnabled(),'3D controls become usable after recovery');
+  await page.evaluate(()=>{window.__lostContext=document.querySelector('#scene-canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.__lostContext.loseContext();});await page.waitForFunction(()=>document.querySelector('#scene-canvas').dataset.ready==='false');check(await page.locator('#render-status').isVisible(),'Graphics context loss has visible recovery feedback');await page.waitForTimeout(1200);await page.evaluate(()=>window.__lostContext.restoreContext());await page.waitForFunction(()=>document.querySelector('#scene-canvas').dataset.ready==='true',null,{timeout:20000});check(!await page.locator('#render-status').isVisible(),'Graphics context restores without losing guide controls');
+  check(await page.evaluate(()=>window.__cameraCalls===0),'No camera access was requested');check(requests.every(r=>r.method==='GET'&&new URL(r.url).origin===base),'All runtime requests stay on the local static origin');check(errors.length===0,'No unhandled errors: '+errors.join(';'));
+  const report={status:'passed',checks,models:12,viewports:sizes.map(([w,h])=>w+'x'+h),renderer:'actual Three.js r187 / Chromium WebGL 2, SwiftShader in headless QA',touch:'CDP two-finger pinch and native Pointer Events',camera_calls:0,backend_requests:0};writeFileSync(output+'/verification.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
+}finally{await browser.close();}

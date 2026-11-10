@@ -4,115 +4,71 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#082b23">
-  <meta name="description" content="Stand interaktif EBII: panduan animasi sensor kualitas air, logger, meter listrik, aerator, dan brush untuk budidaya nila.">
-  <title>Stand Interaktif EBII | Kenali sensor dan alat</title>
+  <meta name="description" content="Jelajahi model 3D sensor, kolam nila, logger, meter listrik, aerator dan brush EBII dengan sentuhan atau mouse.">
+  <title>Stand 3D EBII | Sensor dan alat budidaya nila</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/stand/stand.css?v=20261110-3">
-  <script type="module" src="/stand/stand.js?v=20261110-3"></script>
+  <link rel="stylesheet" href="/stand/stand.css?v=three-1">
+  <script type="module" src="/stand/stand.js?v=three-1"></script>
 </head>
 <body>
   <a class="skip" href="#panduan">Langsung ke panduan</a>
-  <div class="exhibit" id="exhibit">
+  <div class="exhibit" id="exhibit" data-view="scene">
     <header class="masthead">
       <a class="brand" href="https://ebii.sivia.web.id" aria-label="Buka website EBII"><img src="/stand/assets/ebii-logo.png" width="224" height="112" alt="EBII Green System"></a>
-      <p class="exhibit-label">Stand interaktif<span>Sensor, air, dan kehidupan nila</span></p>
+      <p class="exhibit-label">Stand 3D interaktif<span>Sensor, air, dan kehidupan nila</span></p>
       <div class="mode-picker" role="group" aria-label="Mode panduan">
         <button type="button" data-mode="auto" aria-pressed="true">Animasi otomatis</button>
-        <button type="button" data-mode="motion" aria-pressed="false">Gerakan kamera</button>
-        <button type="button" data-mode="recognize" aria-pressed="false">Kenali alat</button>
+        <button type="button" data-mode="explore" aria-pressed="false">Jelajah 3D</button>
       </div>
       <button class="quiet fullscreen" id="fullscreen" type="button">Layar penuh <span aria-hidden="true">⛶</span></button>
     </header>
-
     <main class="workspace" id="panduan">
       <div class="compact-navigation">
         <label for="topic-select">Panduan</label><select id="topic-select" aria-label="Pilih panduan sensor dan alat"></select>
-        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Animasi</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button></div>
+        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Model 3D</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button></div>
       </div>
       <nav class="topic-rail" aria-label="Pilih panduan sensor dan alat">
         <div class="rail-heading"><span>Panduan</span><span id="topic-count">01 / 12</span></div>
         <div id="topic-list"></div>
       </nav>
-
-      <section class="scene-column" aria-label="Animasi cara kerja">
-        <div class="scene-top"><span id="scene-category">Dari kolam ke petambak</span><span class="simulation-label">Ilustrasi, bukan data kolam</span></div>
+      <section class="scene-column" aria-label="Model 3D sensor dan alat">
+        <div class="scene-top"><span id="scene-category">Dari kolam ke petambak</span><span class="simulation-label">Model ilustrasi, bukan data kolam</span></div>
         <div class="scene" id="scene" data-topic="sistem" data-step="0">
-          <svg id="scene-svg" viewBox="0 0 900 700" role="img" aria-labelledby="scene-svg-title scene-svg-description">
-            <title id="scene-svg-title">Ilustrasi sistem pemantauan kolam EBII</title>
-            <desc id="scene-svg-description">Kolam nila, sensor, dan alat yang terhubung melalui logger.</desc>
-            <defs>
-              <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#27796a" stop-opacity=".5"/><stop offset="1" stop-color="#0c4236" stop-opacity=".9"/></linearGradient>
-              <linearGradient id="steel" x1="0" x2="1"><stop stop-color="#7b9e95"/><stop offset=".42" stop-color="#e5eee8"/><stop offset="1" stop-color="#8aa99f"/></linearGradient>
-              <clipPath id="pond-clip"><path d="M155 370 A295 108 0 0 1 745 370 V510 A295 108 0 0 1 155 510Z"/></clipPath>
-              <g id="fish-shape"><path d="M0 0Q40-30 85-8L111-31L105 0L112 29L85 9Q40 31 0 0Z"/><path d="M33-13L47-30L67-14M32 12L49 28L64 14"/><circle cx="17" cy="-2" r="3" fill="#082b23"/></g>
-            </defs>
-            <g id="scene-base">
-              <ellipse cx="450" cy="612" rx="312" ry="31" fill="#041e18"/>
-              <path d="M135 365V510A315 127 0 0 0 765 510V365" fill="#143f33" stroke="#6c9985" stroke-width="2"/>
-              <path d="M155 370 A295 108 0 0 1 745 370V510A295 108 0 0 1 155 510Z" fill="url(#water)"/>
-              <ellipse cx="450" cy="365" rx="315" ry="122" fill="#103c30" stroke="#9cc9b6" stroke-width="3"/>
-              <ellipse cx="450" cy="370" rx="294" ry="106" fill="#226955" opacity=".75"/>
-              <g clip-path="url(#pond-clip)">
-                <g class="water-ripples" fill="none" stroke="#a6ddc4" stroke-width="1.5"><ellipse cx="450" cy="376" rx="200" ry="66"/><ellipse cx="450" cy="380" rx="110" ry="34"/><path d="M160 483Q300 457 450 488T742 486"/></g>
-                <g class="fish fish-one" fill="#9ed0af" stroke="#9ed0af"><use href="#fish-shape" x="270" y="485"/></g>
-                <g class="fish fish-two" fill="#659d85" stroke="#659d85"><use href="#fish-shape" x="520" y="531" transform="rotate(180 570 531)"/></g>
-                <g class="fish fish-three" fill="#c6d9ad" stroke="#c6d9ad"><use href="#fish-shape" x="420" y="425" transform="scale(.7) translate(170 170)"/></g>
-              </g>
-              <path d="M135 365V510A315 127 0 0 0 765 510V365" fill="none" stroke="#719e88" stroke-width="2"/>
-              <text class="diagram-label" x="450" y="658" text-anchor="middle">KOLAM BUDIDAYA NILA</text>
-            </g>
-            <g id="topic-art"></g>
-          </svg>
+          <canvas id="scene-canvas" width="1280" height="720" tabindex="0" role="img" aria-label="Model 3D sistem kolam EBII. Geser untuk memutar; dua jari atau roda mouse untuk zoom." aria-describedby="scene-instructions"></canvas>
+          <p class="render-status" id="render-status" role="status">Menyiapkan model 3D sensor dan alat…</p>
+          <button class="render-retry" id="render-retry" type="button" hidden>Coba tampilkan 3D lagi</button>
         </div>
-        <p class="scene-caption" id="scene-caption">Satu alur, dari kolam ke petambak.</p>
-        <div class="flow-strip" aria-label="Alur informasi"><span>Air kolam</span><span aria-hidden="true">⟶</span><span>Sensor & logger</span><span aria-hidden="true">⟶</span><span>Informasi petambak</span></div>
+        <div class="model-controls" role="group" aria-label="Kontrol sudut model 3D"><button type="button" class="quiet" id="zoom-out" aria-label="Perkecil model" disabled>−</button><button type="button" class="quiet" id="zoom-in" aria-label="Perbesar model" disabled>+</button><button type="button" class="quiet" id="reset-view" disabled>Atur ulang sudut</button><span id="part-name" role="status">Sentuh alat untuk membuka panduannya.</span></div>
+        <p class="scene-instructions" id="scene-instructions">Geser untuk memutar. Pinch atau roda mouse untuk zoom. Ketuk alat untuk memilih.</p>
+        <p class="scene-caption" id="scene-caption">Model ilustrasi sistem budidaya nila.</p>
       </section>
-
       <section class="guide-column" aria-labelledby="guide-title">
         <div id="guide-content">
           <h1 id="guide-title">Kenali air.<br>Pahami alatnya.</h1>
-          <p class="guide-description" id="guide-description">Ikuti perjalanan pengukuran dari air kolam hingga menjadi informasi untuk petambak.</p>
+          <p class="guide-description" id="guide-description">Jelajahi sensor dan alat melalui model 3D.</p>
           <div class="example-reading"><span id="reading-label">Budidaya yang terpantau</span><div><strong id="reading-value">Nila</strong><span id="reading-unit">EBII</span></div><small>Contoh untuk penjelasan</small></div>
           <p class="guide-detail" id="guide-detail">Pilih panduan atau biarkan animasi berjalan.</p>
           <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Tahap cara kerja"></div>
           <button class="quiet detail-open" id="detail-open" type="button">Penjelasan lengkap</button>
         </div>
-        <section class="camera-panel" id="camera-panel" aria-label="Kamera panduan" hidden>
-          <div class="camera-preview" id="camera-preview"><video id="camera-video" width="640" height="480" autoplay playsinline muted></video><div class="camera-reticle" aria-hidden="true"></div><span class="finger-marker" id="finger-marker" hidden aria-hidden="true"></span><span class="camera-preview-label" id="camera-preview-label">Kamera belum aktif</span></div>
-          <p id="camera-status" role="status">Aktifkan kamera untuk memulai.</p>
-          <p class="hand-status" id="hand-status" role="status">Telunjuk menjadi penunjuk layar setelah kamera diaktifkan.</p>
-          <div class="camera-actions"><button type="button" id="camera-toggle">Aktifkan kamera</button><button type="button" id="teach-open" hidden>Ajari kamera</button></div>
-          <p class="camera-privacy">Video diproses di browser. Tidak direkam atau dikirim ke server.</p>
-        </section>
       </section>
     </main>
-
     <footer class="playback">
-      <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda panduan <span aria-hidden="true">Ⅱ</span></button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
+      <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda panduan Ⅱ</button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
       <div class="timeline"><div class="timeline-track"><div id="timeline-progress"></div></div><p id="playback-caption">Animasi berjalan otomatis. Pilih panduan kapan saja.</p></div>
       <button class="quiet help-open" id="help-open" type="button">Cara menggunakan <span aria-hidden="true">?</span></button>
     </footer>
   </div>
-  <canvas id="finger-effects" width="1920" height="1080" aria-hidden="true"></canvas>
+  <span id="touch-indicator" hidden aria-hidden="true"></span>
   <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
-  <noscript><p class="no-script">Aktifkan JavaScript untuk menjalankan animasi interaktif dan kamera. Halaman ini adalah panduan ilustrasi sensor EBII.</p></noscript>
-
+  <noscript><p class="no-script">Aktifkan JavaScript untuk menjalankan model 3D. Halaman ini adalah panduan ilustrasi sensor EBII.</p></noscript>
   <dialog id="help-dialog" aria-labelledby="help-title">
-    <div class="dialog-heading"><h2 id="help-title">Tiga cara menjelajahi kolam</h2><button type="button" data-close="help-dialog" aria-label="Tutup petunjuk">×</button></div>
-    <ol class="help-list"><li><strong>Animasi otomatis</strong><p>Panduan berpindah sendiri. Gunakan Jeda untuk membaca lebih lama, atau pilih sensor di menu.</p></li><li><strong>Gerakan kamera</strong><p>Aktifkan kamera dan tunjukkan telunjuk. Titik bercahaya mengikuti jari ke seluruh layar. Tahan titik pada tombol selama satu detik untuk memilih. Tekuk telunjuk untuk menghentikan pilihan.</p></li><li><strong>Kenali alat</strong><p>Rekam sedikitnya tiga contoh untuk masing-masing dari dua alat melalui Ajari kamera. Setelah itu, arahkan alat ke tengah bingkai untuk membuka panduannya. Efek telunjuk juga tersedia saat kamera aktif.</p></li></ol>
-    <p>Alat yang bentuknya sangat mirip mungkin tidak dapat dibedakan. Jika belum yakin, sistem tidak mengganti panduan; Anda tetap dapat memilihnya secara manual.</p>
-    <p>Panah kiri/kanan mengganti panduan, spasi menjeda, dan tombol Layar penuh memperluas tampilan. Kamera memerlukan HTTPS serta izin browser.</p>
+    <div class="dialog-heading"><h2 id="help-title">Jelajahi kolam dalam 3D</h2><button type="button" data-close="help-dialog" aria-label="Tutup petunjuk">×</button></div>
+    <ol class="help-list"><li><strong>Pilih sensor atau alat</strong><p>Ketuk alat pada model keseluruhan, pilih namanya pada menu, atau gunakan panah panduan.</p></li><li><strong>Putar dan perbesar</strong><p>Geser satu jari atau drag mouse untuk memutar. Pinch dua jari atau gunakan roda mouse untuk zoom. Atur ulang sudut mengembalikan pandangan awal.</p></li><li><strong>Ikuti prosesnya</strong><p>Animasi otomatis berpindah panduan. Jelajah 3D mempertahankan alat pilihan. Tombol Jeda menghentikan gerakan. Pilih tahap untuk membaca urutan cara kerja.</p></li></ol>
+    <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain. Gerakan tangan di udara memerlukan perangkat pendeteksi tambahan.</p>
+    <p>Keyboard: fokuskan model, lalu gunakan panah untuk memutar, +/− untuk zoom, dan 0 untuk atur ulang. Di luar model, panah kiri/kanan mengganti panduan dan spasi menjeda.</p>
+    <p>Semua model dan angka adalah ilustrasi. Bentuk komponen dapat berbeda dari alat yang dipasang; ini bukan petunjuk pengawatan atau kalibrasi pabrikan.</p>
   </dialog>
   <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-heading"><h2 id="detail-title">Penjelasan panduan</h2><button type="button" data-close="detail-dialog" aria-label="Tutup penjelasan">×</button></div><p id="detail-description"></p><p id="detail-text"></p><p id="detail-cue"></p></dialog>
-  <dialog id="teach-dialog" aria-labelledby="teach-title">
-    <div class="dialog-heading"><h2 id="teach-title">Ajari kamera mengenali alat</h2><button type="button" data-close="teach-dialog" aria-label="Tutup pengajaran kamera">×</button></div>
-    <p>Arahkan alat ke tengah bingkai kamera. Simpan contoh dari jarak dan sudut yang sedikit berbeda, dengan latar yang tidak mendominasi.</p>
-    <div id="teach-preview-slot"></div>
-    <label for="teach-topic">Alat atau sensor yang diperlihatkan</label><select id="teach-topic"></select>
-    <p id="teach-count" role="status">Belum ada contoh.</p>
-    <div class="teach-actions"><button type="button" id="capture-example">Simpan contoh</button><button type="button" class="quiet" id="delete-examples">Hapus contoh alat ini</button></div>
-    <p id="teach-status" role="status">Contoh berupa ciri visual, disimpan hanya di browser ini. Tidak ada foto atau video yang diunggah.</p>
-    <div id="learned-list"></div>
-  </dialog>
 </body>
 </html>
