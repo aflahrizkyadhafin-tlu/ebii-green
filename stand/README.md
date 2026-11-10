@@ -65,6 +65,50 @@ tombol tutup tetap terlihat. Setiap pilihan perlu ditahan satu detik; setelah
 berhasil, pindahkan telunjuk atau tekuk jari sebelum memilih kembali. Ini
 mencegah pilihan pada dialog ikut menekan elemen di belakangnya saat ditutup.
 
+## Kegiatan melalui Interaksi
+
+- **Kenali bagian** membuka daftar kelompok fungsi alat. Dari tampilan kolam,
+  pilih salah satu dari 11 alat terlebih dahulu. Nomor pada model menunjuk
+  kelompok yang sama; memilihnya mendekatkan kamera dan menyorot bagian dengan
+  bingkai emas. Layar sempit tetap dapat memakai daftar bagian.
+- **Uraikan komponen** memisahkan kelompok bagian, kemudian **Susun kembali**
+  mengembalikan transformasinya. Gerak mekanis dan kolam disembunyikan atau
+  dihentikan saat bagian diperiksa agar model terbaca. Ini bukan model CAD
+  internal, prosedur pembongkaran, atau petunjuk pengawatan pabrikan.
+- **Simulasi kolam** berisi aerasi terhenti, permukaan probe kotor, dan koneksi
+  terputus. Tindakan pengunjung mengubah status dan animasi dari keadaan yang
+  sama. Sapuan pembersihan berlangsung tiga detik simulasi. Tidak ada skor,
+  kuis, nilai prediksi DO, atau perintah ke perangkat. Pada ponsel, tab Panduan
+  menampilkan tindakan dan hasil, sedangkan Model 3D memperlihatkan animasinya.
+- **Tur berpemandu** mengunjungi tujuh topik dengan teks Bahasa Indonesia,
+  narasi, jeda, lewati, kembali, suara aktif/mati, dan penghentian. Panah footer
+  berpindah pemberhentian; Jeda membekukan waktu dan membatalkan narasi.
+  Lanjutkan memulai narasi pemberhentian tersebut kembali. Membuka dialog atau
+  meninggalkan tab menjeda tur agar penjelasan tidak terlewati.
+- **Cubit untuk memilih** menjadi alternatif dwell satu detik. Buka jari
+  dahulu, arahkan penunjuk, lalu dekatkan ibu jari dan telunjuk. Rasio terhadap
+  ukuran telapak, dua bingkai konfirmasi, dan ambang pelepasan berbeda menahan
+  jitter. Titik dibekukan saat mencubit. Satu cubitan hanya memilih sekali;
+  lepaskan sebelum mencubit lagi, termasuk pada tombol yang sama. Tangan yang
+  masuk dalam posisi sudah mencubit tidak memilih. Pilihan ini bisa dimatikan.
+- **Mode pameran** aktif pada awal halaman. Setelah 60 detik tanpa aktivitas,
+  dialog memberi 20 detik untuk melanjutkan atau kembali sekarang. Aktivitas
+  mouse, keyboard, sentuhan, dan telunjuk yang terdeteksi memperpanjang waktu.
+  Jeda dan tur aktif menunda penghitung. Pengembalian membersihkan kegiatan,
+  menyusun komponen, menutup dialog, dan menampilkan kolam awal tanpa reload.
+  Kamera yang dimatikan tetap mati. Mode pameran bisa dimatikan; pilihan berlaku
+  selama halaman terbuka, tanpa penyimpanan preferensi atau data pengunjung.
+
+Narasi memakai `SpeechSynthesis` dan suara Bahasa Indonesia yang disediakan
+browser/perangkat, setelah tur dimulai pengunjung. Jika suara tidak tersedia,
+diblokir, atau gagal mulai, teks dan kontrol tetap berfungsi dengan status
+yang menjelaskan kendalanya. Tidak ada layanan TTS atau kunci API tambahan
+di aplikasi; suara sistem tertentu dapat memakai layanan jaringan milik
+penyedia browser. Keluaran speaker fisik belum diuji.
+
+API narasi mengikuti [dokumentasi SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis).
+Hitung mundur dan tombol nonaktif mengikuti [pedoman batas waktu W3C](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html).
+
 ## Kamera di latar
 
 `camera-tracking.js` langsung meminta `getUserMedia` tanpa menunggu klik.
@@ -106,7 +150,10 @@ bukan klaim kecepatan pada perangkat pengunjung.
 
 `models-3d.js` membangun geometri dan pose. `scene-3d.js` menangani renderer,
 lampu, kamera virtual, raycasting, putar, pinch, zoom, dan pembuangan resource.
-`stand.js` menghubungkan panduan dan waktu simulasi. `topics.js` berisi teks
+`stand.js` menghubungkan panduan, kegiatan, narasi, idle, dan waktu simulasi.
+`parts-3d.js` mengelompokkan mesh yang sudah ada tanpa mengubah koordinat aslinya.
+`experiences.js` berisi skenario, teks tur, durasi baca, dan batas waktu idle.
+`topics.js` berisi teks
 serta angka contoh. `assets/` memakai logo asli EBII.
 
 Three.js 0.187.0 berasal dari paket npm resmi `three`, berlisensi MIT. Dua
@@ -120,7 +167,10 @@ Perilaku izin mengikuti [API kamera browser](https://developer.mozilla.org/en-US
 
 ```sh
 node stand/tests/check-core.mjs
+node stand/tests/check-experiences-core.mjs
 STAND_QA_DIR=/tmp/sivia-stand-three-qa node stand/tests/check-browser.mjs
+STAND_QA_DIR=/tmp/sivia-stand-experiences node stand/tests/check-experiences-browser.mjs
+STAND_QA_DIR=/tmp/sivia-stand-mobile node stand/tests/check-experiences-mobile.mjs
 curl -fL https://storage.googleapis.com/mediapipe-assets/right_hands.jpg -o /tmp/sivia-hand-fixture.jpg
 STAND_QA_DIR=/tmp/sivia-stand-camera-qa node stand/tests/check-camera.mjs
 ```
@@ -131,12 +181,14 @@ yang tersedia, Chromium `/usr/bin/chromium`, dan kandidat Nginx terisolasi
 dukungan GPU, layar sentuh, dan kamera fisik pengunjung belum diukur. Tes 3D
 memeriksa fallback izin ditolak; tes kamera menggunakan perangkat virtual
 Chromium, model asli dengan foto tangan resmi, serta landmark terkontrol
-untuk pemilihan tombol dan alat 3D. Bukti dicatat di `QA.md` dan rilis privat.
+untuk pemilihan tombol, cubit, bagian, dan alat 3D. Siklus narasi diperiksa
+dengan API terkontrol serta fallback API/suara yang tidak tersedia pada browser;
+ini bukan bukti suara terdengar pada speaker. Bukti dicatat di `QA.md` dan rilis privat.
 
 ## Publikasi
 
 Publikasikan hanya `index.html`, `stand.css`, `stand.js`, `topics.js`,
-`models-3d.js`, `scene-3d.js`, `camera-tracking.js`, `hand-pointer.js`,
+`models-3d.js`, `scene-3d.js`, `parts-3d.js`, `experiences.js`, `camera-tracking.js`, `hand-pointer.js`,
 `hand-worker.js`, `assets/`, dan `vendor/` ke
 `/home/sivia/sivia-web-id/site/stand` melalui pergantian direktori rilis.
 Simpan backup di luar site root.

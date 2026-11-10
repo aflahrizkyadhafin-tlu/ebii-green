@@ -1,0 +1,17 @@
+export const scenarios=[
+  {id:'aerasi',topic:'sistem',title:'Aerasi terhenti',description:'Kincir dan gelembung berhenti pada model. Pilih Nyalakan aerasi untuk membandingkan gerak air.',action:'Nyalakan aerasi',result:'Kincir berputar dan gelembung muncul kembali. Aerasi membantu pertukaran gas; kadar DO sebenarnya tetap harus diukur.',initial:'Aerasi berhenti',finished:'Aerasi berjalan'},
+  {id:'kotor',topic:'brush',title:'Permukaan probe kotor',description:'Bintik cokelat menggambarkan kotoran pada probe. Pilih Jalankan brush untuk melihat sapuan pembersihan.',action:'Jalankan brush',result:'Sapuan selesai dan bintik ilustrasi berkurang. Kebersihan tidak menjamin akurasi; pemeriksaan dan kalibrasi tetap mengikuti petunjuk alat.',initial:'Probe kotor',finished:'Sapuan selesai'},
+  {id:'sinyal',topic:'logger',title:'Koneksi terputus',description:'Gelombang sinyal dan paket data berhenti pada ilustrasi. Pilih Pulihkan koneksi untuk melihat alur data kembali.',action:'Pulihkan koneksi',result:'Animasi paket kembali berjalan. Pada perangkat nyata, periksa catu daya, jaringan, dan waktu pembacaan terakhir sebelum memakai data.',initial:'Paket tertunda',finished:'Paket diteruskan'}
+];
+export function scenarioProgress(scenario,now){return !scenario||scenario.startedAt===null?0:Math.max(0,Math.min(1,(now-scenario.startedAt)/(scenario.id==='kotor'?3:1.5)));}
+export const tourStops=[
+  {topic:'sistem',title:'Selamat datang di kolam EBII',text:'Ini adalah ilustrasi kolam budidaya nila. Sensor membaca kondisi air, logger meneruskan data, dan alat pendukung membantu pengelolaan kolam. Model dan angka yang ditampilkan adalah contoh edukasi.'},
+  {topic:'ph',title:'Kenali bagian sensor',part:'tip',text:'Perhatikan ujung probe pH yang disorot. Bagian ini berinteraksi dengan air. Hindari benturan pada ujung probe dan ikuti petunjuk perawatan serta kalibrasi dari produsen alat.'},
+  {topic:'do',title:'Baca kondisi air bersama',text:'Sensor oksigen terlarut membantu memantau ketersediaan oksigen di air. Baca hasilnya bersama suhu, pH, dan kondisi ikan. Angka contoh pada layar bukan hasil pengukuran kolam Anda.'},
+  {topic:'logger',title:'Dari sensor ke informasi',part:'antenna',text:'Logger menerima pembacaan sensor dan meneruskan informasi melalui jaringan. Antena membantu koneksi. Saat koneksi terputus, periksa waktu pembacaan terakhir agar data lama tidak dianggap sebagai kondisi saat ini.'},
+  {topic:'aerator',title:'Lihat susunan aerator',explode:true,text:'Model aerator diuraikan untuk memperlihatkan pelampung, rangka, motor, dan kincir. Motor menggerakkan kincir sehingga air bergerak. Ini adalah susunan ilustrasi, bukan panduan membongkar mesin atau menyambung listrik.'},
+  {topic:'brush',title:'Jaga permukaan probe',text:'Brush memperagakan sapuan pada permukaan sensor. Pembersihan membantu mengurangi kotoran. Jadwal, bahan pembersih, dan kalibrasi harus disesuaikan dengan jenis alat yang benar-benar dipasang.'},
+  {topic:'energi',title:'Pantau listrik dan lanjutkan menjelajah',text:'Meter memperlihatkan tegangan, arus, daya aktif, energi kumulatif, faktor daya, dan frekuensi listrik. Semua nilai di sini adalah contoh. Tur selesai. Buka Interaksi untuk mencoba skenario atau memilih bagian alat sendiri.'}
+].map(stop=>({...stop,duration:Math.max(16000,stop.text.split(/\s+/).length*470+2000)}));
+
+export function kioskPhase(now,lastActivity,enabled,suspended){const elapsed=now-lastActivity;return !enabled||suspended?'active':elapsed>=80000?'reset':elapsed>=60000?'warning':'active';}

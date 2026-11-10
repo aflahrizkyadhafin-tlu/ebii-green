@@ -55,7 +55,7 @@ function probe(topic) {
       for(const x of [-.08,.08])box(root,[.055,.22,.12],steel,'Pelindung area ukur',[x,.12,0]);
       const beam=cylinder(root,.018,.12,material(colors.gold,{transparent:true,opacity:.55}),'Ilustrasi lintasan ukur',[0,.1,0]);beam.rotation.z=Math.PI/2;
     }
-    const molecule=new T.Group();molecule.position.set(.55,.65,0);root.add(molecule);
+    const molecule=new T.Group();molecule.name='Ilustrasi molekul';molecule.position.set(.55,.65,0);root.add(molecule);
     sphere(molecule,.1,gold,'Atom nitrogen',[0,0,0]);
     const count=topic.id==='nitrit'?2:3;
     for(let i=0;i<count;i++) {
@@ -102,7 +102,7 @@ function aerator() {
   const shaft=cylinder(root,.035,1.2,steel,'Poros kincir',[0,.51,0]);shaft.rotation.x=Math.PI/2;
   const rotors=[];
   for(const z of [-.4,.4]) {
-    const rotor=new T.Group();rotor.position.set(0,.51,z);root.add(rotor);rotors.push(rotor);
+    const rotor=new T.Group();rotor.name='Rakitan kincir';rotor.position.set(0,.51,z);root.add(rotor);rotors.push(rotor);
     const hub=cylinder(rotor,.11,.26,steel,'Hub kincir',[0,0,0]);hub.rotation.x=Math.PI/2;
     for(let i=0;i<8;i++){const a=i*Math.PI/4;const arm=box(rotor,[.35,.035,.06],steel,'Lengan kincir',[Math.cos(a)*.22,Math.sin(a)*.22,0]);arm.rotation.z=a;const blade=box(rotor,[.16,.25,.28],gold,'Bilah kincir',[Math.cos(a)*.4,Math.sin(a)*.4,0]);blade.rotation.z=a;}
   }
@@ -114,7 +114,7 @@ function brush() {
   box(root,[.12,1,.14],steel,'Bracket brush',[.36,.95,0]);box(root,[.33,.33,.32],green,'Motor brush',[.36,.47,0]);
   screen(root,['Brush'],.32,.12,[.36,.48,.168],'Label brush');
   const pivot=cylinder(root,.1,.15,steel,'Poros gerak brush',[.36,.46,.22]);pivot.rotation.x=Math.PI/2;
-  const arm=new T.Group();arm.position.set(.36,.46,.22);root.add(arm);
+  const arm=new T.Group();arm.name='Rakitan sikat';arm.position.set(.36,.46,.22);root.add(arm);
   tube(arm,[[0,0,0],[-.17,-.18,0],[-.36,-.27,-.14]],.027,steel,'Lengan brush');
   const head=box(arm,[.19,.11,.12],green,'Kepala brush',[-.36,-.27,-.14]);
   for(let x=0;x<5;x++)for(let z=0;z<3;z++)cylinder(arm,.008,.09,gold,'Bulu brush',[-.43+x*.035,-.365,-.19+z*.04],6);
@@ -151,6 +151,8 @@ export function buildExhibit() {
   }
   const packetMaterial=material(colors.gold,{emissive:colors.gold,emissiveIntensity:.25});
   const packet=sphere(root,.055,packetMaterial,'Ilustrasi paket pengukuran',[0,2.1,0]);packet.castShadow=false;
+  const dirt=new T.Group();dirt.name='Ilustrasi kotoran pada probe';components.get('brush').object.add(dirt);
+  const dirtMaterial=material(0x986335);for(let i=0;i<12;i++){const a=i*2.4;sphere(dirt,.025,dirtMaterial,'Bintik kotoran',[Math.cos(a)*.085,.06+(i%4)*.055,Math.sin(a)*.085]);}dirt.visible=false;
   let active='sistem';
   function select(id) {
     active=components.has(id)?id:'sistem';
@@ -158,19 +160,23 @@ export function buildExhibit() {
     packet.visible=active==='sistem'||['logger',...probeTopics.map(t=>t.id)].includes(active);
     return active==='sistem'?root:components.get(active).object;
   }
-  function update(time,step) {
+  function update(time,step,experience={}) {
+    const {scenario,progress=0,inspecting=false}=experience,air=scenario!=='aerasi'||progress>0,link=scenario!=='sinyal'||progress>0;
+    base.visible=!inspecting;
+    bubbles.visible=air;dirt.visible=scenario==='kotor'&&progress<1;dirt.scale.setScalar(1-progress*.8);
     fishes.forEach((object,index)=>{const a=time*.19+index*Math.PI/2;object.position.set(Math.cos(a)*(1.3+index*.13),-.13+Math.sin(a*1.7)*.08,Math.sin(a)*1.5);object.rotation.y=-a-Math.PI/2;object.userData.tail.rotation.y=Math.sin(time*4+index)*.18;});
     ripples.forEach((object,index)=>{const scale=1+Math.sin(time*.9+index)*.035;object.scale.set(scale,scale,1);});
     for(let i=0;i<24;i++){const t=(time*.16+i/24)%1;dummy.position.set(.95+Math.sin(i*7)*.42,-.51+t*1.08,.55+Math.cos(i*3)*.35);dummy.scale.setScalar(.5+t*.7);dummy.updateMatrix();bubbles.setMatrixAt(i,dummy.matrix);}bubbles.instanceMatrix.needsUpdate=true;
     for(const {object} of components.values()) {
-      object.userData.rotors?.forEach(rotor=>{rotor.rotation.z=-time*2.8;});
-      if(object.userData.brushArm)object.userData.brushArm.rotation.z=Math.sin(time*1.4)*.32;
-      if(object.userData.molecule)object.userData.molecule.rotation.y=time*.28;
-      object.userData.signals?.forEach((signal,index)=>{signal.material.opacity=.2+(Math.sin(time*2-index)+1)*.25;});
+      object.userData.rotors?.forEach(rotor=>{if(!inspecting)rotor.rotation.z=air?-time*2.8:0;});
+      if(object.userData.brushArm&&!inspecting)object.userData.brushArm.rotation.z=scenario==='kotor'?(progress>0&&progress<1?Math.sin(progress*Math.PI*8)*.32:0):Math.sin(time*1.4)*.32;
+      if(object.userData.molecule&&!inspecting)object.userData.molecule.rotation.y=time*.28;
+      object.userData.signals?.forEach((signal,index)=>{signal.visible=link;signal.material.opacity=.2+(Math.sin(time*2-index)+1)*.25;});
     }
     const t=(time*.3)%1;
     packet.position.set(active==='sistem'?-1.5-t*1.8:.6*t,2.16+Math.sin(t*Math.PI)*.15,active==='sistem'?-1.28+t*.78:0);
     packet.material.emissiveIntensity=step===1?.8:.2;
+    packet.visible=!inspecting&&link&&(active==='sistem'||active==='logger'||probeTopics.some(topic=>topic.id===active));
   }
   select('sistem');update(0,0);
   return {root,components,select,update,base};

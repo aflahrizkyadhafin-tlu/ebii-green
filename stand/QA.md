@@ -6,10 +6,16 @@ ENERGY 2 / RHYTHM 2 / MOTION 3. Model kolam dan alat menjadi fokus; navigasi
 dan teks tetap tenang. Cahaya 3D memperjelas volume dan bahan. Titik emas
 menandai kontak pada permukaan model. Kamera otomatis dipakai di latar untuk
 telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
+Enam kegiatan baru tetap memakai panggung dan kontrol yang sama. Nomor emas
+menunjuk kelompok fungsi; bingkai emas menandai bagian terpilih. Tampilan urai
+menyembunyikan kolam agar tidak menutupi bagian alat. Kamera memperhitungkan
+delapan sudut bounding box dari arah pandangnya agar komponen tetap muat.
+Skenario memakai keadaan yang sama untuk teks dan pose, dengan label edukasi.
+Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada kuis.
 
 ## Evidence
 
-- Core: 306 assertions; 12 susunan model, 243 geometri unik, 54.388 triangle
+- Core: 318 assertions; 12 susunan model, 255 geometri unik, 59.668 triangle
   pada geometri yang diperiksa. Semua vertex finite, setiap alat bervolume,
   gerak kincir/brush deterministik, dan resource geometri dibuang.
 - Browser: 142 assertions pada Chromium dengan renderer Three.js r187 dan
@@ -23,7 +29,7 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
   mengembalikan gambar awal. Jeda membuat gambar tetap identik.
 - Bantuan, tahap, penjelasan, keyboard, fullscreen, reduced motion, kegagalan
   WebGL, retry dan kehilangan/pemulihan context grafis diuji.
-- Kamera: 56 assertions. Kamera diminta saat halaman dibuka tanpa klik,
+- Kamera: 70 assertions. Kamera diminta saat halaman dibuka tanpa klik,
   video hidup tetapi tersembunyi. Model MediaPipe asli memproses foto tangan
   resmi melalui stream virtual; landmark terkontrol memilih Next dan alat 3D
   melalui raycasting sebenarnya. Mikrofon tidak diminta dan tidak ada unggahan.
@@ -35,14 +41,42 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - Stop, perpindahan tab/resume, izin ditolak, perangkat tidak ada, stream yang
   terlambat setelah pembatalan, pembatalan model, timeout model, dan pembatasan
   playback diuji. Kamera fisik pengunjung dan akurasi lapangan belum diukur.
+- Kegiatan core: 178 assertions, mencakup 46 kelompok bagian pada 11 alat,
+  anchor finite, bounds berubah dan kembali persis saat disusun, pembekuan
+  rakitan, tiga skenario dengan animasi/status yang sesuai, batas idle 60+20
+  detik, validasi pinch, hysteresis, dua bingkai, pelepasan, dan ujung di luar frame.
+- Kegiatan browser: 95 assertions. Seluruh alat diuraikan, bagian difokuskan,
+  skenario diselesaikan dan diulang, tujuh teks tur ditampilkan dan dilewati.
+  Jeda, lanjut, mute, selesai, dialog yang menjeda tur, hitung mundur, lanjut,
+  kembali sekarang, jeda pembaca, dan mode pameran nonaktif diuji.
+- Narasi: siklus API terkontrol memeriksa bahasa, mulai, pembatalan saat jeda,
+  lanjut dan mute. API tidak tersedia dan Chromium asli tanpa suara Indonesia
+  menampilkan fallback teks. Speaker fisik dan suara OS pengunjung belum diuji.
+- Kamera memilih melalui cubit sebelum dwell selesai, menahan tanpa pengulangan,
+  melepas dan mencubit lagi pada tombol sama, masuk dengan tangan sudah mencubit,
+  serta menonaktifkan cubit sambil mempertahankan dwell. Tangan membuka Interaksi,
+  menguraikan, menyusun, dan memilih bagian. Idle tidak mengaktifkan kamera yang mati.
+- Kegiatan mobile: 91 assertions pada 320×568, 390×844, 568×320, 844×390,
+  1366×768, dan 1920×1080. Seluruh tujuh teks tur, fokus bagian, uraian, tiga
+  skenario, label simulasi dan status narasi muat. Kontrol tetap 44 px dan
+  halaman tidak overflow. Jumlah seluruh enam suite lokal: 894 assertions.
 - Seluruh request aplikasi pada pengujian adalah GET ke origin statis. WASM
   berhasil berjalan dengan `wasm-unsafe-eval` tanpa JavaScript `unsafe-eval`.
 - Browser publik: model tangan asli membuka menu dan memilih pH di laptop,
   lalu memilih tab Panduan dan DO pada viewport ponsel. Penunjuk berada pada
   lapisan dialog, tanpa video terlihat, scroll halaman atau unhandled error.
-- Produksi: 90 assertions. Dua puluh aset cocok dengan source dan CDN
-  (injeksi analytics Cloudflare yang sudah ada dikecualikan dari byte HTML).
-  Konfigurasi Nginx, empat file homepage dan 12 container tetap terjaga.
+- Publikasi diperiksa melalui checksum source, direktori rilis, dan aset CDN;
+  injeksi analytics Cloudflare yang sudah ada dikecualikan dari byte HTML.
+  Hasil publik terbaru, hash homepage, konfigurasi Nginx dan identitas container
+  dicatat dalam laporan rilis privat, terpisah dari hasil browser lokal di atas.
+- Produksi terbaru: 88 assertions, 22 aset cocok, HTTP menuju HTTPS,
+  dokumen/tes privat 404, empat file homepage identik, Nginx tidak berubah,
+  dan seluruh 52 container yang telah berjalan mempertahankan ID, image dan statusnya.
+- Browser publik: 91 assertions mengulangi seluruh isi tur dan tiga skenario
+  pada enam viewport. Tujuh assertion tambahan memakai model MediaPipe asli
+  dengan foto tangan resmi melalui kamera virtual: Interaksi terbuka, menu
+  skenario dipilih, dan skenario aerasi dimulai; video tersembunyi dan dapat
+  dimatikan. Tidak ada unhandled error. Ini bukan uji kamera atau speaker fisik.
 - Kontras palet: krem/latar 13,42; muted/latar 8,85; muted/surface 7,22;
   teks pilihan/mint 9,32; emas/latar 8,80; teks layar 3D/latar layar 11,77.
 - Screenshot 12 model dan contact sheet ditinjau di rilis privat yang tercatat
@@ -58,6 +92,7 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - R-24 PASS: tautan brand menuju EBII; navigasi membuka panduan yang tersedia.
 - R-25 PASS: enam pasangan warna terukur melebihi 4,5:1; kontrol dan label ditinjau pada screenshot.
 - R-26 PASS: pilihan Panduan berupa tombol yang dipilih telunjuk; buka, pilih, gulir dan tutup dialog diuji. Kontrol 3D tidak aktif ketika renderer belum tersedia.
+- R-26 PASS tambahan: keenam kegiatan memiliki aksi nyata; tidak ada kuis atau tombol dekoratif. Daftar bagian menyediakan alternatif hotspot di layar sempit.
 - R-27 PASS: status izin/kamera/model, gagal dan retry, serta WebGL gagal/pulih diuji tanpa menghalangi panduan.
 - R-28 PASS: bantuan menjelaskan sentuhan dan kontrol yang ada, tanpa FAQ generik.
 - R-32 PASS: tombol native, dialog, pemulihan fokus, fokus model, panah, +/−, 0, Spasi, dan Escape diuji; menu tidak memerlukan popup select browser.
@@ -68,6 +103,7 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - R-37 PASS: 3D tetap dominan dan video tersembunyi; brief terbaru memperluas pilihan Panduan lewat telunjuk.
 - R-38 PASS: model serta angka disebut ilustrasi, bukan CAD pabrikan atau data kolam.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
+- R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Tidak ada audio otomatis sebelum pengunjung memulai tur.
 - R-40 PASS: logo/canvas memiliki ukuran; module lokal nonblocking; SDK tangan dimuat setelah izin, dan inferensi berjalan dalam worker.
 
 ## Purpose gate
@@ -99,7 +135,7 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - C-1 PASS: alasan warna, pencahayaan, layout dan gerakan ditulis di atas.
 - C-2 PASS: semua kontrol dijalankan; keadaan renderer tidak tersedia tidak menyisakan kontrol aktif yang kosong.
 - C-3 PASS: setiap bagian mendukung pemilihan, pemahaman, atau pemeriksaan model.
-- C-4 PASS: 13 viewport, semua 12 panduan dengan tangan, menu/scroll/modal, input manual, WebGL, izin kamera dan lifecycle diperiksa.
+- C-4 PASS: 13 viewport panduan, enam viewport seluruh kegiatan, semua 12 panduan dengan tangan, menu/scroll/modal, cubit, input manual, WebGL, izin kamera dan lifecycle diperiksa.
 - C-5 PASS: deteksi telunjuk diuji dengan model nyata dan fixture; akurasi kamera fisik tidak diklaim.
 - R-05 PASS: tampilan pameran 3D mengikuti isi alat, tanpa template landing page.
 - R-11 PASS: geometri mengikuti alat; radius kecil hanya untuk kontrol dan modal.
