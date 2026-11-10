@@ -7,8 +7,8 @@
   <meta name="description" content="Stand interaktif EBII: panduan animasi sensor kualitas air, logger, meter listrik, aerator, dan brush untuk budidaya nila.">
   <title>Stand Interaktif EBII | Kenali sensor dan alat</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/stand/stand.css?v=20261110-2">
-  <script type="module" src="/stand/stand.js"></script>
+  <link rel="stylesheet" href="/stand/stand.css?v=20261110-3">
+  <script type="module" src="/stand/stand.js?v=20261110-3"></script>
 </head>
 <body>
   <a class="skip" href="#panduan">Langsung ke panduan</a>
@@ -25,6 +25,10 @@
     </header>
 
     <main class="workspace" id="panduan">
+      <div class="compact-navigation">
+        <label for="topic-select">Panduan</label><select id="topic-select" aria-label="Pilih panduan sensor dan alat"></select>
+        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Animasi</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button></div>
+      </div>
       <nav class="topic-rail" aria-label="Pilih panduan sensor dan alat">
         <div class="rail-heading"><span>Panduan</span><span id="topic-count">01 / 12</span></div>
         <div id="topic-list"></div>
@@ -71,11 +75,12 @@
           <div class="example-reading"><span id="reading-label">Budidaya yang terpantau</span><div><strong id="reading-value">Nila</strong><span id="reading-unit">EBII</span></div><small>Contoh untuk penjelasan</small></div>
           <p class="guide-detail" id="guide-detail">Pilih panduan atau biarkan animasi berjalan.</p>
           <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Tahap cara kerja"></div>
+          <button class="quiet detail-open" id="detail-open" type="button">Penjelasan lengkap</button>
         </div>
         <section class="camera-panel" id="camera-panel" aria-label="Kamera panduan" hidden>
-          <div class="camera-preview" id="camera-preview"><video id="camera-video" width="640" height="480" autoplay playsinline muted></video><div class="camera-reticle" aria-hidden="true"></div><span class="camera-preview-label" id="camera-preview-label">Kamera belum aktif</span></div>
+          <div class="camera-preview" id="camera-preview"><video id="camera-video" width="640" height="480" autoplay playsinline muted></video><div class="camera-reticle" aria-hidden="true"></div><span class="finger-marker" id="finger-marker" hidden aria-hidden="true"></span><span class="camera-preview-label" id="camera-preview-label">Kamera belum aktif</span></div>
           <p id="camera-status" role="status">Aktifkan kamera untuk memulai.</p>
-          <div class="motion-zones" id="motion-zones" hidden><span>Kiri: sebelumnya</span><span>Kanan: berikutnya</span></div>
+          <p class="hand-status" id="hand-status" role="status">Telunjuk menjadi penunjuk layar setelah kamera diaktifkan.</p>
           <div class="camera-actions"><button type="button" id="camera-toggle">Aktifkan kamera</button><button type="button" id="teach-open" hidden>Ajari kamera</button></div>
           <p class="camera-privacy">Video diproses di browser. Tidak direkam atau dikirim ke server.</p>
         </section>
@@ -88,15 +93,17 @@
       <button class="quiet help-open" id="help-open" type="button">Cara menggunakan <span aria-hidden="true">?</span></button>
     </footer>
   </div>
+  <canvas id="finger-effects" width="1920" height="1080" aria-hidden="true"></canvas>
   <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
   <noscript><p class="no-script">Aktifkan JavaScript untuk menjalankan animasi interaktif dan kamera. Halaman ini adalah panduan ilustrasi sensor EBII.</p></noscript>
 
   <dialog id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-heading"><h2 id="help-title">Tiga cara menjelajahi kolam</h2><button type="button" data-close="help-dialog" aria-label="Tutup petunjuk">×</button></div>
-    <ol class="help-list"><li><strong>Animasi otomatis</strong><p>Panduan berpindah sendiri. Gunakan Jeda untuk membaca lebih lama, atau pilih sensor di menu.</p></li><li><strong>Gerakan kamera</strong><p>Aktifkan kamera. Gerakkan tangan di sisi kanan bingkai untuk maju atau di sisi kiri untuk kembali. Diam sejenak sebelum gerakan berikutnya.</p></li><li><strong>Kenali alat</strong><p>Rekam sedikitnya tiga contoh untuk masing-masing dari dua alat melalui Ajari kamera. Setelah itu, arahkan alat ke tengah bingkai untuk membuka panduannya.</p></li></ol>
+    <ol class="help-list"><li><strong>Animasi otomatis</strong><p>Panduan berpindah sendiri. Gunakan Jeda untuk membaca lebih lama, atau pilih sensor di menu.</p></li><li><strong>Gerakan kamera</strong><p>Aktifkan kamera dan tunjukkan telunjuk. Titik bercahaya mengikuti jari ke seluruh layar. Tahan titik pada tombol selama satu detik untuk memilih. Tekuk telunjuk untuk menghentikan pilihan.</p></li><li><strong>Kenali alat</strong><p>Rekam sedikitnya tiga contoh untuk masing-masing dari dua alat melalui Ajari kamera. Setelah itu, arahkan alat ke tengah bingkai untuk membuka panduannya. Efek telunjuk juga tersedia saat kamera aktif.</p></li></ol>
     <p>Alat yang bentuknya sangat mirip mungkin tidak dapat dibedakan. Jika belum yakin, sistem tidak mengganti panduan; Anda tetap dapat memilihnya secara manual.</p>
     <p>Panah kiri/kanan mengganti panduan, spasi menjeda, dan tombol Layar penuh memperluas tampilan. Kamera memerlukan HTTPS serta izin browser.</p>
   </dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-heading"><h2 id="detail-title">Penjelasan panduan</h2><button type="button" data-close="detail-dialog" aria-label="Tutup penjelasan">×</button></div><p id="detail-description"></p><p id="detail-text"></p><p id="detail-cue"></p></dialog>
   <dialog id="teach-dialog" aria-labelledby="teach-title">
     <div class="dialog-heading"><h2 id="teach-title">Ajari kamera mengenali alat</h2><button type="button" data-close="teach-dialog" aria-label="Tutup pengajaran kamera">×</button></div>
     <p>Arahkan alat ke tengah bingkai kamera. Simpan contoh dari jarak dan sudut yang sedikit berbeda, dengan latar yang tidak mendominasi.</p>

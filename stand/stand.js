@@ -1,15 +1,15 @@
 import { topics } from './topics.js';
 import { topicArt } from './art.js';
-import { STORAGE_KEY, MIN_EXAMPLES, MAX_EXAMPLES, readExamples, chooseMatch, motionDirection, loadFeatureModel, imageVector } from './recognition.js';
+import { STORAGE_KEY, MIN_EXAMPLES, MAX_EXAMPLES, readExamples, chooseMatch, loadFeatureModel, imageVector } from './recognition.js';
 
 const $=id=>document.getElementById(id), root=$('exhibit'), video=$('camera-video');
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const state={index:0,step:0,elapsed:0,mode:'auto',paused:reduced.matches,stream:null,request:0,previous:null,cooldown:0,candidate:null,stable:0};
+const state={index:0,step:0,elapsed:0,mode:'auto',paused:reduced.matches,stream:null,request:0,cooldown:0,candidate:null,stable:0};
 let storage;try {storage=window.localStorage;} catch { /* Camera navigation remains usable when browser storage is blocked. */ }
 const examples=readExamples(storage,topics.filter(topic=>topic.id!=='sistem').map(topic=>topic.id));
-let frameTimer,modelReady=false,captureBusy=false;
-const motionCanvas=document.createElement('canvas'), motionContext=motionCanvas.getContext('2d',{willReadFrequently:true});
-motionCanvas.width=80;motionCanvas.height=60;
+let frameTimer,modelReady=false,captureBusy=false,handPointer,handAbort;
+document.querySelector('.scene-column').append($('camera-panel'));
+root.dataset.view='scene';
 const cropCanvas=document.createElement('canvas'), cropContext=cropCanvas.getContext('2d',{willReadFrequently:true});cropCanvas.width=224;cropCanvas.height=224;
 const duration=18000;
 
@@ -18,6 +18,7 @@ for(const [index,topic] of topics.entries()) {
   const button=document.createElement('button');button.type='button';button.className='topic-button';button.dataset.topic=topic.id;
   const number=document.createElement('span');number.className='topic-number';number.textContent=String(index+1).padStart(2,'0');
   const name=document.createElement('span');name.textContent=topic.name;button.append(number,name);button.addEventListener('click',()=>selectTopic(index,true));$('topic-list').append(button);
+  const choice=document.createElement('option');choice.value=String(index);choice.textContent=String(index+1).padStart(2,'0')+' · '+topic.name;$('topic-select').append(choice);
   if(topic.id!=='sistem') {const option=document.createElement('option');option.value=topic.id;option.textContent=topic.name;$('teach-topic').append(option);}
 }
 function announce(text) {$('announcement').textContent=text;}
@@ -27,6 +28,7 @@ function selectTopic(index,manual=false) {
   for(const button of document.querySelectorAll('[data-topic].topic-button')) button.setAttribute('aria-current',String(button.dataset.topic===topic.id));
   $('topic-count').textContent=String(state.index+1).padStart(2,'0')+' / '+topics.length;
   $('guide-title').textContent=topic.title;$('guide-description').textContent=topic.description;$('guide-detail').textContent=topic.detail;
+  $('topic-select').value=String(state.index);$('detail-title').textContent=topic.name;$('detail-description').textContent=topic.description;$('detail-text').textContent=topic.detail;$('detail-cue').textContent=topic.cue;
   $('reading-label').textContent=topic.label;$('reading-value').textContent=topic.value;$('reading-unit').textContent=topic.unit;
   $('scene-category').textContent=topic.group;$('scene-caption').textContent=topic.cue;
   $('scene').dataset.topic=topic.id;$('scene-svg-title').textContent=topic.name+': ilustrasi cara kerja';
@@ -45,10 +47,10 @@ function renderStep() {
 function renderPlayback() {
   root.classList.toggle('paused',state.paused);
   $('play-toggle').setAttribute('aria-pressed',String(state.paused));$('play-toggle').textContent=state.paused?'Lanjutkan panduan ▷':'Jeda panduan Ⅱ';
-  $('playback-caption').textContent=state.paused?'Panduan dijeda. Pilih Lanjutkan untuk memutar.':state.mode==='auto'?'Animasi berjalan otomatis. Pilih panduan kapan saja.':state.mode==='motion'?'Gerakkan tangan di sisi bingkai untuk memilih panduan.':'Tunjukkan alat yang sudah diajarkan ke tengah bingkai.';
+  $('playback-caption').textContent=state.paused?'Panduan dijeda. Pilih Lanjutkan untuk memutar.':state.mode==='auto'?'Animasi berjalan otomatis. Pilih panduan kapan saja.':state.mode==='motion'?'Arahkan telunjuk ke tombol dan tahan satu detik untuk memilih.':'Tunjukkan alat yang sudah diajarkan ke tengah bingkai.';
 }
 function togglePause() {
-  state.paused=!state.paused;renderPlayback();state.previous=null;
+  state.paused=!state.paused;renderPlayback();
   if(state.stream) {if(state.paused) video.pause();else video.play().catch(()=>cameraStatus('Tekan Aktifkan kamera untuk melanjutkan.'));}
 }
 $('previous').addEventListener('click',()=>selectTopic(state.index-1,true));$('next').addEventListener('click',()=>selectTopic(state.index+1,true));$('play-toggle').addEventListener('click',togglePause);
@@ -77,11 +79,17 @@ $('fullscreen').addEventListener('click',async()=>{
 document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Keluar layar penuh ⛶':'Layar penuh ⛶';});
 for(const button of document.querySelectorAll('[data-close]')) button.addEventListener('click',()=>$(button.dataset.close).close());
 $('help-open').addEventListener('click',()=>$('help-dialog').showModal());
+$('detail-open').addEventListener('click',()=>$('detail-dialog').showModal());
+$('topic-select').addEventListener('change',event=>selectTopic(Number(event.target.value),true));
+for(const button of document.querySelectorAll('.view-switch [data-view]')) button.addEventListener('click',()=>{
+  root.dataset.view=button.dataset.view;document.querySelectorAll('.view-switch [data-view]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+});
 for(const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click',event=>{if(event.target===dialog && event.offsetX<0) dialog.close();});
 
 function cameraStatus(text) {$('camera-status').textContent=text;}
 function stopCamera(message='Kamera dimatikan. Pilih Aktifkan kamera untuk memulai.') {
-  ++state.request;clearTimeout(frameTimer);state.previous=null;state.candidate=null;state.stable=0;
+  ++state.request;clearTimeout(frameTimer);state.candidate=null;state.stable=0;
+  handAbort?.abort();handPointer?.stop();handPointer=null;handAbort=null;$('hand-status').textContent='Telunjuk menjadi penunjuk layar setelah kamera diaktifkan.';
   state.stream?.getTracks().forEach(track=>track.stop());state.stream=null;video.srcObject=null;
   $('camera-toggle').disabled=false;$('camera-toggle').textContent='Aktifkan kamera';$('teach-open').disabled=true;
   $('camera-preview-label').textContent='Kamera tidak aktif';cameraStatus(message);
@@ -95,14 +103,19 @@ async function startCamera() {
     state.stream=stream;video.srcObject=stream;await video.play();
     if(request!==state.request) {stream.getTracks().forEach(track=>track.stop());return;}
     $('camera-toggle').textContent='Matikan kamera';$('camera-toggle').disabled=false;$('camera-preview-label').textContent='Kamera aktif · lokal';
+    handAbort=new AbortController();const handSignal=handAbort.signal;
+    import('./hand-pointer.js?v=20261110-3').then(({createHandPointer})=>{
+      if(request!==state.request)return;
+      return createHandPointer(video,{signal:handSignal,blocked:()=>state.paused||document.hidden||Boolean(document.querySelector('dialog[open]')),onStatus:text=>{if(request===state.request)$('hand-status').textContent=text;}});
+    }).then(pointer=>{if(request===state.request)handPointer=pointer;else pointer?.stop();}).catch(error=>{if(request===state.request&&error.name!=='AbortError')$('hand-status').textContent='Pelacakan telunjuk gagal dimuat. Matikan lalu aktifkan kamera untuk mencoba lagi.';});
     stream.getVideoTracks()[0].addEventListener('ended',()=>{if(request===state.request) stopCamera('Kamera terputus. Sambungkan lalu aktifkan lagi.');});
     if(mode==='recognize') {
       cameraStatus('Menyiapkan pengenal visual pada perangkat ini…');
       try {await loadFeatureModel();modelReady=true;} catch {cameraStatus('Pengenal visual belum berhasil dimuat. Matikan lalu aktifkan kamera untuk mencoba lagi.');return;}
       if(request!==state.request) return;
       $('teach-open').disabled=false;cameraStatus(learnedCount()<2?'Belum ada cukup contoh. Pilih Ajari kamera: minimal dua alat, tiga contoh per alat.':'Arahkan alat ke tengah bingkai. Jika belum yakin, panduan tidak berpindah.');
-    } else cameraStatus('Gerakkan tangan di sisi kanan untuk maju, atau kiri untuk kembali. Gunakan latar yang tenang.');
-    processFrame(request);
+    } else cameraStatus('Gunakan telunjuk untuk memilih tombol panduan, tahap, atau panah di layar.');
+    if(mode==='recognize')processFrame(request);
   } catch(error) {
     if(request!==state.request) return;
     stopCamera(error.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan kamera melalui pengaturan situs, lalu coba lagi.':error.name==='NotFoundError'?'Tidak ada kamera yang ditemukan. Sambungkan kamera lalu coba lagi.':'Kamera tidak dapat dibuka. Tutup aplikasi yang memakai kamera lalu coba lagi.');
@@ -110,15 +123,17 @@ async function startCamera() {
 }
 function selectMode(mode) {
   stopCamera();state.mode=mode;state.elapsed=0;root.dataset.mode=mode;root.classList.toggle('camera-mode',mode!=='auto');
-  $('camera-panel').hidden=mode==='auto';$('teach-open').hidden=mode!=='recognize';$('motion-zones').hidden=mode!=='motion';
+  $('camera-panel').hidden=mode==='auto';$('teach-open').hidden=mode!=='recognize';
+  root.dataset.view='scene';document.querySelectorAll('.view-switch [data-view]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.view==='scene'));if(button.dataset.view==='scene')button.textContent=mode==='auto'?'Animasi':'Kamera';});
   document.querySelectorAll('.mode-picker [data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
-  cameraStatus(mode==='recognize'?'Aktifkan kamera, lalu ajarkan contoh alat yang akan dikenali.':'Aktifkan kamera. Gerakan di kiri dan kanan memilih panduan.');renderPlayback();
+  cameraStatus(mode==='recognize'?'Aktifkan kamera, lalu ajarkan contoh alat yang akan dikenali.':'Aktifkan kamera. Telunjuk menjadi penunjuk pada seluruh layar.');renderPlayback();
 }
 for(const button of document.querySelectorAll('.mode-picker [data-mode]')) button.addEventListener('click',()=>selectMode(button.dataset.mode));
 $('camera-toggle').addEventListener('click',()=>state.stream?stopCamera():startCamera());
 function cropFrame() {
   if(video.readyState<2 || !video.videoWidth) return false;
-  const preview=video.getBoundingClientRect(), scale=Math.max(preview.width/video.videoWidth,preview.height/video.videoHeight);
+  const preview=video.getBoundingClientRect();if(!preview.width || !preview.height)return false;
+  const scale=Math.min(preview.width/video.videoWidth,preview.height/video.videoHeight);
   const side=Math.min(video.videoWidth,video.videoHeight,preview.width*.42/scale);
   cropContext.drawImage(video,(video.videoWidth-side)/2,(video.videoHeight-side)/2,side,side,0,0,224,224);return true;
 }
@@ -126,11 +141,7 @@ async function processFrame(request) {
   if(request!==state.request || !state.stream) return;
   try {
     if(!state.paused && !document.hidden && !$('help-dialog').open && !$('teach-dialog').open && video.readyState>=2) {
-      if(state.mode==='motion') {
-        motionContext.setTransform(-1,0,0,1,80,0);motionContext.drawImage(video,0,0,80,60);motionContext.resetTransform();
-        const current=motionContext.getImageData(0,0,80,60).data, direction=motionDirection(state.previous,current,80,60);state.previous=new Uint8ClampedArray(current);
-        if(direction && performance.now()>state.cooldown) {state.cooldown=performance.now()+2200;selectTopic(state.index+(direction==='right'?1:-1),true);cameraStatus(direction==='right'?'Gerakan kanan terdeteksi. Panduan berikutnya.':'Gerakan kiri terdeteksi. Panduan sebelumnya.');}
-      } else if(modelReady && learnedCount()>=2 && cropFrame()) {
+      if(modelReady && learnedCount()>=2 && cropFrame()) {
         const vector=await imageVector(cropCanvas);
         if(request!==state.request) return;
         const match=vector?chooseMatch(vector,examples):null;

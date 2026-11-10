@@ -27,19 +27,6 @@ export function chooseMatch(query, examples) {
   // Reject close matches rather than guessing between probes with a similar appearance.
   return scores.length >= 2 && scores[0].score >= .9 && scores[0].score-scores[1].score >= .035 ? scores[0].id : null;
 }
-export function motionDirection(previous, current, width, height) {
-  if (!previous || previous.length !== current.length) return null;
-  let left=0,right=0,count=0;
-  for (let y=5;y<height-5;y++) for (let x=3;x<width-3;x++) {
-    if(x>width*.43 && x<width*.57) continue;
-    const i=(y*width+x)*4;
-    const delta=(Math.abs(current[i]-previous[i])+Math.abs(current[i+1]-previous[i+1])+Math.abs(current[i+2]-previous[i+2]))/3;
-    if(delta>35) {if(x<width/2) left++;else right++;} count++;
-  }
-  const threshold=count*.055;
-  return left>threshold && left>right*1.7 ? 'left' : right>threshold && right>left*1.7 ? 'right' : null;
-}
-
 let featureModelPromise;
 function loadLibrary() {
   if(window.tf) return Promise.resolve();

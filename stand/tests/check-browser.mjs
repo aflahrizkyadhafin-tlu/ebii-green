@@ -56,7 +56,7 @@ try {
 
   await page.getByRole('button',{name:'Gerakan kamera',exact:true}).click();await page.getByRole('button',{name:'Aktifkan kamera',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#camera-video').srcObject?.active && document.querySelector('#camera-toggle').textContent==='Matikan kamera');
-  check(/Gerakkan|Gerakan/.test(await page.locator('#camera-status').innerText()),'Motion mode starts a real browser camera stream');
+  check(/telunjuk/i.test(await page.locator('#camera-status').innerText()),'Finger mode starts a real browser camera stream');
   await page.evaluate(()=>{window.__track=document.querySelector('#camera-video').srcObject.getVideoTracks()[0];});
   await page.getByRole('button',{name:'Animasi otomatis',exact:true}).click();check(await page.evaluate(()=>window.__track.readyState==='ended'),'Changing to animation stops camera tracks');
   await page.getByRole('button',{name:'Kenali alat',exact:true}).click();await page.getByRole('button',{name:'Aktifkan kamera',exact:true}).click();

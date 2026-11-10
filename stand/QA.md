@@ -3,16 +3,20 @@
 Design read: layar edukasi pameran untuk pengunjung dan petambak nila,
 mengikuti identitas hijau EBII dan permintaan animasi penuh.
 ENERGY 2 / RHYTHM 2 / MOTION 3. Satu ilustrasi utama menjadi fokus; navigasi
-dan penjelasan tetap tenang. Tata letak berubah saat kamera dibuka dan pada
-layar kecil, tanpa menyusutkan seluruh layar desktop menjadi poster telepon.
+dan penjelasan tetap tenang. Tinggi mengikuti viewport. Navigasi ringkas dan
+tab pada layar kecil mempertahankan ruang baca tanpa scroll halaman. Efek
+emas menandai telunjuk dan pilihan, bukan hiasan di seluruh antarmuka.
 
 ## Evidence
 
-- Core checks: 46 assertions, `node stand/tests/check-core.mjs`.
+- Core checks: 56 assertions, `node stand/tests/check-core.mjs`.
 - Browser checks: 81 assertions using actual Chromium, local TensorFlow.js,
   real MobileNet embeddings, a virtual camera, and synthetic equipment images.
-- Viewports: 320, 390, 768, 1024, 1280, and 1920 px. At 1920 × 1080 the
-  document has exactly the viewport dimensions, with no page scrolling.
+- Viewport and fingertip checks: 91 assertions. All 12 guides fit in the
+  workspace at 320×568, 360×640, 390×844, 568×320, 844×390, 768×1024,
+  1024×600, 1280×720, 1366×768, 1536×864, 1600×950, 1920×800 and
+  1920×1080. Document dimensions equal the viewport, with no page scrolling.
+  Visible controls remain at least 44 px and stay inside the viewport.
 - Screenshots: overview, pH detail, camera, and mobile in the private release
   directory recorded by `/home/sivia/ebii-config/stand-release-path`.
 - Palette contrast ratios: cream/background 13.42, muted/background 8.85,
@@ -21,10 +25,18 @@ layar kecil, tanpa menyusutkan seluruh layar desktop menjadi poster telepon.
 - Selected topic and mode buttons retain at least 4.5:1 text contrast while hovered.
 - Camera tests verify permission-denied handling, local example persistence,
   actual embedding matching, tensor disposal, and stopping active tracks.
-- Public HTTPS browser check loads the final stylesheet and local model, starts
-  the virtual camera, stops it on mode exit, and reports no unhandled errors.
-- Production checks: 175 assertions; 67 published asset checksums match source,
-  four original landing files and 12 existing container identities are preserved.
+- The real MediaPipe Tasks Vision 1.2.2 model detects 21 landmarks in Google's
+  official hand photograph, then paints both the fingertip marker and screen
+  overlay through a live canvas stream. Controlled landmark output separately
+  verifies one-second dwell, no repeated clicks, hand loss, loading cancellation,
+  model timeout, and worker cleanup.
+- Public HTTPS browser check verifies no page scroll at 1366×768 and 320×568,
+  loads the actual local hand model, draws both effects from the hand photograph,
+  stops the camera, clears effects, and reports no unhandled browser errors.
+- Production checks: 194 assertions. All 74 published assets match source on
+  disk; changed entry scripts and stylesheet also match through the CDN.
+  Four original homepage files, Nginx configuration, and 12 container identities
+  are preserved.
 - Physical sensor recognition accuracy has not been measured. Setup requires
   examples of the actual equipment, and similar-looking probes can remain
   uncertain. No numerical accuracy claim is displayed.
@@ -32,24 +44,24 @@ layar kecil, tanpa menyusutkan seluruh layar desktop menjadi poster telepon.
 ## Hard gate
 
 - R-02 PASS: authored UI copy contains no em dashes or marketing filler.
-- R-03 PASS: six tested widths have no horizontal overflow; mobile reflows.
+- R-03 PASS: all 12 topics fit at 13 tested viewport sizes; no vertical/horizontal page scroll or controls clipped by the viewport.
 - R-17 PASS: readings are explicitly labeled illustrations, not live values.
 - R-18 PASS: no testimonials or invented people.
-- R-23 PASS: original EBII logo reused; requested equipment illustrations are code-native SVG.
+- R-23 PASS: original EBII logo reused; requested equipment illustrations are SVG and the requested fingertip effect uses Canvas. The test hand photograph is not published.
 - R-24 PASS: topic buttons open actual guides; brand link targets existing EBII.
 - R-25 PASS: seven text/surface palette combinations measured above 4.5:1; screenshots reviewed.
-- R-26 PASS: mode, topic, step, pause, previous, next, fullscreen, help, camera, capture and delete controls exercised.
+- R-26 PASS: mode, topic, step, compact navigation, view tabs, full explanation, pause, previous, next, fullscreen, help, camera, capture and delete controls exercised.
 - R-27 PASS: camera inactive, waiting for permission/model, denied, insufficient examples, uncertain and matched states exist.
 - R-28 PASS: no generic FAQ is present; help explains the actual controls.
 - R-32 PASS: native buttons/select/dialog with visible focus; keyboard arrows, Space and Escape handlers.
 - R-33 PASS: UI implemented directly in source; no source-patching scripts.
 - R-34 PASS: one deliberate exhibition theme; no nonfunctional theme toggle.
-- R-35 PASS: static app served through Nginx and exercised in Chromium with the actual local model.
+- R-35 PASS: static app served through Nginx and exercised in Chromium with actual local equipment and hand models.
 - R-36 PASS: no invented accuracy, uptime, savings, certification or customer claims.
 - R-37 PASS: design follows the explicit animation/exhibition brief and original EBII branding; dials recorded above.
 - R-38 PASS: every readout is labeled as an explanatory example.
 - R-39 PASS: native semantics, accessible names, visible focus, 44 px targets, pause and reduced motion.
-- R-40 PASS: image/video dimensions reserved; no remote fonts; ML scripts and model loaded only on camera recognition activation.
+- R-40 PASS: image/video dimensions reserved; no remote fonts; hand assets load only on camera activation and equipment assets only on recognition activation. Hand inference runs in a worker.
 
 ## Purpose gate
 
@@ -63,7 +75,7 @@ layar kecil, tanpa menyusutkan seluruh layar desktop menjadi poster telepon.
 - R-12 PASS: elevation is limited to modal dialogs and the diagram's pond ground plane.
 - R-13 PASS: no decorative glow.
 - R-14 PASS: no uniform marketing feature cards; topics share controls because they serve the same teaching task.
-- R-19 PASS: fish, water, probe, packets, motor and brush movements illustrate the requested mechanisms and can be paused.
+- R-19 PASS: fish, water, probe, packets, motor and brush illustrate mechanisms; fingertip trail and dwell ring show camera interaction. Pause and reduced motion are honored.
 - R-22 PASS: every illustration depicts a requested sensor or supporting device.
 
 ## Liveliness gate
@@ -80,7 +92,7 @@ layar kecil, tanpa menyusutkan seluruh layar desktop menjadi poster telepon.
 - C-1 PASS: colors, type, movement and layout purposes are documented above.
 - C-2 PASS: no dead controls or planned-feature placeholders.
 - C-3 PASS: every section supports selecting, viewing or operating the guide.
-- C-4 PASS: six breakpoints, permission failure, blocked storage and reduced motion tested.
+- C-4 PASS: 13 viewport sizes, permission failure, blocked storage, reduced motion, actual hand inference, hand loss and worker cleanup tested.
 - C-5 PASS: recognition limitations are explicit; examples are never presented as actual pond data.
 - R-05 PASS: one working exhibit, not a landing page template.
 - R-11 PASS: diagram geometry represents equipment; controls use modest 5 to 10 px radii and dialogs 12 px.
