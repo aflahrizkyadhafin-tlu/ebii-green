@@ -3,7 +3,8 @@
 Frontend statis untuk `https://sivia.web.id/stand`. Semua alat dibuat sebagai
 mesh bervolume dengan Three.js 0.187.0, bukan gambar sensor yang diputar.
 Kamera diminta otomatis saat halaman dibuka untuk pelacakan telunjuk lokal.
-Video tidak pernah ditampilkan. Halaman tidak menggunakan layanan inferensi
+Video kamera tidak pernah ditampilkan. Video presentasi tampil pada panel
+terpisah. Halaman tidak menggunakan layanan inferensi
 cloud, database, API perangkat, atau perintah kontrol kolam.
 
 ## Model dan animasi
@@ -51,6 +52,47 @@ Tinggi aplikasi mengikuti viewport tanpa scroll halaman. Pada layar kecil,
 pilihan alat memakai tombol Panduan dan tab Model 3D/Panduan menampilkan isi secara
 bergantian. Penjelasan lengkap tersedia melalui tombol tersendiri. Dialog
 panjang dapat digulir tanpa menggeser halaman.
+
+## Video presentasi dan susunan layar
+
+Area utama desktop dibagi dengan perbandingan 8:4: panduan interaktif di kiri
+dan video di kanan. Header dan kontrol panduan tetap melintasi halaman.
+Container query menyesuaikan isi panduan berdasarkan lebar panelnya, sehingga
+menu, model dan penjelasan tetap muat meskipun area interaktif lebih sempit.
+Pada viewport selebar 900 px atau kurang, tab **Video** bergantian dengan Model
+3D/Panduan tanpa menambah scroll halaman. Menonton tab Video menunda idle reset
+serta waktu animasi panduan sampai pengunjung kembali ke bagian interaktif.
+
+`presentation-video.js` memakai pemutar HTML native dengan `autoplay`, `muted`,
+`loop`, dan `playsinline`. Video dimulai tanpa suara untuk mengikuti kebijakan
+autoplay browser. Pengunjung dapat menjeda dan menyalakan suara. Pemutaran
+berhenti saat panel disembunyikan, tab ditinggalkan, atau dialog dibuka; kembali
+ke panel melanjutkan hanya bila pengguna belum menjeda video secara manual.
+Pembatasan autoplay dan kegagalan unduhan memiliki tombol pemulihan.
+
+URL sumber yang diberikan pengguna adalah
+`https://drive.sivia.id/s/ag2x2WSMGnPmNE8`. Master 1080×1920, 30 fps, 54.016
+detik, berukuran 96.157.330 byte disimpan dalam rilis privat. Versi web
+`assets/media/pond-video-720p.mp4` berukuran 24.536.366 byte (74,48% lebih kecil),
+720×1280, H.264 High/yuv420p, dengan seluruh 1.620 frame video tetap 30 fps.
+Audio AAC disalin tanpa perubahan paket. Poster WebP berukuran 6.324 byte.
+
+Encode memakai H.264 NVENC pada RTX 5070. Semua frame dibandingkan dengan
+referensi sumber yang diskalakan ke 720×1280 menggunakan filter/rentang warna
+yang sama: SSIM 0,996136 dan PSNR 50,059521 dB. Ini perbandingan pada resolusi
+720p, bukan bukti bahwa seluruh detail sumber 1080p tetap ada. VMAF tidak diukur.
+MP4 memakai faststart dan layanan statis mendukung byte range. Browser memuat
+MP4 hanya ketika panel terlihat; ponsel tidak mengunduhnya sebelum tab Video
+dibuka. Tidak ada iframe Drive, layanan video baru, atau proses encode saat
+halaman dibuka. Sumber asli, perintah, probe, hash, dan QC tersimpan dalam rilis privat.
+
+Saat animasi dijeda dan sudut/penunjuk tidak berubah, renderer 3D melewatkan
+frame yang identik. Zoom, putar, pemilihan, pemulihan context dan perubahan
+skenario membatalkan cache ini. Posisi komponen tidak ditulis ulang pada setiap
+frame setelah transisi selesai. Penunjuk dan model tetap dapat digerakkan saat
+Jeda; ini mekanisme pengurangan kerja, bukan klaim FPS pada perangkat pengguna.
+
+Perilaku autoplay mengikuti [panduan browser](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay).
 
 Tombol Panduan membuka 12 pilihan sebagai tombol HTML, sehingga pilihan
 bisa diaktifkan dengan telunjuk tanpa popup select bawaan browser. Daftar yang
@@ -178,6 +220,7 @@ node stand/tests/check-experiences-core.mjs
 STAND_QA_DIR=/tmp/sivia-stand-three-qa node stand/tests/check-browser.mjs
 STAND_QA_DIR=/tmp/sivia-stand-experiences node stand/tests/check-experiences-browser.mjs
 STAND_QA_DIR=/tmp/sivia-stand-mobile node stand/tests/check-experiences-mobile.mjs
+STAND_QA_DIR=/tmp/sivia-stand-video node stand/tests/check-video.mjs
 curl -fL https://storage.googleapis.com/mediapipe-assets/right_hands.jpg -o /tmp/sivia-hand-fixture.jpg
 STAND_QA_DIR=/tmp/sivia-stand-camera-qa node stand/tests/check-camera.mjs
 ```
@@ -196,7 +239,7 @@ ini bukan bukti suara terdengar pada speaker. Bukti dicatat di `QA.md` dan rilis
 
 Publikasikan hanya `index.html`, `stand.css`, `stand.js`, `topics.js`,
 `models-3d.js`, `scene-3d.js`, `parts-3d.js`, `experiences.js`, `camera-tracking.js`, `hand-pointer.js`,
-`hand-worker.js`, `assets/`, dan `vendor/` ke
+`hand-worker.js`, `presentation-video.js`, `assets/`, dan `vendor/` ke
 `/home/sivia/sivia-web-id/site/stand` melalui pergantian direktori rilis.
 Simpan backup di luar site root.
 Jangan publikasikan dokumentasi, konfigurasi, atau tes.

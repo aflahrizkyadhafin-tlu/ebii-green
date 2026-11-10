@@ -1,11 +1,13 @@
 import {topics} from './topics.js';
 import {setupBackgroundCamera} from './camera-tracking.js?v=interactive-1';
 import {scenarios,scenarioProgress,tourStops,kioskPhase} from './experiences.js?v=interactive-1';
+import {setupPresentationVideo} from './presentation-video.js?v=video-1';
 const $=id=>document.getElementById(id),root=$('exhibit'),canvas=$('scene-canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const state={index:0,step:-1,elapsed:0,time:0,mode:'auto',paused:reduced.matches};
 const duration=18000;let visual,loading=false,frame,previous=performance.now(),lastDraw=0;
 let experience=null,tour=null,scenario=null,exploded=false,hotspots=false,kiosk=true,lastActivity=performance.now(),speechToken=0,speaking=false,speechWaiting=0;
 const speech=window.speechSynthesis;
+const singlePanel=matchMedia('(max-width:900px)');
 function announce(text){$('announcement').textContent=text;}
 for(const [index,topic] of topics.entries()) {
   if(index===0||topic.group!==topics[index-1].group){const heading=document.createElement('p');heading.className='topic-group';heading.textContent=topic.group;$('topic-list').append(heading);}
@@ -32,19 +34,20 @@ async function start3D(){
   if(loading)return;loading=true;controls(false);$('render-retry').hidden=true;$('render-status').hidden=false;$('render-status').textContent='Menyiapkan model 3D sensor dan alat…';
   try {
     await document.fonts.ready;
-    const {createScene}=await import('./scene-3d.js?v=font-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>$('part-name').textContent=text,onHotspots:renderHotspots,onPartSelect:showPart,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
+    const {createScene}=await import('./scene-3d.js?v=video-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>{if($('part-name').textContent!==text)$('part-name').textContent=text;},onHotspots:renderHotspots,onPartSelect:showPart,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
     visual.select(topics[state.index].id);$('render-status').hidden=true;controls(true);
   } catch {canvas.dataset.ready='false';$('render-status').textContent='Model 3D belum dapat ditampilkan. Gunakan browser dengan WebGL 2 aktif, lalu coba lagi. Panduan tetap dapat dibaca.';$('render-retry').hidden=false;}
   finally{loading=false;}
 }
 function tick(now){
   const delta=Math.min(100,now-previous);previous=now;
-  if(state.paused||tour||document.hidden)lastActivity=now;
-  const phase=kioskPhase(now,lastActivity,kiosk,state.paused||Boolean(tour)||document.hidden);
+  const videoView=singlePanel.matches&&root.dataset.view==='video';
+  if(state.paused||tour||videoView||document.hidden)lastActivity=now;
+  const phase=kioskPhase(now,lastActivity,kiosk,state.paused||Boolean(tour)||videoView||document.hidden);
   if(phase==='warning'&&!$('idle-dialog').open){$('idle-dialog').showModal();$('idle-continue').focus();}
   if(phase==='reset')resetExhibit();
   if($('idle-dialog').open)$('idle-seconds').textContent=String(Math.max(0,Math.ceil((80000-(now-lastActivity))/1000)));
-  if(!document.hidden&&!document.querySelector('dialog[open]')) {
+  if(!document.hidden&&!videoView&&!document.querySelector('dialog[open]')) {
     if(!state.paused){
       state.time+=delta/1000;
       if(tour){tour.elapsed+=delta;if(speechWaiting&&now-speechWaiting>4000){cancelSpeech();$('experience-status').textContent='Suara belum mulai. Pilih Suara untuk mencoba lagi; teks tetap tersedia.';}if(tour.elapsed>tourStops[tour.index].duration+15000)cancelSpeech();if(tour.elapsed>=tourStops[tour.index].duration&&!speaking&&!speechWaiting)advanceTour(1);if(tour)$('timeline-progress').style.transform='scaleX('+Math.min(1,tour.elapsed/tourStops[tour.index].duration)+')';}
@@ -60,7 +63,9 @@ const topicHome=$('topic-list').parentElement;
 $('topic-picker').addEventListener('click',()=>{$('topic-picker-list').append($('topic-list'));$('topic-dialog').showModal();$('topic-picker').setAttribute('aria-expanded','true');$('topic-list').querySelector('[aria-current=true]').focus();});
 $('topic-dialog').addEventListener('close',()=>{topicHome.append($('topic-list'));$('topic-picker').setAttribute('aria-expanded','false');});
 document.querySelectorAll('.mode-picker [data-mode]').forEach(button=>button.addEventListener('click',()=>{stopExperience();mode(button.dataset.mode);}));
-document.querySelectorAll('.view-switch [data-view]').forEach(button=>button.addEventListener('click',()=>{root.dataset.view=button.dataset.view;document.querySelectorAll('.view-switch [data-view]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));}));
+function view(value){root.dataset.view=value;document.querySelectorAll('.view-switch [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===value)));}
+document.querySelectorAll('.view-switch [data-view]').forEach(button=>button.addEventListener('click',()=>view(button.dataset.view)));
+singlePanel.addEventListener('change',()=>{if(!singlePanel.matches&&root.dataset.view==='video')view('scene');});
 $('zoom-in').addEventListener('click',()=>{mode('explore');visual?.zoom(.8);});$('zoom-out').addEventListener('click',()=>{mode('explore');visual?.zoom(1.25);});$('reset-view').addEventListener('click',()=>visual?.reset());$('render-retry').addEventListener('click',start3D);
 $('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{announce('Layar penuh tidak tersedia. Gunakan menu layar penuh browser.');}});
 document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Keluar layar penuh ⛶':'Layar penuh ⛶';});
@@ -84,8 +89,8 @@ function activity(event){
 }
 for(const name of ['pointerdown','pointermove','keydown','wheel'])document.addEventListener(name,activity,{passive:true});
 document.addEventListener('visibilitychange',()=>{activity();if(document.hidden&&tour){state.paused=true;cancelSpeech();playback();}});
-$('idle-dialog').addEventListener('cancel',()=>activity());$('idle-dialog').addEventListener('close',()=>{lastActivity=performance.now();});$('idle-continue').addEventListener('click',()=>activity());$('idle-reset').addEventListener('click',resetExhibit);
-function resetExhibit(){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();stopExperience();state.time=0;state.paused=reduced.matches;selectTopic(0);mode('auto');root.dataset.view='scene';document.querySelectorAll('.view-switch [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='scene')));activity();announce('Pratinjau kolam awal. Siap untuk pengunjung berikutnya.');}
+$('idle-dialog').addEventListener('cancel',()=>activity());$('idle-dialog').addEventListener('close',()=>{if(!$('idle-dialog').open)lastActivity=performance.now();});$('idle-continue').addEventListener('click',()=>activity());$('idle-reset').addEventListener('click',resetExhibit);
+function resetExhibit(){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();stopExperience();state.time=0;state.paused=reduced.matches;selectTopic(0);mode('auto');view('scene');activity();announce('Pratinjau kolam awal. Siap untuk pengunjung berikutnya.');}
 function cancelSpeech(){speechToken++;speech?.cancel();speaking=false;speechWaiting=0;}
 function stopExperience(){
   cancelSpeech();tour=null;scenario=null;experience=null;exploded=false;hotspots=false;
@@ -107,7 +112,7 @@ function renderHotspots(points){
   const layer=$('hotspots'),rect=canvas.getBoundingClientRect(),placed=[];
   if(!hotspots||rect.width<420||rect.height<220){layer.replaceChildren();return;}
   for(const item of points){let button=layer.querySelector('[data-part="'+item.id+'"]');if(!button){button=document.createElement('button');button.type='button';button.dataset.part=item.id;button.textContent=String(item.number);button.setAttribute('aria-label',item.number+'. '+item.label);button.title=item.label;button.addEventListener('click',()=>visual?.focusPart(item.id));layer.append(button);}
-    const visible=item.visible&&item.x>=26&&item.x<=rect.width-26&&item.y>=26&&item.y<=rect.height-26&&!placed.some(p=>Math.hypot(p.x-item.x,p.y-item.y)<52);button.hidden=!visible;if(visible){button.style.left=item.x+'px';button.style.top=item.y+'px';placed.push(item);}}
+    const visible=item.visible&&item.x>=26&&item.x<=rect.width-26&&item.y>=26&&item.y<=rect.height-26&&!placed.some(p=>Math.hypot(p.x-item.x,p.y-item.y)<52);if(button.hidden===visible)button.hidden=!visible;if(visible){const left=item.x+'px',top=item.y+'px';if(button.style.left!==left)button.style.left=left;if(button.style.top!==top)button.style.top=top;placed.push(item);}}
   for(const button of layer.children)if(!points.some(p=>p.id===button.dataset.part))button.remove();
 }
 function openParts(wantExplosion=false){
@@ -124,7 +129,7 @@ function toggleExplosion(){
   action(exploded?'Susun kembali':'Uraikan',toggleExplosion,'part-explode');action('Daftar bagian',()=>openParts());readingControls();$('interaction-dialog').close();
 }
 function startScenario(definition){
-  stopExperience();selectTopic(topics.findIndex(t=>t.id===definition.topic),false,true);mode('explore');state.paused=false;experience='scenario';scenario={...definition,startedAt:null,complete:false};$('scenario-dialog').close();renderScenario();root.dataset.view='scene';document.querySelectorAll('.view-switch [data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view==='scene')));announce('Simulasi '+scenario.title+'. Buka tab Panduan untuk mencoba tindakan.');
+  stopExperience();selectTopic(topics.findIndex(t=>t.id===definition.topic),false,true);mode('explore');state.paused=false;experience='scenario';scenario={...definition,startedAt:null,complete:false};$('scenario-dialog').close();renderScenario();view('scene');announce('Simulasi '+scenario.title+'. Buka tab Panduan untuk mencoba tindakan.');
 }
 function renderScenario(){
   if(!scenario)return;showExperience('Simulasi edukasi · Tanpa kontrol alat',scenario.title,scenario.complete?scenario.result:scenario.description,scenario.complete?scenario.finished:scenario.startedAt===null?scenario.initial:'Animasi tindakan sedang berjalan…');
@@ -162,4 +167,5 @@ $('experience-stop').addEventListener('click',()=>{stopExperience();announce('Ke
 $('pinch-toggle').addEventListener('click',()=>{const value=$('pinch-toggle').getAttribute('aria-pressed')!=='true';$('pinch-toggle').setAttribute('aria-pressed',String(value));$('pinch-toggle').textContent='Cubit untuk memilih: '+(value?'aktif':'mati');});
 $('kiosk-toggle').addEventListener('click',()=>{kiosk=!kiosk;$('kiosk-toggle').setAttribute('aria-pressed',String(kiosk));$('kiosk-toggle').textContent='Mode pameran: '+(kiosk?'aktif':'mati');activity();});
 selectTopic(0);playback();start3D();frame=requestAnimationFrame(tick);
+setupPresentationVideo();
 setupBackgroundCamera({video:$('tracking-video'),onActivity:activity,pinchEnabled:()=>$('pinch-toggle').getAttribute('aria-pressed')==='true',onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});

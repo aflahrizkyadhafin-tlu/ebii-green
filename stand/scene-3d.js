@@ -16,8 +16,8 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspo
   const raycaster=new T.Raycaster(),ndc=new T.Vector2(),center=new T.Vector3(),size=new T.Vector3(),bounds=new T.Box3();
   const marker=new T.Mesh(new T.SphereGeometry(.04,12,8),new T.MeshBasicMaterial({color:0xedbd77}));marker.name='Titik sentuhan pada permukaan model';marker.visible=false;scene.add(marker);
   let azimuth=.55,elevation=.48,distance=12,fitDistance=12,target=new T.Vector3(0,.6,0),focus=model.root,width=0,height=0,disposed=false,contextLost=false,selected='sistem',frames=0;
-  const pointers=new Map();let gesture=null,exploded=false,spread=0,selectedPart=null,hotspots=false,experience={},lastTransition=performance.now();
-  function pose(){camera.position.set(target.x+distance*Math.sin(azimuth)*Math.cos(elevation),target.y+distance*Math.sin(elevation),target.z+distance*Math.cos(azimuth)*Math.cos(elevation));camera.lookAt(target);camera.updateMatrixWorld();}
+  const pointers=new Map();let gesture=null,exploded=false,spread=0,selectedPart=null,hotspots=false,experience={},lastTransition=performance.now(),dirty=true,lastTime=-1,lastStep=-1;
+  function pose(){dirty=true;camera.position.set(target.x+distance*Math.sin(azimuth)*Math.cos(elevation),target.y+distance*Math.sin(elevation),target.z+distance*Math.cos(azimuth)*Math.cos(elevation));camera.lookAt(target);camera.updateMatrixWorld();}
   function fit(reset=true) {
     bounds.setFromObject(focus);bounds.getSize(size);bounds.getCenter(center);target.copy(center);
     const tangent=Math.tan(T.MathUtils.degToRad(camera.fov/2)),back=new T.Vector3(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation)),right=new T.Vector3(Math.cos(azimuth),0,-Math.sin(azimuth)),up=new T.Vector3().crossVectors(back,right);fitDistance=0;
@@ -31,6 +31,7 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspo
   }
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   function pick(x,y,select=false) {
+    dirty=true;
     const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
     ndc.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);raycaster.setFromCamera(ndc,camera);
     const targets=[];for(const {object} of model.components.values())if(object.visible)targets.push(object);
@@ -64,6 +65,7 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspo
     pose();
   }
   function pointerEnd(event) {
+    dirty=true;
     const tapped=pointers.size===1&&gesture&&!gesture.moved&&event.type==='pointerup';pointers.delete(event.pointerId);
     if(tapped)pick(event.clientX,event.clientY,true);
     if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);
@@ -84,8 +86,8 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspo
   }
   function zoom(factor){distance=T.MathUtils.clamp(distance*factor,fitDistance*.48,fitDistance*2.2);pose();}
   function lost(event){event.preventDefault();contextLost=true;canvas.dataset.ready='false';onStatus('Tampilan 3D terhenti. Tunggu pemulihan grafis atau muat ulang halaman.',true);}
-  function restored(){contextLost=false;canvas.dataset.ready='true';onStatus('Tampilan 3D pulih. Model dapat digunakan kembali.',false);}
-  function leave(){if(!pointers.size)marker.visible=false;}
+  function restored(){contextLost=false;dirty=true;canvas.dataset.ready='true';onStatus('Tampilan 3D pulih. Model dapat digunakan kembali.',false);}
+  function leave(){if(!pointers.size&&marker.visible){marker.visible=false;dirty=true;}}
   const listeners=[['pointerdown',pointerDown],['pointermove',pointerMove],['pointerup',pointerEnd],['pointercancel',pointerEnd],['lostpointercapture',pointerEnd],['pointerleave',leave],['wheel',wheel,{passive:false}],['keydown',keyboard],['webglcontextlost',lost],['webglcontextrestored',restored]];
   for(const [name,handler,options] of listeners)canvas.addEventListener(name,handler,options);
   canvas.dataset.ready='true';canvas.dataset.renderer='Three.js r187';resize();fit();
@@ -93,14 +95,15 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspo
     select(id){selected=id;selectedPart=null;highlight.visible=false;exploded=false;spread=0;layout(0);focus=model.select(id);reset();canvas.dataset.model=id;onPart('Pilih bagian model untuk melihat namanya.');},
     draw(time,step){
       if(disposed||contextLost||!width||!height)return;
-      const now=performance.now(),amount=Math.min(1,(now-lastTransition)/450);lastTransition=now;spread+=Math.sign(Number(exploded)-spread)*Math.min(Math.abs(Number(exploded)-spread),amount);layout(spread);
+      const transitioning=spread!==Number(exploded);if(!dirty&&!transitioning&&time===lastTime&&step===lastStep)return;
+      const now=performance.now(),amount=Math.min(1,(now-lastTransition)/450);lastTransition=now;if(transitioning){spread+=Math.sign(Number(exploded)-spread)*Math.min(Math.abs(Number(exploded)-spread),amount);layout(spread);}
       model.update(time,step,{...experience,inspecting:exploded||spread>0||Boolean(selectedPart)});if(selectedPart)highlight.setFromObject(selectedPart.group);
       const rect=canvas.getBoundingClientRect();onHotspots(hotspots?(parts.get(selected)??[]).map((part,index)=>{const p=part.group.localToWorld(part.anchor.clone()).project(camera);return {id:part.id,label:part.label,number:index+1,x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2,visible:p.z>-1&&p.z<1};}):[]);
-      renderer.render(scene,camera);canvas.dataset.frames=String(++frames);canvas.dataset.exploded=String(exploded);canvas.dataset.part=selectedPart?.id??'';
+      renderer.render(scene,camera);dirty=false;lastTime=time;lastStep=step;canvas.dataset.frames=String(++frames);canvas.dataset.exploded=String(exploded);canvas.dataset.part=selectedPart?.id??'';
     },
-    parts(){return parts.get(selected)??[];},focusPart,setExploded,setHotspots(value){hotspots=value;},setExperience(value){experience=value;},
+    parts(){return parts.get(selected)??[];},focusPart,setExploded,setHotspots(value){if(hotspots!==value)dirty=true;hotspots=value;},setExperience(value){if(experience.scenario!==value.scenario||experience.progress!==value.progress)dirty=true;experience=value;},
     clearPart(){selectedPart=null;highlight.visible=false;focus=model.components.get(selected)?.object??model.root;reset();},
-    reset,zoom,point:pick,clearPointer(){marker.visible=false;},
+    reset,zoom,point:pick,clearPointer(){if(marker.visible){marker.visible=false;dirty=true;}},
     dispose(){if(disposed)return;disposed=true;observer.disconnect();for(const [name,handler,options] of listeners)canvas.removeEventListener(name,handler,options);disposeModel(model.root);highlight.geometry.dispose();highlight.material.dispose();marker.geometry.dispose();marker.material.dispose();renderer.dispose();renderer.forceContextLoss();},
     snapshot(){return {selected,exploded,spread,part:selectedPart?.id??null,azimuth,elevation,distance,fitDistance,target:target.toArray(),meshes:renderer.info.render.calls,triangles:renderer.info.render.triangles};}
   };

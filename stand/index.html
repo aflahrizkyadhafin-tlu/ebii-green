@@ -8,8 +8,8 @@
   <title>Stand 3D EBII | Sensor dan alat budidaya nila</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/stand/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/stand/stand.css?v=font-1">
-  <script type="module" src="/stand/stand.js?v=font-1"></script>
+  <link rel="stylesheet" href="/stand/stand.css?v=video-1">
+  <script type="module" src="/stand/stand.js?v=video-1"></script>
 </head>
 <body>
   <a class="skip" href="#panduan">Langsung ke panduan</a>
@@ -23,10 +23,12 @@
       </div>
       <button class="quiet fullscreen" id="fullscreen" type="button">Layar penuh <span aria-hidden="true">⛶</span></button>
     </header>
-    <main class="workspace" id="panduan">
+    <main class="stand-content" id="panduan">
+      <section class="interactive-panel" aria-label="Panduan interaktif EBII">
+      <div class="workspace">
       <div class="compact-navigation">
         <button type="button" id="topic-picker" class="topic-picker" aria-haspopup="dialog" aria-expanded="false" aria-controls="topic-dialog"><span class="picker-label">Panduan</span><span id="topic-picker-value">Satu kolam, satu cerita</span><span aria-hidden="true">⌄</span></button>
-        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Model 3D</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button></div>
+        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Model 3D</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button><button type="button" data-view="video" class="video-tab" aria-pressed="false">Video</button></div>
       </div>
       <nav class="topic-rail" aria-label="Pilih panduan sensor dan alat">
         <div class="rail-heading"><span>Panduan</span><span id="topic-count">01 / 12</span></div>
@@ -62,6 +64,16 @@
           <button type="button" class="quiet" id="experience-stop">Kembali ke panduan</button>
         </div>
       </section>
+      </div>
+      </section>
+      <aside class="presentation-panel" aria-labelledby="presentation-title">
+        <div class="presentation-heading"><h2 id="presentation-title">Video EBII</h2><span>Berulang otomatis</span></div>
+        <div class="presentation-stage">
+          <video id="presentation-video" width="720" height="1280" autoplay muted loop playsinline preload="metadata" poster="/stand/assets/media/pond-video-poster.webp" data-src="/stand/assets/media/pond-video-720p.mp4" aria-label="Video penjelasan EBII" aria-describedby="presentation-status">Browser Anda belum mendukung video MP4.</video>
+        </div>
+        <p id="presentation-status" class="presentation-status" role="status">Menyiapkan video…</p>
+        <div class="presentation-controls" role="group" aria-label="Kontrol video"><button type="button" id="presentation-toggle" aria-pressed="false">Putar video</button><button type="button" class="quiet" id="presentation-sound" aria-pressed="false">Nyalakan suara</button></div>
+      </aside>
     </main>
     <footer class="playback">
       <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda panduan Ⅱ</button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
@@ -80,6 +92,7 @@
     <ol class="help-list"><li><strong>Pilih sensor atau alat</strong><p>Ketuk alat pada model keseluruhan, pilih namanya pada menu, atau gunakan panah panduan.</p></li><li><strong>Putar dan perbesar</strong><p>Geser satu jari atau drag mouse untuk memutar. Pinch dua jari atau gunakan roda mouse untuk zoom. Atur ulang sudut mengembalikan pandangan awal.</p></li><li><strong>Ikuti prosesnya</strong><p>Animasi otomatis berpindah panduan. Jelajah 3D mempertahankan alat pilihan. Tombol Jeda menghentikan gerakan. Pilih tahap untuk membaca urutan cara kerja.</p></li></ol>
     <p>Kamera diminta otomatis saat halaman dibuka. Izinkan akses pada browser, lalu luruskan telunjuk. Arahkan titik ke alat atau tombol dan tahan satu detik untuk memilih. Anda juga dapat mencubitkan ibu jari dan telunjuk untuk memilih, lalu buka kembali sebelum pilihan berikutnya. Geser telunjuk setelah pilihan berhasil; tekuk telunjuk untuk membatalkan. Penunjuk tetap aktif di menu dan jendela panduan.</p>
     <p>Buka Interaksi untuk mengenali bagian alat, menguraikan komponen, mencoba tiga simulasi edukasi, atau mengikuti tur bernarasi dengan teks. Nomor pada model memilih bagian yang sama dengan daftar Kenali bagian. Susun kembali mengembalikan komponen ke posisi awal. Semua skenario hanya mengubah ilustrasi, tanpa mengendalikan alat kolam.</p>
+    <p>Video di sebelah panduan berputar otomatis dan berulang tanpa suara. Gunakan Jeda video dan Nyalakan suara untuk mengaturnya. Pada layar kecil, tab Video membuka pemutar tanpa menggulir halaman. Video dijeda saat tab ditinggalkan, pemutar disembunyikan, atau dialog panduan dibuka.</p>
     <p>Tur dapat dijeda, dilewati, dan dihentikan. Narasi memerlukan suara Bahasa Indonesia pada perangkat; teks tetap tersedia. Mode pameran memberi peringatan setelah 60 detik tanpa aktivitas dan kembali ke awal 20 detik kemudian. Gerakkan penunjuk atau pilih Lanjut menjelajah untuk membatalkan. Mode ini bisa dimatikan melalui Interaksi; jeda panduan juga menunda pengembalian otomatis.</p>
     <p>Video kamera tidak ditampilkan, direkam, atau diunggah. Pengolahan berlangsung di browser tanpa mikrofon. Tombol Matikan menghentikan kamera; saat tab ditinggalkan, kamera berhenti dan kembali aktif setelah tab dibuka jika sebelumnya sudah diizinkan.</p>
     <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain pada layar sentuh. Fullscreen memakai sentuhan, mouse, atau keyboard. Tombol gulir dan tutup pada panduan juga bisa dipilih dengan telunjuk.</p>

@@ -15,8 +15,45 @@ Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada k
 Tipografi terbaru memakai Plus Jakarta Sans untuk seluruh teks UI dan label 3D.
 Bobot 600 membedakan judul/angka dari body 400; angka memakai tabular numerals.
 Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
+Brief video membagi area utama desktop 8:4, dengan model/panduan di kiri
+dan video vertikal di kanan. Pada ponsel, tiga tab bergantian mengisi ruang
+yang sama. Video kamera tetap tersembunyi. Video presentasi tampil dengan
+rasio asli, tanpa crop, dan kontrol putar/suara yang memiliki target 44 px.
 
 ## Evidence
+
+- Rilis video: tujuh suite lokal berjumlah 978 assertions. Core 318,
+  kelompok/skenario core 178, browser panduan 146, kegiatan browser 95,
+  kegiatan mobile 91, kamera 74, dan video 76.
+- Video: autoplay tanpa klik, muted, inline, loop kembali ke awal, suara
+  aktif/mati, jeda manual, pause/resume saat tab atau dialog berubah, dan
+  preservasi jeda manual diuji pada MP4 sebenarnya. Autoplay diblokir dan
+  unduhan 503 memiliki pemulihan yang berhasil. HTTP range mengembalikan
+  206 dan hanya 1.024 byte yang diminta. Video ponsel tidak diunduh sebelum
+  tab Video dibuka. Menontonnya menunda idle reset dan animasi panduan.
+- Rasio panel desktop 2:1 terukur. Video, status, dan kontrol tetap muat pada
+  13 viewport, tanpa scroll halaman. Native browser mendekode H.264/AAC
+  720×1280, 30 fps, 54.016 detik. Performa pada perangkat fisik belum diukur.
+- Tangan membuka Video, menjeda, melanjutkan, lalu kembali ke Model 3D;
+  video yang disembunyikan berhenti. Pemilihan 12 panduan menggunakan menu
+  ringkas di samping panel video. Inferensi asli dengan foto tangan tetap lulus.
+- Renderer 3D yang dijeda tidak menambah frame identik saat video berjalan.
+  Zoom membatalkan cache dan menghasilkan render baru; drag, pinch, marker,
+  pemulihan WebGL, dan seluruh kegiatan tetap lulus suite panduan/kegiatan.
+- Media: master 96.157.330 byte menjadi 24.536.366 byte, turun 74,48%.
+  Encoding H.264 NVENC pada RTX 5070 mempertahankan 1.620 frame dan seluruh
+  2.534 paket AAC. Faststart dibuktikan dari urutan atom MP4. Poster 6.324 byte.
+  Seluruh frame didekode dan dibandingkan dengan referensi yang diskalakan ke
+  720p: SSIM 0,996136 dan PSNR 50,059521 dB. Tidak ada klaim VMAF atau bahwa
+  detail 1080p dipertahankan. Contact sheet enam bagian video ditinjau.
+- Publikasi video: 90 pemeriksaan mencocokkan 27 aset CDN, byte range MP4,
+  route HTTPS, file privat 404, empat file homepage, konfigurasi Nginx,
+  dan identitas/image/status seluruh 52 container yang telah berjalan.
+- Browser publik mengulang 76 pemeriksaan pemutar pada 13 viewport.
+  Sepuluh pemeriksaan tambahan memakai model MediaPipe asli dengan foto
+  tangan resmi melalui stream virtual: menu panduan, pH, tab Video, jeda,
+  lanjut, dan kembali ke Model 3D berhasil. Video kamera tetap tersembunyi.
+  Tidak ada unhandled error. Speaker dan kamera fisik belum diuji.
 
 - Pembaruan font: 8 pemeriksaan memastikan face 400/600 dimuat dan CDP
   mendeteksi Plus Jakarta Sans sebagai font yang benar-benar merender judul,
@@ -33,7 +70,7 @@ Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
 - Core: 318 assertions; 12 susunan model, 255 geometri unik, 59.668 triangle
   pada geometri yang diperiksa. Semua vertex finite, setiap alat bervolume,
   gerak kincir/brush deterministik, dan resource geometri dibuang.
-- Browser: 142 assertions pada Chromium dengan renderer Three.js r187 dan
+- Browser sebelum penambahan video: 142 assertions pada Chromium dengan renderer Three.js r187 dan
   WebGL 2 sebenarnya. QA headless memakai SwiftShader; ini bukan pengukuran
   kemampuan GPU atau layar sentuh fisik milik pengunjung.
 - 13 viewport: 320×568, 360×640, 390×844, 568×320, 844×390, 768×1024,
@@ -44,8 +81,8 @@ Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
   mengembalikan gambar awal. Jeda membuat gambar tetap identik.
 - Bantuan, tahap, penjelasan, keyboard, fullscreen, reduced motion, kegagalan
   WebGL, retry dan kehilangan/pemulihan context grafis diuji.
-- Kamera: 70 assertions. Kamera diminta saat halaman dibuka tanpa klik,
-  video hidup tetapi tersembunyi. Model MediaPipe asli memproses foto tangan
+- Kamera sebelum penambahan video: 70 assertions. Kamera diminta saat halaman dibuka tanpa klik,
+  video kamera hidup tetapi tersembunyi. Model MediaPipe asli memproses foto tangan
   resmi melalui stream virtual; landmark terkontrol memilih Next dan alat 3D
   melalui raycasting sebenarnya. Mikrofon tidak diminta dan tidak ada unggahan.
 - Model tangan asli membuka menu Panduan dan memilih pH dari foto tangan
@@ -115,11 +152,12 @@ Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
 - R-34 PASS: satu tema pameran yang berfungsi, tanpa tombol tema kosong.
 - R-35 PASS: kandidat Nginx dijalankan dan seluruh kontrol diperiksa dengan Chromium/WebGL 2.
 - R-36 PASS: tidak ada persentase akurasi telunjuk, benchmark GPU, atau hasil sensor sebenarnya.
-- R-37 PASS: 3D tetap dominan dan video tersembunyi; brief terbaru memperluas pilihan Panduan lewat telunjuk.
+- R-37 PASS: brief terbaru meminta area utama 8:4 untuk panduan interaktif dan video presentasi. Video kamera tetap tersembunyi; desain mengikuti arah dan font yang sudah dipilih pengguna.
 - R-38 PASS: model serta angka disebut ilustrasi, bukan CAD pabrikan atau data kolam.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
 - R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Tidak ada audio otomatis sebelum pengunjung memulai tur.
 - R-40 PASS: logo/canvas memiliki ukuran; module lokal nonblocking; SDK tangan dimuat setelah izin, dan inferensi berjalan dalam worker.
+- R-40 PASS tambahan: MP4 lebih kecil, faststart dan byte range; pemutar yang tersembunyi tidak bekerja atau mengunduh awal. Frame 3D identik dan posisi komponen stabil tidak diproses ulang.
 
 ## Purpose gate
 
