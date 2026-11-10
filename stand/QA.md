@@ -15,17 +15,40 @@ Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada k
 Tipografi terbaru memakai Plus Jakarta Sans untuk seluruh teks UI dan label 3D.
 Bobot 600 membedakan judul/angka dari body 400; angka memakai tabular numerals.
 Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
-Brief video membagi area utama desktop 8:4, dengan model/panduan di kiri
-dan video vertikal di kanan. Pada ponsel, tiga tab bergantian mengisi ruang
-yang sama. Video kamera tetap tersembunyi. Video presentasi tampil dengan
-rasio asli, tanpa crop, dan kontrol putar/suara yang memiliki target 44 px.
+Brief terbaru meminta kolom kanan diisi video setinggi layar tanpa judul,
+status, tombol, bingkai, atau padding. Kolom interaktif tetap di kiri dengan
+perbandingan 8:4. Gambar tidak didistorsi; `cover` memangkas tepi agar tidak
+ada letterbox. Header dan footer dibatasi ke kolom kiri. Pada ponsel, tiga tab
+bergantian mengisi ruang yang sama. Tombol Jeda tampilan yang sudah ada di kiri
+mengontrol animasi dan video, dengan target 44 px. Video kamera tetap tersembunyi.
 
 ## Evidence
 
-- Rilis video: tujuh suite lokal berjumlah 978 assertions. Core 318,
+- Rilis video penuh: tujuh suite lokal berjumlah 1.001 assertions, terdiri
+  dari core 318, skenario core 178, browser panduan 146, kegiatan browser 95,
+  kegiatan mobile 91, kamera 74, dan pemutar video 99.
+- Pemutar diperiksa pada 15 viewport, termasuk 901×700 dan 960×640 di dekat
+  breakpoint desktop. Kolom kanan menempel ke atas/bawah/kanan layar; rasio
+  panel 2:1 tetap tepat. Rect video sama dengan rect panel, memakai cover,
+  tanpa teks/kontrol native atau elemen UI tambahan. Kontrol kiri tidak
+  tertutup video. Tidak ada overflow halaman.
+- Autoplay dan loop asli tetap lulus. Jeda tampilan menghentikan video serta
+  animasi; menutup dialog tidak membatalkan jeda manual. Retry untuk autoplay
+  diblokir atau HTTP 503 berlangsung melalui interaksi halaman tanpa menambah
+  tombol/status pada video. Kamera virtual dan gestur menguji kontrol bersama.
+- Screenshot desktop dan ponsel ditinjau. File MP4 dan poster tidak diubah
+  dalam rilis tata letak ini. Teks yang sudah tertanam dalam frame sumber
+  tidak dihapus. Crop mengikuti rasio panel; perangkat fisik belum diuji.
+- Publikasi video penuh: 90 pemeriksaan mencocokkan 27 aset, byte range,
+  file privat, homepage, Nginx dan 52 container. Browser publik mengulang
+  99 pemeriksaan pada 15 viewport. Sepuluh pemeriksaan tambahan memakai
+  MediaPipe asli dan foto tangan resmi untuk menu, pH, tab Video, serta
+  jeda/lanjut melalui kontrol kiri. Tidak ada unhandled error.
+
+- Rilis video sebelum tampilan penuh: tujuh suite lokal berjumlah 978 assertions. Core 318,
   kelompok/skenario core 178, browser panduan 146, kegiatan browser 95,
   kegiatan mobile 91, kamera 74, dan video 76.
-- Video: autoplay tanpa klik, muted, inline, loop kembali ke awal, suara
+- Video sebelum tampilan penuh: autoplay tanpa klik, muted, inline, loop kembali ke awal, suara
   aktif/mati, jeda manual, pause/resume saat tab atau dialog berubah, dan
   preservasi jeda manual diuji pada MP4 sebenarnya. Autoplay diblokir dan
   unduhan 503 memiliki pemulihan yang berhasil. HTTP range mengembalikan
@@ -152,7 +175,7 @@ rasio asli, tanpa crop, dan kontrol putar/suara yang memiliki target 44 px.
 - R-34 PASS: satu tema pameran yang berfungsi, tanpa tombol tema kosong.
 - R-35 PASS: kandidat Nginx dijalankan dan seluruh kontrol diperiksa dengan Chromium/WebGL 2.
 - R-36 PASS: tidak ada persentase akurasi telunjuk, benchmark GPU, atau hasil sensor sebenarnya.
-- R-37 PASS: brief terbaru meminta area utama 8:4 untuk panduan interaktif dan video presentasi. Video kamera tetap tersembunyi; desain mengikuti arah dan font yang sudah dipilih pengguna.
+- R-37 PASS: brief terbaru meminta kolom kanan setinggi layar berisi video saja, tanpa UI pemutar. Rasio 8:4 serta font yang sudah dipilih dipertahankan; video kamera tetap tersembunyi.
 - R-38 PASS: model serta angka disebut ilustrasi, bukan CAD pabrikan atau data kolam.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
 - R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Tidak ada audio otomatis sebelum pengunjung memulai tur.

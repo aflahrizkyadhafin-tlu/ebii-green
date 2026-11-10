@@ -55,8 +55,12 @@ panjang dapat digulir tanpa menggeser halaman.
 
 ## Video presentasi dan susunan layar
 
-Area utama desktop dibagi dengan perbandingan 8:4: panduan interaktif di kiri
-dan video di kanan. Header dan kontrol panduan tetap melintasi halaman.
+Desktop dibagi dengan perbandingan 8:4: panduan interaktif, header dan kontrol
+berada di kiri; kolom video berada di kanan dengan tinggi penuh layar,
+menempel ke tepi atas, bawah, dan kanan. Panel video hanya berisi video, tanpa
+judul, keterangan, status, tombol, bingkai, atau padding. `object-fit: cover`
+mengisi seluruh panel tanpa distorsi; tepi gambar dapat terpotong sesuai rasio
+layar. Teks yang sudah menyatu pada frame sumber tidak diedit atau dihapus.
 Container query menyesuaikan isi panduan berdasarkan lebar panelnya, sehingga
 menu, model dan penjelasan tetap muat meskipun area interaktif lebih sempit.
 Pada viewport selebar 900 px atau kurang, tab **Video** bergantian dengan Model
@@ -64,11 +68,15 @@ Pada viewport selebar 900 px atau kurang, tab **Video** bergantian dengan Model
 serta waktu animasi panduan sampai pengunjung kembali ke bagian interaktif.
 
 `presentation-video.js` memakai pemutar HTML native dengan `autoplay`, `muted`,
-`loop`, dan `playsinline`. Video dimulai tanpa suara untuk mengikuti kebijakan
-autoplay browser. Pengunjung dapat menjeda dan menyalakan suara. Pemutaran
-berhenti saat panel disembunyikan, tab ditinggalkan, atau dialog dibuka; kembali
-ke panel melanjutkan hanya bila pengguna belum menjeda video secara manual.
-Pembatasan autoplay dan kegagalan unduhan memiliki tombol pemulihan.
+`loop`, dan `playsinline`, tanpa kontrol native atau overlay. Video selalu
+dimulai tanpa suara. Tombol **Jeda tampilan** yang sudah tersedia di kiri
+menjeda animasi dan video bersama-sama; **Lanjutkan tampilan** meneruskannya.
+Pemutaran berhenti saat panel disembunyikan, tab ditinggalkan, atau dialog
+dibuka. Jeda manual tetap dihormati saat kembali. Preferensi reduced motion
+memulai tampilan dalam keadaan dijeda, lalu pengguna dapat melanjutkannya.
+Jika autoplay ditahan atau unduhan gagal, interaksi mouse/keyboard berikutnya
+dan aktivasi ulang panel mencoba pemutaran lagi. Informasi kegagalan memakai
+live region pembaca layar yang sudah ada, tanpa teks/tombol pada panel video.
 
 URL sumber yang diberikan pengguna adalah
 `https://drive.sivia.id/s/ag2x2WSMGnPmNE8`. Master 1080×1920, 30 fps, 54.016
