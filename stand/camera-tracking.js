@@ -24,9 +24,9 @@ export function setupBackgroundCamera({video,onPoint,onClear}) {
       if(token!==request)return;
       pending=false;toggle.textContent='Matikan';toggle.setAttribute('aria-label','Matikan kamera dan pelacakan telunjuk');
       camera.getVideoTracks()[0].addEventListener('ended',()=>{if(token===request){wanted=false;stop('Kamera terputus. Sambungkan kamera lalu Aktifkan.');}});
-      aborter=new AbortController();const signal=aborter.signal,{createHandPointer}=await import('./hand-pointer.js?v=hidden-1');
+      aborter=new AbortController();const signal=aborter.signal,{createHandPointer}=await import('./hand-pointer.js?v=guide-1');
       if(token!==request)return;
-      const next=await createHandPointer(video,{signal,blocked:()=>document.hidden||Boolean(document.querySelector('dialog[open]')),onStatus:text=>{if(token===request)message(text);},onPoint,onClear,onFailure:error=>failed(error,token)});
+      const next=await createHandPointer(video,{signal,blocked:()=>document.hidden,onStatus:text=>{if(token===request)message(text);},onPoint,onClear,onFailure:error=>failed(error,token)});
       if(token===request)pointer=next;else next.stop();
     } catch(error){failed(error,token);}
   }

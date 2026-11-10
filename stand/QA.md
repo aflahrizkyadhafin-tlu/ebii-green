@@ -9,10 +9,10 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 
 ## Evidence
 
-- Core: 305 assertions; 12 susunan model, 243 geometri unik, 54.388 triangle
+- Core: 306 assertions; 12 susunan model, 243 geometri unik, 54.388 triangle
   pada geometri yang diperiksa. Semua vertex finite, setiap alat bervolume,
   gerak kincir/brush deterministik, dan resource geometri dibuang.
-- Browser: 120 assertions pada Chromium dengan renderer Three.js r187 dan
+- Browser: 142 assertions pada Chromium dengan renderer Three.js r187 dan
   WebGL 2 sebenarnya. QA headless memakai SwiftShader; ini bukan pengukuran
   kemampuan GPU atau layar sentuh fisik milik pengunjung.
 - 13 viewport: 320×568, 360×640, 390×844, 568×320, 844×390, 768×1024,
@@ -23,22 +23,26 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
   mengembalikan gambar awal. Jeda membuat gambar tetap identik.
 - Bantuan, tahap, penjelasan, keyboard, fullscreen, reduced motion, kegagalan
   WebGL, retry dan kehilangan/pemulihan context grafis diuji.
-- Kamera: 29 assertions. Kamera diminta saat halaman dibuka tanpa klik,
+- Kamera: 56 assertions. Kamera diminta saat halaman dibuka tanpa klik,
   video hidup tetapi tersembunyi. Model MediaPipe asli memproses foto tangan
   resmi melalui stream virtual; landmark terkontrol memilih Next dan alat 3D
   melalui raycasting sebenarnya. Mikrofon tidak diminta dan tidak ada unggahan.
+- Model tangan asli membuka menu Panduan dan memilih pH dari foto tangan
+  resmi yang digerakkan pada stream virtual. Landmark terkontrol memilih
+  seluruh 12 panduan di sidebar, menu ringkas, tab Panduan mobile, penjelasan,
+  gulir petunjuk dua arah dan tombol tutup. Menahan setelah menu menutup
+  tidak memilih elemen di belakangnya; penunjuk tetap pada lapisan modal.
 - Stop, perpindahan tab/resume, izin ditolak, perangkat tidak ada, stream yang
   terlambat setelah pembatalan, pembatalan model, timeout model, dan pembatasan
   playback diuji. Kamera fisik pengunjung dan akurasi lapangan belum diukur.
 - Seluruh request aplikasi pada pengujian adalah GET ke origin statis. WASM
   berhasil berjalan dengan `wasm-unsafe-eval` tanpa JavaScript `unsafe-eval`.
-- Pemeriksaan browser publik lulus: permintaan kamera otomatis, tanpa video
-  terlihat, inferensi model lokal sebenarnya, 3D tetap berfungsi, mobile tanpa
-  scroll, dan semua track berhenti setelah Matikan. Tidak ada unhandled error.
-- Produksi: 89 assertions; 20 aset cocok dengan source, izin kamera dibatasi
-  ke origin sendiri dan mikrofon nonaktif. Empat file homepage dan 12 container
-  yang sudah berjalan terjaga. Injeksi analytics Cloudflare yang sudah ada hanya
-  dikecualikan dari perbandingan byte HTML.
+- Browser publik: model tangan asli membuka menu dan memilih pH di laptop,
+  lalu memilih tab Panduan dan DO pada viewport ponsel. Penunjuk berada pada
+  lapisan dialog, tanpa video terlihat, scroll halaman atau unhandled error.
+- Produksi: 90 assertions. Dua puluh aset cocok dengan source dan CDN
+  (injeksi analytics Cloudflare yang sudah ada dikecualikan dari byte HTML).
+  Konfigurasi Nginx, empat file homepage dan 12 container tetap terjaga.
 - Kontras palet: krem/latar 13,42; muted/latar 8,85; muted/surface 7,22;
   teks pilihan/mint 9,32; emas/latar 8,80; teks layar 3D/latar layar 11,77.
 - Screenshot 12 model dan contact sheet ditinjau di rilis privat yang tercatat
@@ -53,15 +57,15 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - R-23 PASS: logo asli dipakai kembali; model 3D dibuat sesuai permintaan eksplisit pengguna.
 - R-24 PASS: tautan brand menuju EBII; navigasi membuka panduan yang tersedia.
 - R-25 PASS: enam pasangan warna terukur melebihi 4,5:1; kontrol dan label ditinjau pada screenshot.
-- R-26 PASS: semua kontrol memiliki perilaku; kontrol 3D dinonaktifkan ketika renderer belum tersedia.
+- R-26 PASS: pilihan Panduan berupa tombol yang dipilih telunjuk; buka, pilih, gulir dan tutup dialog diuji. Kontrol 3D tidak aktif ketika renderer belum tersedia.
 - R-27 PASS: status izin/kamera/model, gagal dan retry, serta WebGL gagal/pulih diuji tanpa menghalangi panduan.
 - R-28 PASS: bantuan menjelaskan sentuhan dan kontrol yang ada, tanpa FAQ generik.
-- R-32 PASS: tombol, select, dialog, fokus model, indikator fokus, panah, +/−, 0, Spasi, dan Escape tersedia.
+- R-32 PASS: tombol native, dialog, pemulihan fokus, fokus model, panah, +/−, 0, Spasi, dan Escape diuji; menu tidak memerlukan popup select browser.
 - R-33 PASS: UI dan geometri ditulis langsung dalam source menggunakan patch, bukan script pengganti source.
 - R-34 PASS: satu tema pameran yang berfungsi, tanpa tombol tema kosong.
 - R-35 PASS: kandidat Nginx dijalankan dan seluruh kontrol diperiksa dengan Chromium/WebGL 2.
 - R-36 PASS: tidak ada persentase akurasi telunjuk, benchmark GPU, atau hasil sensor sebenarnya.
-- R-37 PASS: 3D tetap dominan; brief terbaru mengaktifkan kamera di latar tanpa video preview.
+- R-37 PASS: 3D tetap dominan dan video tersembunyi; brief terbaru memperluas pilihan Panduan lewat telunjuk.
 - R-38 PASS: model serta angka disebut ilustrasi, bukan CAD pabrikan atau data kolam.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
 - R-40 PASS: logo/canvas memiliki ukuran; module lokal nonblocking; SDK tangan dimuat setelah izin, dan inferensi berjalan dalam worker.
@@ -95,7 +99,7 @@ telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
 - C-1 PASS: alasan warna, pencahayaan, layout dan gerakan ditulis di atas.
 - C-2 PASS: semua kontrol dijalankan; keadaan renderer tidak tersedia tidak menyisakan kontrol aktif yang kosong.
 - C-3 PASS: setiap bagian mendukung pemilihan, pemahaman, atau pemeriksaan model.
-- C-4 PASS: 13 viewport, input manual, WebGL, izin kamera, stream terlambat, timeout dan lifecycle kamera diperiksa.
+- C-4 PASS: 13 viewport, semua 12 panduan dengan tangan, menu/scroll/modal, input manual, WebGL, izin kamera dan lifecycle diperiksa.
 - C-5 PASS: deteksi telunjuk diuji dengan model nyata dan fixture; akurasi kamera fisik tidak diklaim.
 - R-05 PASS: tampilan pameran 3D mengikuti isi alat, tanpa template landing page.
 - R-11 PASS: geometri mengikuti alat; radius kecil hanya untuk kontrol dan modal.

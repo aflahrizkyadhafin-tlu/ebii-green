@@ -9,9 +9,9 @@ export function dwellStep(previous,target,now){if(!target||target!==previous.tar
 
 export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,onClear,onFailure}) {
   const canvas=document.getElementById('finger-effects'),context=canvas.getContext('2d'),worker=new Worker(new URL('./hand-worker.js?v=hidden-1',import.meta.url),{type:'module'}),reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let stopped=false,ready=false,busy=false,frame,timer,rejectReady,lastVideoTime=-1,lastFrame=0,lastSeen=0,point=null,trail=[],dwell={target:null},hovered=null,status='';
+  let stopped=false,ready=false,busy=false,frame,timer,rejectReady,lastVideoTime=-1,lastFrame=0,lastSeen=0,point=null,trail=[],dwell={target:null},hovered=null,selectedAt=null,status='';
   const notify=text=>{if(status!==text){status=text;onStatus(text);}};
-  function clear(){const hadPoint=Boolean(point);hovered?.classList.remove('finger-hover');hovered=null;dwell={target:null};point=null;trail=[];canvas.dataset.tracking='false';context.clearRect(0,0,innerWidth,innerHeight);if(hadPoint)onClear();}
+  function clear(preserveSelection=false){const hadPoint=Boolean(point);hovered?.classList.remove('finger-hover');hovered=null;dwell={target:null};point=null;trail=[];if(!preserveSelection)selectedAt=null;canvas.dataset.tracking='false';context.clearRect(0,0,innerWidth,innerHeight);if(hadPoint)onClear();}
   function resize(){const ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio);context.setTransform(ratio,0,0,ratio,0,0);clear();}
   function stop(){if(stopped)return;stopped=true;clearTimeout(timer);cancelAnimationFrame(frame);worker.terminate();removeEventListener('resize',resize);signal.removeEventListener('abort',abort);clear();}
   function abort(){stop();rejectReady?.(new DOMException('Camera stopped','AbortError'));}
@@ -23,11 +23,12 @@ export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,o
     const now=performance.now(),next=screenPoint(tip,innerWidth,innerHeight);
     point=point&&now-lastSeen<300?{x:point.x*.55+next.x*.45,y:point.y*.55+next.y*.45}:next;lastSeen=now;
     trail.push({...point,time:now});if(trail.length>14)trail.shift();canvas.dataset.tracking='true';
-    const button=document.elementFromPoint(point.x,point.y)?.closest('.topic-button,.step-button,#previous,#next,.view-switch button,.mode-picker button,#zoom-in,#zoom-out,#reset-view,#camera-toggle');
-    const control=button&&!button.disabled?button:null,modelId=onPoint(point.x,point.y,false),target=control??(modelId?'model:'+modelId:null);
+    if(selectedAt&&Math.hypot(point.x-selectedAt.x,point.y-selectedAt.y)>=28)selectedAt=null;
+    const button=document.elementFromPoint(point.x,point.y)?.closest('button');
+    const control=button&&!button.disabled&&button.id!=='fullscreen'&&!selectedAt?button:null,modelId=onPoint(point.x,point.y,false),target=selectedAt?null:control??(modelId?'model:'+modelId:null);
     if(hovered!==control){hovered?.classList.remove('finger-hover');control?.classList.add('finger-hover');hovered=control;}
-    dwell=dwellStep(dwell,target,now);notify(target?'Kamera aktif · Tahan telunjuk satu detik untuk memilih.':'Kamera aktif · Telunjuk terdeteksi.');
-    if(dwell.activate){if(control)control.click();else onPoint(point.x,point.y,true);}
+    dwell=dwellStep(dwell,target,now);notify(selectedAt?'Kamera aktif · Geser telunjuk untuk memilih lagi.':target?'Kamera aktif · Tahan telunjuk satu detik untuk memilih.':'Kamera aktif · Telunjuk terdeteksi.');
+    if(dwell.activate){selectedAt={...point};if(control)control.click();else onPoint(point.x,point.y,true);}
   }
   function draw(now){
     context.clearRect(0,0,innerWidth,innerHeight);if(!point)return;
@@ -37,7 +38,9 @@ export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,o
     trail=trail.filter(p=>now-p.time<350);
   }
   function loop(now){
-    if(stopped)return;if(blocked()||now-lastSeen>400)clear();draw(now);
+    if(stopped)return;
+    const layer=document.querySelector('dialog[open]')??document.body;if(canvas.parentElement!==layer){layer.append(canvas);clear(true);}
+    if(blocked()||now-lastSeen>1200)clear();draw(now);
     if(ready&&!busy&&!blocked()&&!video.paused&&video.readyState>=2&&video.currentTime!==lastVideoTime&&now-lastFrame>=90){busy=true;lastVideoTime=video.currentTime;lastFrame=now;createImageBitmap(video).then(image=>{if(stopped)image.close();else worker.postMessage({type:'frame',image,timestamp:now},[image]);}).catch(()=>{busy=false;clear();notify('Kamera aktif · Bingkai belum terbaca. Coba aktifkan kembali.');});}
     frame=requestAnimationFrame(loop);
   }

@@ -48,9 +48,22 @@ pengoperasian motor, atau kalibrasi model sensor tertentu.
   manual tetap tersedia. Dialog dapat ditutup dengan Escape.
 
 Tinggi aplikasi mengikuti viewport tanpa scroll halaman. Pada layar kecil,
-pilihan alat menjadi dropdown dan tab Model 3D/Panduan menampilkan isi secara
+pilihan alat memakai tombol Panduan dan tab Model 3D/Panduan menampilkan isi secara
 bergantian. Penjelasan lengkap tersedia melalui tombol tersendiri. Dialog
 panjang dapat digulir tanpa menggeser halaman.
+
+Tombol Panduan membuka 12 pilihan sebagai tombol HTML, sehingga pilihan
+bisa diaktifkan dengan telunjuk tanpa popup select bawaan browser. Daftar yang
+sama dipindahkan antara sidebar dan dialog; tidak ada salinan kontrol atau
+handler pilihan yang berbeda. Setelah dipilih, menu menutup dan penjelasan
+mengikuti alatnya. Escape tetap menutup menu dan mengembalikan fokus.
+
+Penunjuk tangan tetap aktif di jendela panduan, petunjuk, dan penjelasan.
+Canvas efek dipindahkan ke lapisan dialog aktif agar cincin pemilihan terlihat
+di atas modal. Tombol Baca atas/Baca bawah menggulir isi dengan header dan
+tombol tutup tetap terlihat. Setiap pilihan perlu ditahan satu detik; setelah
+berhasil, pindahkan telunjuk atau tekuk jari sebelum memilih kembali. Ini
+mencegah pilihan pada dialog ikut menekan elemen di belakangnya saat ditutup.
 
 ## Kamera di latar
 
@@ -72,8 +85,9 @@ Matikan menghentikan semua track, worker, efek, dan dwell. Meninggalkan tab
 juga menghentikannya; kembali ke tab memulai lagi hanya bila sebelumnya
 diizinkan dan pengguna belum memilih Matikan. Penutupan halaman menghentikan
 capture. Kegagalan izin, perangkat, model, atau playback memiliki status dan
-retry. Pelacakan dijeda selama dialog terbuka; kontrol dialog/fullscreen tetap
-menggunakan mouse, sentuhan atau keyboard. Preferensi reduced motion
+retry. Pelacakan dan kontrol dialog tetap berjalan selama kamera aktif.
+Fullscreen memakai mouse, sentuhan atau keyboard karena memerlukan aktivasi
+langsung pengguna. Preferensi reduced motion
 menonaktifkan jejak; titik dan cincin pemilihan tetap tersedia.
 
 Pemetaan dicerminkan, dengan area tengah 70% kamera menjangkau seluruh layar.

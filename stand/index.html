@@ -7,8 +7,8 @@
   <meta name="description" content="Jelajahi model 3D sensor, kolam nila, logger, meter listrik, aerator dan brush EBII dengan sentuhan atau mouse.">
   <title>Stand 3D EBII | Sensor dan alat budidaya nila</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/stand/stand.css?v=three-hidden-1">
-  <script type="module" src="/stand/stand.js?v=three-hidden-1"></script>
+  <link rel="stylesheet" href="/stand/stand.css?v=guide-1">
+  <script type="module" src="/stand/stand.js?v=guide-1"></script>
 </head>
 <body>
   <a class="skip" href="#panduan">Langsung ke panduan</a>
@@ -24,7 +24,7 @@
     </header>
     <main class="workspace" id="panduan">
       <div class="compact-navigation">
-        <label for="topic-select">Panduan</label><select id="topic-select" aria-label="Pilih panduan sensor dan alat"></select>
+        <button type="button" id="topic-picker" class="topic-picker" aria-haspopup="dialog" aria-expanded="false" aria-controls="topic-dialog"><span class="picker-label">Panduan</span><span id="topic-picker-value">Satu kolam, satu cerita</span><span aria-hidden="true">⌄</span></button>
         <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Model 3D</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button></div>
       </div>
       <nav class="topic-rail" aria-label="Pilih panduan sensor dan alat">
@@ -67,13 +67,17 @@
   <noscript><p class="no-script">Aktifkan JavaScript untuk menjalankan model 3D. Halaman ini adalah panduan ilustrasi sensor EBII.</p></noscript>
   <dialog id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-heading"><h2 id="help-title">Jelajahi kolam dalam 3D</h2><button type="button" data-close="help-dialog" aria-label="Tutup petunjuk">×</button></div>
+    <div class="dialog-content" id="help-content">
     <ol class="help-list"><li><strong>Pilih sensor atau alat</strong><p>Ketuk alat pada model keseluruhan, pilih namanya pada menu, atau gunakan panah panduan.</p></li><li><strong>Putar dan perbesar</strong><p>Geser satu jari atau drag mouse untuk memutar. Pinch dua jari atau gunakan roda mouse untuk zoom. Atur ulang sudut mengembalikan pandangan awal.</p></li><li><strong>Ikuti prosesnya</strong><p>Animasi otomatis berpindah panduan. Jelajah 3D mempertahankan alat pilihan. Tombol Jeda menghentikan gerakan. Pilih tahap untuk membaca urutan cara kerja.</p></li></ol>
-    <p>Kamera diminta otomatis saat halaman dibuka. Izinkan akses pada browser, lalu luruskan telunjuk. Arahkan titik ke alat atau tombol dan tahan satu detik untuk memilih. Tekuk telunjuk untuk membatalkan. Pelacakan dijeda saat dialog terbuka.</p>
+    <p>Kamera diminta otomatis saat halaman dibuka. Izinkan akses pada browser, lalu luruskan telunjuk. Arahkan titik ke alat atau tombol dan tahan satu detik untuk memilih. Geser telunjuk setelah pilihan berhasil; tekuk telunjuk untuk membatalkan. Penunjuk tetap aktif di menu dan jendela panduan.</p>
     <p>Video kamera tidak ditampilkan, direkam, atau diunggah. Pengolahan berlangsung di browser tanpa mikrofon. Tombol Matikan menghentikan kamera; saat tab ditinggalkan, kamera berhenti dan kembali aktif setelah tab dibuka jika sebelumnya sudah diizinkan.</p>
-    <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain pada layar sentuh. Fullscreen dan dialog tetap dapat digunakan melalui sentuhan, mouse, atau keyboard.</p>
+    <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain pada layar sentuh. Fullscreen memakai sentuhan, mouse, atau keyboard. Tombol gulir dan tutup pada panduan juga bisa dipilih dengan telunjuk.</p>
     <p>Keyboard: fokuskan model, lalu gunakan panah untuk memutar, +/− untuk zoom, dan 0 untuk atur ulang. Di luar model, panah kiri/kanan mengganti panduan dan spasi menjeda.</p>
     <p>Semua model dan angka adalah ilustrasi. Bentuk komponen dapat berbeda dari alat yang dipasang; ini bukan petunjuk pengawatan atau kalibrasi pabrikan.</p>
+    </div>
+    <div class="dialog-actions" aria-label="Gulir petunjuk"><button type="button" data-scroll="help-content" data-direction="-1" aria-label="Gulir petunjuk ke atas">↑ Baca atas</button><button type="button" data-scroll="help-content" data-direction="1" aria-label="Gulir petunjuk ke bawah">Baca bawah ↓</button></div>
   </dialog>
-  <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-heading"><h2 id="detail-title">Penjelasan panduan</h2><button type="button" data-close="detail-dialog" aria-label="Tutup penjelasan">×</button></div><p id="detail-description"></p><p id="detail-text"></p><p id="detail-cue"></p></dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-heading"><h2 id="detail-title">Penjelasan panduan</h2><button type="button" data-close="detail-dialog" aria-label="Tutup penjelasan">×</button></div><div class="dialog-content" id="detail-content"><p id="detail-description"></p><p id="detail-text"></p><p id="detail-cue"></p></div><div class="dialog-actions" aria-label="Gulir penjelasan"><button type="button" data-scroll="detail-content" data-direction="-1" aria-label="Gulir penjelasan ke atas">↑ Baca atas</button><button type="button" data-scroll="detail-content" data-direction="1" aria-label="Gulir penjelasan ke bawah">Baca bawah ↓</button></div></dialog>
+  <dialog id="topic-dialog" aria-labelledby="topic-dialog-title"><div class="dialog-heading"><h2 id="topic-dialog-title">Pilih panduan</h2><button type="button" data-close="topic-dialog" aria-label="Tutup pilihan panduan">×</button></div><div id="topic-picker-list"></div></dialog>
 </body>
 </html>
