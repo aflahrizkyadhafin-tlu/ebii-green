@@ -35,7 +35,9 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus}) {
     if(!hit){marker.visible=false;return;}
     marker.position.copy(hit.point).addScaledVector(raycaster.ray.direction,-.025);marker.visible=true;
     onPart(hit.object.name);
-    if(select){let owner=hit.object;while(owner&&!owner.userData.topic)owner=owner.parent;if(owner?.userData.topic)onSelect(owner.userData.topic);}
+    let owner=hit.object;while(owner&&!owner.userData.topic)owner=owner.parent;
+    if(select&&owner?.userData.topic)onSelect(owner.userData.topic);
+    return owner?.userData.topic??null;
   }
   function point(event){return {x:event.clientX,y:event.clientY};}
   function pointerDown(event) {
@@ -78,7 +80,7 @@ export function createScene(canvas,{onSelect,onInteract,onPart,onStatus}) {
   return {
     select(id){selected=id;focus=model.select(id);reset();canvas.dataset.model=id;onPart('Pilih bagian model untuk melihat namanya.');},
     draw(time,step){if(disposed||contextLost||!width||!height)return;model.update(time,step);renderer.render(scene,camera);canvas.dataset.frames=String(++frames);},
-    reset,zoom,
+    reset,zoom,point:pick,clearPointer(){marker.visible=false;},
     dispose(){if(disposed)return;disposed=true;observer.disconnect();for(const [name,handler,options] of listeners)canvas.removeEventListener(name,handler,options);disposeModel(model.root);marker.geometry.dispose();marker.material.dispose();renderer.dispose();renderer.forceContextLoss();},
     snapshot(){return {selected,azimuth,elevation,distance,fitDistance,target:target.toArray(),meshes:renderer.info.render.calls,triangles:renderer.info.render.triangles};}
   };

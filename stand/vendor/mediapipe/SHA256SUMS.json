@@ -1,0 +1,7 @@
+{
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8",
+  "hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "vision_bundle.js": "b65acb59b370cd6561afd9d04c29ed7a87e7ed6386922ac1b263af1f1ad06b7d",
+  "wasm/vision_wasm_module_internal.js": "72fba0ac8a4034ce9d63f68389df1dead52069409ea621688eedf97f01d4362f",
+  "wasm/vision_wasm_module_internal.wasm": "b8927a2eebfe80dd98a426a210a9e820c8215168c06f3bcf5d4d09080f623db5"
+}

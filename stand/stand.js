@@ -1,4 +1,5 @@
 import {topics} from './topics.js';
+import {setupBackgroundCamera} from './camera-tracking.js?v=hidden-1';
 const $=id=>document.getElementById(id),root=$('exhibit'),canvas=$('scene-canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const state={index:0,step:-1,elapsed:0,time:0,mode:'auto',paused:reduced.matches};
 const duration=18000;let visual,loading=false,frame,previous=performance.now(),lastDraw=0;
@@ -27,7 +28,7 @@ function controls(enabled){for(const id of ['zoom-in','zoom-out','reset-view'])$
 async function start3D(){
   if(loading)return;loading=true;controls(false);$('render-retry').hidden=true;$('render-status').hidden=false;$('render-status').textContent='Menyiapkan model 3D sensor dan alat…';
   try {
-    const {createScene}=await import('./scene-3d.js?v=three-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>$('part-name').textContent=text,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
+    const {createScene}=await import('./scene-3d.js?v=three-hidden-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>$('part-name').textContent=text,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
     visual.select(topics[state.index].id);$('render-status').hidden=true;controls(true);
   } catch {canvas.dataset.ready='false';$('render-status').textContent='Model 3D belum dapat ditampilkan. Gunakan browser dengan WebGL 2 aktif, lalu coba lagi. Panduan tetap dapat dibaca.';$('render-retry').hidden=false;}
   finally{loading=false;}
@@ -57,3 +58,4 @@ for(const event of ['pointerup','pointercancel','visibilitychange'])document.add
 window.addEventListener('pagehide',event=>{cancelAnimationFrame(frame);if(!event.persisted)visual?.dispose();});
 window.addEventListener('pageshow',event=>{if(event.persisted){previous=performance.now();frame=requestAnimationFrame(tick);}});
 selectTopic(0);playback();start3D();frame=requestAnimationFrame(tick);
+setupBackgroundCamera({video:$('tracking-video'),onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});
