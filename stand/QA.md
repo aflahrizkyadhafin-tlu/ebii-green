@@ -12,8 +12,23 @@ menyembunyikan kolam agar tidak menutupi bagian alat. Kamera memperhitungkan
 delapan sudut bounding box dari arah pandangnya agar komponen tetap muat.
 Skenario memakai keadaan yang sama untuk teks dan pose, dengan label edukasi.
 Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada kuis.
+Tipografi terbaru memakai Plus Jakarta Sans untuk seluruh teks UI dan label 3D.
+Bobot 600 membedakan judul/angka dari body 400; angka memakai tabular numerals.
+Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
 
 ## Evidence
+
+- Pembaruan font: 8 pemeriksaan memastikan face 400/600 dimuat dan CDP
+  mendeteksi Plus Jakarta Sans sebagai font yang benar-benar merender judul,
+  body, angka, dan tombol. Label canvas 3D memakai keluarga yang sama.
+  Kegagalan unduhan font tetap menampilkan 3D dan fallback sans-serif sistem.
+- Setelah penggantian font, 142 pemeriksaan browser pada 13 viewport serta
+  91 pemeriksaan seluruh kegiatan pada enam viewport diulang dan lulus.
+  Screenshot desktop dan ponsel ditinjau; pengujian memakai browser emulasi.
+- Publikasi font: 82 pemeriksaan mencocokkan 24 aset, MIME WOFF2, homepage,
+  Nginx dan 52 container. Delapan pemeriksaan browser publik memastikan font
+  benar-benar dirender pada judul/body/angka/tombol, ponsel tidak overflow,
+  dan tidak ada unhandled error. Hasil ada pada laporan rilis font privat.
 
 - Core: 318 assertions; 12 susunan model, 255 geometri unik, 59.668 triangle
   pada geometri yang diperiksa. Semua vertex finite, setiap alat bervolume,
@@ -69,7 +84,7 @@ Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada k
   injeksi analytics Cloudflare yang sudah ada dikecualikan dari byte HTML.
   Hasil publik terbaru, hash homepage, konfigurasi Nginx dan identitas container
   dicatat dalam laporan rilis privat, terpisah dari hasil browser lokal di atas.
-- Produksi terbaru: 88 assertions, 22 aset cocok, HTTP menuju HTTPS,
+- Rilis interaktif sebelum perubahan font: 88 assertions, 22 aset cocok, HTTP menuju HTTPS,
   dokumen/tes privat 404, empat file homepage identik, Nginx tidak berubah,
   dan seluruh 52 container yang telah berjalan mempertahankan ID, image dan statusnya.
 - Browser publik: 91 assertions mengulangi seluruh isi tur dan tiga skenario
@@ -110,7 +125,7 @@ Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada k
 
 - R-01 PASS: hijau/mint mengikuti EBII; emas menandai contoh, paket data dan lokasi sentuhan.
 - R-04 PASS: tanda +/−, arah dan fullscreen menyatakan aksi kontrol, bukan ikon dekoratif.
-- R-06 PASS: serif untuk judul edukasi dan Arial untuk kontrol; keduanya tersedia lokal.
+- R-06 PASS: Plus Jakarta Sans konsisten untuk judul edukasi, UI dan label 3D sesuai permintaan pengguna; bobot dan ukuran membedakan hierarki, dengan file font lokal serta fallback sans-serif sistem.
 - R-07 PASS: tidak ada grid dekoratif; kolam dan alat mengisi ruang berdasarkan fungsi edukasi.
 - R-08 PASS: panah hanya untuk navigasi dan alur informasi pada layar ilustrasi logger.
 - R-09 PASS: tidak ada badge pemasaran atau indikator live palsu.

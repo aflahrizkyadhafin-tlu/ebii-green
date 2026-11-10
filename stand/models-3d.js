@@ -16,7 +16,7 @@ function ring(parent,radius,tubeRadius,mat,name,position) {const object=mesh(par
 function screen(parent,lines,width,height,position,name) {
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=Math.max(128,Math.round(512*height/width));
   const c=canvas.getContext('2d');c.fillStyle='#102d26';c.fillRect(0,0,512,canvas.height);c.fillStyle='#e6e7d7';c.textBaseline='middle';
-  const lineHeight=(canvas.height-32)/lines.length;c.font=Math.floor(Math.min(68,lineHeight*.7))+'px Arial';
+  const lineHeight=(canvas.height-32)/lines.length;c.font=Math.floor(Math.min(68,lineHeight*.7))+'px "Plus Jakarta Sans", system-ui, sans-serif';
   lines.forEach((line,index)=>c.fillText(line,28,16+lineHeight*(index+.5),458));
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   return mesh(parent,new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:texture}),name,position);

@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.js';
-import {buildExhibit,disposeModel} from './models-3d.js?v=interactive-1';
+import {buildExhibit,disposeModel} from './models-3d.js?v=font-1';
 import {groupParts} from './parts-3d.js?v=interactive-1';
 
 export function createScene(canvas,{onSelect,onInteract,onPart,onStatus,onHotspots=()=>{},onPartSelect=()=>{}}) {

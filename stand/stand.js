@@ -31,7 +31,8 @@ function controls(enabled){for(const id of ['zoom-in','zoom-out','reset-view','p
 async function start3D(){
   if(loading)return;loading=true;controls(false);$('render-retry').hidden=true;$('render-status').hidden=false;$('render-status').textContent='Menyiapkan model 3D sensor dan alat…';
   try {
-    const {createScene}=await import('./scene-3d.js?v=interactive-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>$('part-name').textContent=text,onHotspots:renderHotspots,onPartSelect:showPart,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
+    await document.fonts.ready;
+    const {createScene}=await import('./scene-3d.js?v=font-1');visual?.dispose();visual=createScene(canvas,{onSelect:id=>{mode('explore');selectTopic(topics.findIndex(topic=>topic.id===id),true);},onInteract:()=>mode('explore'),onPart:text=>$('part-name').textContent=text,onHotspots:renderHotspots,onPartSelect:showPart,onStatus:(text,show)=>{$('render-status').textContent=text;$('render-status').hidden=!show;controls(!show);}});
     visual.select(topics[state.index].id);$('render-status').hidden=true;controls(true);
   } catch {canvas.dataset.ready='false';$('render-status').textContent='Model 3D belum dapat ditampilkan. Gunakan browser dengan WebGL 2 aktif, lalu coba lagi. Panduan tetap dapat dibaca.';$('render-retry').hidden=false;}
   finally{loading=false;}

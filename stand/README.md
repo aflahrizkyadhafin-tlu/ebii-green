@@ -156,6 +156,13 @@ lampu, kamera virtual, raycasting, putar, pinch, zoom, dan pembuangan resource.
 `topics.js` berisi teks
 serta angka contoh. `assets/` memakai logo asli EBII.
 
+Tipografi memakai **Plus Jakarta Sans** variable pada judul, angka, tombol,
+teks panduan, dialog, dan label alat 3D. Font WOFF2 Latin berukuran 27.348 byte
+disajikan dari `assets/fonts/`, disertai lisensi SIL Open Font License 1.1.
+Preload dan `font-display: swap` menjaga teks tetap terlihat; jika font gagal
+diunduh, browser memakai sans-serif sistem. Tekstur label 3D dibuat setelah
+font selesai diproses agar memakai keluarga huruf yang sama.
+
 Three.js 0.187.0 berasal dari paket npm resmi `three`, berlisensi MIT. Dua
 module build, lisensi, serta checksum disimpan di `vendor/three/`. Tidak ada
 dependensi runtime dari CDN atau font eksternal. MediaPipe Tasks Vision 1.2.2
