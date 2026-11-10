@@ -13,5 +13,3 @@ export const tourStops=[
   {topic:'brush',title:'Jaga permukaan probe',text:'Brush memperagakan sapuan pada permukaan sensor. Pembersihan membantu mengurangi kotoran. Jadwal, bahan pembersih, dan kalibrasi harus disesuaikan dengan jenis alat yang benar-benar dipasang.'},
   {topic:'energi',title:'Pantau listrik dan lanjutkan menjelajah',text:'Meter memperlihatkan tegangan, arus, daya aktif, energi kumulatif, faktor daya, dan frekuensi listrik. Semua nilai di sini adalah contoh. Tur selesai. Buka Interaksi untuk mencoba skenario atau memilih bagian alat sendiri.'}
 ].map(stop=>({...stop,duration:Math.max(16000,stop.text.split(/\s+/).length*470+2000)}));
-
-export function kioskPhase(now,lastActivity,enabled,suspended){const elapsed=now-lastActivity;return !enabled||suspended?'active':elapsed>=80000?'reset':elapsed>=60000?'warning':'active';}

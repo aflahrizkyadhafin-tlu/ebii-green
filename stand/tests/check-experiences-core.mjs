@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {buildExhibit,disposeModel} from '../models-3d.js';
 import {groupParts} from '../parts-3d.js';
-import {scenarios,scenarioProgress,tourStops,kioskPhase} from '../experiences.js';
+import {scenarios,scenarioProgress,tourStops} from '../experiences.js';
 import {pinchStep} from '../hand-pointer.js';
 import * as T from '../vendor/three/three.module.js';
 let checks=0;const check=(value,message)=>{assert(value,message);checks++;};
@@ -27,12 +27,10 @@ check(scenarios.length===3&&!JSON.stringify(scenarios).includes('quiz'),'Three s
 for(const scenario of scenarios){check(scenarioProgress({...scenario,startedAt:null},20)===0,'Scenario does not run before action');check(scenarioProgress({...scenario,startedAt:10},9)===0,'Scenario progress is clamped before its start');check(scenarioProgress({...scenario,startedAt:10},99)===1,'Scenario progress is bounded');}
 check(scenarioProgress(null,10)===0&&scenarioProgress({id:'kotor',startedAt:10},11.5)===.5,'Cleaning lasts three simulation seconds');
 check(tourStops.length===7&&tourStops.every(stop=>stop.text.length>100&&stop.duration>=16000),'Seven narrated stops have readable duration and captions');
-for(const [now,enabled,suspended,expected] of [[59999,true,false,'active'],[60000,true,false,'warning'],[79999,true,false,'warning'],[80000,true,false,'reset'],[90000,false,false,'active'],[90000,true,true,'active']])check(kioskPhase(now,0,enabled,suspended)===expected,'Idle warning boundary or suspension: '+now+'/'+enabled+'/'+suspended);
-check(kioskPhase(80000,70000,true,false)==='active','Any later activity extends the full idle period');
 const hand=Array.from({length:21},()=>({x:.5,y:.6}));hand[0]={x:.5,y:.85};hand[9]={x:.5,y:.6};hand[5]={x:.4,y:.6};hand[17]={x:.6,y:.6};hand[8]={x:.5,y:.3};hand[4]={x:.75,y:.3};
 let pinch=pinchStep({},hand);check(pinch.armed&&!pinch.activate,'Open hand arms pinch without selecting');hand[4]={x:.51,y:.3};pinch=pinchStep(pinch,hand);check(!pinch.activate&&!pinch.closed,'Single noisy closed frame does not click');pinch=pinchStep(pinch,hand);check(pinch.activate&&pinch.closed,'Two closed frames activate once');pinch=pinchStep(pinch,hand);check(!pinch.activate,'Held pinch never repeats');
 hand[4]={x:.59,y:.3};pinch=pinchStep(pinch,hand);check(pinch.closed&&!pinch.activate,'Hysteresis avoids flicker between press and release');hand[4]={x:.7,y:.3};pinch=pinchStep(pinch,hand);check(!pinch.closed&&pinch.armed,'Full release rearms pinch');hand[4]={x:.51,y:.3};pinch=pinchStep(pinch,hand);pinch=pinchStep(pinch,hand);check(pinch.activate,'Release permits the next deliberate pinch');
 pinch=pinchStep({},hand);pinch=pinchStep(pinch,hand);check(!pinch.activate,'An already pinched hand entering the frame never clicks');
 for(const invalid of [null,[],Array(21).fill({x:NaN,y:0}),Array(21).fill({x:0,y:0})])check(!pinchStep({armed:true},invalid).activate,'Invalid landmarks cannot select');
 hand[8].x=-.1;check(!pinchStep({armed:true,count:1},hand).activate,'A fingertip outside the camera frame cannot pinch-select an edge control');
-disposeModel(model.root);console.log(JSON.stringify({status:'passed',checks,part_groups:total,scenarios:3,tour_stops:7,scope:'parts, reassembly, synchronized scenarios, tour content, idle boundaries, pinch validation and hysteresis'}));
+disposeModel(model.root);console.log(JSON.stringify({status:'passed',checks,part_groups:total,scenarios:3,tour_stops:7,scope:'parts, reassembly, synchronized scenarios, tour content, pinch validation and hysteresis'}));

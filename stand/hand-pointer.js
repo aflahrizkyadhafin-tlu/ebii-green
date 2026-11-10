@@ -15,7 +15,7 @@ export function pinchStep(previous,landmarks){
   return {armed:previous.armed??false,closed,count,activate:closed&&!previous.closed&&Boolean(previous.armed)};
 }
 
-export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,onClear,onFailure,onActivity=()=>{}}) {
+export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,onClear,onFailure}) {
   const canvas=document.getElementById('finger-effects'),context=canvas.getContext('2d'),worker=new Worker(new URL('./hand-worker.js?v=hidden-1',import.meta.url),{type:'module'}),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let stopped=false,ready=false,busy=false,frame,timer,rejectReady,lastVideoTime=-1,lastFrame=0,lastSeen=0,point=null,trail=[],pinch={},hovered=null,status='';
   const notify=text=>{if(status!==text){status=text;onStatus(text);}};
@@ -30,7 +30,7 @@ export async function createHandPointer(video,{signal,blocked,onStatus,onPoint,o
     pinch=pinchStep(pinch,landmarks);
     const tip=fingerPoint(landmarks)??(pinch.count||pinch.closed?landmarks?.[8]:null);if(!tip){clear();notify('Kamera aktif · Luruskan telunjuk untuk mengarahkan.');return;}
     const now=performance.now(),next=screenPoint(tip,innerWidth,innerHeight);
-    point=point&&(pinch.count||pinch.closed)?point:point&&now-lastSeen<300?{x:point.x*.55+next.x*.45,y:point.y*.55+next.y*.45}:next;lastSeen=now;onActivity(point);canvas.dataset.pinch=String(pinch.closed);
+    point=point&&(pinch.count||pinch.closed)?point:point&&now-lastSeen<300?{x:point.x*.55+next.x*.45,y:point.y*.55+next.y*.45}:next;lastSeen=now;canvas.dataset.pinch=String(pinch.closed);
     trail.push({...point,time:now});if(trail.length>14)trail.shift();canvas.dataset.tracking='true';
     const button=document.elementFromPoint(point.x,point.y)?.closest('button');
     const control=button&&!button.disabled&&button.id!=='fullscreen'?button:null,modelId=onPoint(point.x,point.y,false),target=control??modelId;

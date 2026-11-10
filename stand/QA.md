@@ -6,12 +6,12 @@ ENERGY 2 / RHYTHM 2 / MOTION 3. Model kolam dan alat menjadi fokus; navigasi
 dan teks tetap tenang. Cahaya 3D memperjelas volume dan bahan. Titik emas
 menandai kontak pada permukaan model. Kamera otomatis dipakai di latar untuk
 telunjuk, dengan izin browser, status terlihat, dan tanpa preview video.
-Enam kegiatan baru tetap memakai panggung dan kontrol yang sama. Nomor emas
+Kegiatan interaktif tetap memakai panggung dan kontrol yang sama. Nomor emas
 menunjuk kelompok fungsi; bingkai emas menandai bagian terpilih. Tampilan urai
 menyembunyikan kolam agar tidak menutupi bagian alat. Kamera memperhitungkan
 delapan sudut bounding box dari arah pandangnya agar komponen tetap muat.
 Skenario memakai keadaan yang sama untuk teks dan pose, dengan label edukasi.
-Tur memiliki narasi opsional dan teks; mode pameran dapat dimatikan. Tidak ada kuis.
+Tur memiliki narasi opsional dan teks. Tidak ada kuis atau pengembalian akibat tidak aktif.
 Tipografi terbaru memakai Plus Jakarta Sans untuk seluruh teks UI dan label 3D.
 Bobot 600 membedakan judul/angka dari body 400; angka memakai tabular numerals.
 Font lokal 27.348 byte menghindari permintaan font ke penyedia eksternal.
@@ -27,6 +27,32 @@ untuk mengaktifkan suara. Pemilihan kamera hanya memakai pinch; hover tidak
 memilih, tidak memiliki hitung mundur, dan tidak dapat diaktifkan kembali.
 
 ## Evidence
+
+Brief terbaru menghapus peringatan "Masih menjelajah?". Dialog, hitung mundur,
+pengembalian akibat tidak aktif, toggle Mode pameran, dan callback pencatat
+aktivitas yang hanya dipakai penghitung tersebut dihapus. Jelajah 3D dan
+kegiatan yang dipilih tidak ditutup setelah pengunjung berhenti bergerak.
+Mode Animasi otomatis serta waktu tur tetap mengikuti kontrol yang dipilih.
+
+- Lima suite lokal lulus: core 312, skenario core 170, kegiatan browser 92,
+  kamera 76, dan pemutar video 107, total 757 assertions. Bekas batas 60/80
+  detik serta penantian lima menit diuji memakai jam browser terkontrol.
+  Pilihan alat, susunan komponen, kegiatan, jeda membaca, dan tab Video tetap
+  terbuka tanpa dialog tidak aktif. Kamera yang dimatikan tetap mati.
+- Model tangan asli, pinch terkontrol, 12 panduan, tiga skenario, tujuh tahap
+  tur, serta video pada 15 viewport tetap lulus. Tidak ada unhandled error.
+  MP4, poster, dan konfigurasi server tidak diubah; pengujian bukan pengukuran
+  akurasi kamera atau keluaran speaker perangkat fisik.
+- Browser publik lulus 10 pemeriksaan pada 1366×768 dan 390×844. Pilihan pH,
+  bantuan yang dibuka, panduan mobile, jeda membaca, serta tab Video bertahan
+  melewati batas lama dan penantian lima menit. Menu Interaksi tetap terbuka
+  tanpa toggle Mode pameran; screenshot ditinjau. Tidak ada unhandled error.
+- Publikasi lulus 96 pemeriksaan: 29 aset cocok, peringatan/toggle tidak ada
+  dalam HTML, media mendukung byte range, file privat 404, homepage/Nginx
+  serta 52 container tetap sesuai baseline. Satu permintaan awal modul
+  mendapat HTTP 520 sementara; verifikasi ulang berhasil untuk semua aset.
+
+## Evidence rilis penggantian video
 
 Pembaruan terbaru menghapus label "Model ilustrasi, bukan data kolam" pada
 panggung, menyederhanakan tombol menjadi Jeda/Lanjutkan, dan mengganti MP4
@@ -240,10 +266,10 @@ melalui judul panduan, keterangan, serta "Contoh untuk penjelasan" yang sudah ad
 - R-34 PASS: satu tema pameran yang berfungsi, tanpa tombol tema kosong.
 - R-35 PASS: kandidat Nginx dijalankan dan seluruh kontrol diperiksa dengan Chromium/WebGL 2.
 - R-36 PASS: tidak ada persentase akurasi telunjuk, benchmark GPU, atau hasil sensor sebenarnya.
-- R-37 PASS: label yang diminta dihapus, tombol menjadi Jeda/Lanjutkan, dan video memakai tautan terbaru pengguna. Rasio 8:4, video penuh, dan font mengikuti brief sebelumnya.
+- R-37 PASS: peringatan tidak aktif beserta penghitung dan pengembalian otomatis dihapus sesuai brief. Jeda/Lanjutkan, video terbaru, dan rasio 8:4 mengikuti brief sebelumnya.
 - R-38 PASS: angka tetap memiliki penanda "Contoh untuk penjelasan"; model edukasi tidak diklaim sebagai CAD pabrikan atau pengukuran kolam sebenarnya.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
-- R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Narasi tur dimulai oleh pengguna; audio video aktif secara bawaan mengikuti izin autoplay browser.
+- R-39 PASS tambahan: dialog hitung mundur dan pengembalian akibat tidak aktif dihapus. Narasi tur dimulai oleh pengguna; audio video aktif secara bawaan mengikuti izin autoplay browser.
 - R-40 PASS: logo/canvas memiliki ukuran; module lokal nonblocking; SDK tangan dimuat setelah izin, dan inferensi berjalan dalam worker.
 - R-40 PASS tambahan: MP4 lebih kecil, faststart dan byte range; pemutar yang tersembunyi tidak bekerja atau mengunduh awal. Frame 3D identik dan posisi komponen stabil tidak diproses ulang.
 

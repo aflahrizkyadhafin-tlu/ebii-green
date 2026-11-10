@@ -1,11 +1,11 @@
 import {topics} from './topics.js';
-import {setupBackgroundCamera} from './camera-tracking.js?v=audio-pinch-1';
-import {scenarios,scenarioProgress,tourStops,kioskPhase} from './experiences.js?v=interactive-1';
+import {setupBackgroundCamera} from './camera-tracking.js?v=no-idle-1';
+import {scenarios,scenarioProgress,tourStops} from './experiences.js?v=no-idle-1';
 import {setupPresentationVideo} from './presentation-video.js?v=audio-pinch-1';
 const $=id=>document.getElementById(id),root=$('exhibit'),canvas=$('scene-canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const state={index:0,step:-1,elapsed:0,time:0,mode:'auto',paused:reduced.matches};
 const duration=18000;let visual,loading=false,frame,previous=performance.now(),lastDraw=0,syncVideo;
-let experience=null,tour=null,scenario=null,exploded=false,hotspots=false,kiosk=true,lastActivity=performance.now(),speechToken=0,speaking=false,speechWaiting=0;
+let experience=null,tour=null,scenario=null,exploded=false,hotspots=false,speechToken=0,speaking=false,speechWaiting=0;
 const speech=window.speechSynthesis;
 const singlePanel=matchMedia('(max-width:900px)');
 function announce(text){$('announcement').textContent=text;}
@@ -28,7 +28,7 @@ function selectTopic(index,manual=false,keepExperience=false) {
 function renderStep(){const step=Math.min(topics[state.index].steps.length-1,Math.floor(state.elapsed/(duration/3)));if(step!==state.step){state.step=step;$('scene').dataset.step=String(step);[...$('lesson-steps').children].forEach((button,index)=>button.setAttribute('aria-pressed',String(index===step)));}$('timeline-progress').style.transform='scaleX('+Math.min(1,state.elapsed/duration)+')';}
 function playback(){root.classList.toggle('paused',state.paused);$('play-toggle').setAttribute('aria-pressed',String(state.paused));$('play-toggle').textContent=state.paused?'Lanjutkan':'Jeda';$('playback-caption').textContent=state.paused?'Animasi dan video dijeda. Model tetap dapat diputar.':$('presentation-video').closest('.presentation-panel').dataset.audio==='activation-required'?'Klik atau sentuh halaman sekali untuk mengaktifkan suara video.':tour?'Tur berpemandu · Panah untuk lewati, Jeda untuk berhenti sementara.':experience?'Jelajahi interaksi atau kembali ke panduan.':state.mode==='auto'?'Animasi dan panduan berjalan otomatis.':'Jelajah 3D: alat pilihan tetap ditampilkan.';syncVideo?.();}
 function mode(value){state.mode=value;document.querySelectorAll('.mode-picker [data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===value)));playback();}
-function pause(){state.paused=!state.paused;if(tour){if(state.paused){cancelSpeech();$('experience-status').textContent='Tur dan narasi dijeda.';}else narrate();}activity();playback();}
+function pause(){state.paused=!state.paused;if(tour){if(state.paused){cancelSpeech();$('experience-status').textContent='Tur dan narasi dijeda.';}else narrate();}playback();}
 function controls(enabled){for(const id of ['zoom-in','zoom-out','reset-view','part-open','explode-toggle','scenario-open'])$(id).disabled=!enabled;}
 async function start3D(){
   if(loading)return;loading=true;controls(false);$('render-retry').hidden=true;$('render-status').hidden=false;$('render-status').textContent='Menyiapkan model 3D sensor dan alat…';
@@ -42,11 +42,6 @@ async function start3D(){
 function tick(now){
   const delta=Math.min(100,now-previous);previous=now;
   const videoView=singlePanel.matches&&root.dataset.view==='video';
-  if(state.paused||tour||videoView||document.hidden)lastActivity=now;
-  const phase=kioskPhase(now,lastActivity,kiosk,state.paused||Boolean(tour)||videoView||document.hidden);
-  if(phase==='warning'&&!$('idle-dialog').open){$('idle-dialog').showModal();$('idle-continue').focus();}
-  if(phase==='reset')resetExhibit();
-  if($('idle-dialog').open)$('idle-seconds').textContent=String(Math.max(0,Math.ceil((80000-(now-lastActivity))/1000)));
   if(!document.hidden&&!videoView&&!document.querySelector('dialog[open]')) {
     if(!state.paused){
       state.time+=delta/1000;
@@ -82,15 +77,7 @@ document.addEventListener('pointermove',event=>{if(!indicator.hidden){indicator.
 for(const event of ['pointerup','pointercancel','visibilitychange'])document.addEventListener(event,()=>{indicator.hidden=true;},{passive:true});
 window.addEventListener('pagehide',event=>{cancelSpeech();cancelAnimationFrame(frame);if(!event.persisted)visual?.dispose();});
 window.addEventListener('pageshow',event=>{if(event.persisted){previous=performance.now();frame=requestAnimationFrame(tick);}});
-function activity(event){
-  const target=event?.target??(Number.isFinite(event?.x)?document.elementFromPoint(event.x,event.y):null);
-  if($('idle-dialog').open&&target?.closest('#idle-dialog'))return;
-  lastActivity=performance.now();if($('idle-dialog').open)$('idle-dialog').close();
-}
-for(const name of ['pointerdown','pointermove','keydown','wheel'])document.addEventListener(name,activity,{passive:true});
-document.addEventListener('visibilitychange',()=>{activity();if(document.hidden&&tour){state.paused=true;cancelSpeech();playback();}});
-$('idle-dialog').addEventListener('cancel',()=>activity());$('idle-dialog').addEventListener('close',()=>{if(!$('idle-dialog').open)lastActivity=performance.now();});$('idle-continue').addEventListener('click',()=>activity());$('idle-reset').addEventListener('click',resetExhibit);
-function resetExhibit(){for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();stopExperience();state.time=0;state.paused=reduced.matches;selectTopic(0);mode('auto');view('scene');activity();announce('Pratinjau kolam awal. Siap untuk pengunjung berikutnya.');}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tour){state.paused=true;cancelSpeech();playback();}});
 function cancelSpeech(){speechToken++;speech?.cancel();speaking=false;speechWaiting=0;}
 function stopExperience(){
   cancelSpeech();tour=null;scenario=null;experience=null;exploded=false;hotspots=false;
@@ -164,7 +151,6 @@ $('interaction-open').addEventListener('click',()=>{$('interaction-dialog').show
 $('part-open').addEventListener('click',()=>openParts());$('explode-toggle').addEventListener('click',toggleExplosion);
 $('scenario-open').addEventListener('click',()=>{$('interaction-dialog').close();$('scenario-dialog').showModal();$('scenario-content').scrollTop=0;});
 $('experience-stop').addEventListener('click',()=>{stopExperience();announce('Kembali ke panduan '+topics[state.index].name);});
-$('kiosk-toggle').addEventListener('click',()=>{kiosk=!kiosk;$('kiosk-toggle').setAttribute('aria-pressed',String(kiosk));$('kiosk-toggle').textContent='Mode pameran: '+(kiosk?'aktif':'mati');activity();});
 selectTopic(0);playback();start3D();frame=requestAnimationFrame(tick);
 syncVideo=setupPresentationVideo(()=>state.paused);
-setupBackgroundCamera({video:$('tracking-video'),onActivity:activity,onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});
+setupBackgroundCamera({video:$('tracking-video'),onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});

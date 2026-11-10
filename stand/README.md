@@ -65,8 +65,8 @@ layar. Teks yang sudah menyatu pada frame sumber tidak diedit atau dihapus.
 Container query menyesuaikan isi panduan berdasarkan lebar panelnya, sehingga
 menu, model dan penjelasan tetap muat meskipun area interaktif lebih sempit.
 Pada viewport selebar 900 px atau kurang, tab **Video** bergantian dengan Model
-3D/Panduan tanpa menambah scroll halaman. Menonton tab Video menunda idle reset
-serta waktu animasi panduan sampai pengunjung kembali ke bagian interaktif.
+3D/Panduan tanpa menambah scroll halaman. Menonton tab Video menunda waktu
+animasi panduan sampai pengunjung kembali ke bagian interaktif.
 
 `presentation-video.js` memakai pemutar HTML native dengan `autoplay`,
 `loop`, dan `playsinline`, tanpa kontrol native atau overlay. Suara diaktifkan
@@ -159,13 +159,10 @@ di belakang dialog yang baru ditutup. Lepaskan jari sebelum pilihan berikutnya.
   masuk dalam posisi sudah mencubit tidak memilih. Mode tahan telunjuk dan
   tombol untuk mengembalikannya dihapus. Dua bingkai konfirmasi menahan noise
   deteksi, bukan penundaan pilihan beberapa detik.
-- **Mode pameran** aktif pada awal halaman. Setelah 60 detik tanpa aktivitas,
-  dialog memberi 20 detik untuk melanjutkan atau kembali sekarang. Aktivitas
-  mouse, keyboard, sentuhan, dan telunjuk yang terdeteksi memperpanjang waktu.
-  Jeda dan tur aktif menunda penghitung. Pengembalian membersihkan kegiatan,
-  menyusun komponen, menutup dialog, dan menampilkan kolam awal tanpa reload.
-  Kamera yang dimatikan tetap mati. Mode pameran bisa dimatikan; pilihan berlaku
-  selama halaman terbuka, tanpa penyimpanan preferensi atau data pengunjung.
+Halaman tidak memakai peringatan tidak aktif, hitung mundur, atau pengembalian
+otomatis ke kolam awal. Pilihan Jelajah 3D dan kegiatan tetap terbuka selama
+pengunjung membaca. Animasi otomatis dan tur berpemandu tetap berganti sesuai
+kontrol yang dipilih pengunjung.
 
 Narasi memakai `SpeechSynthesis` dan suara Bahasa Indonesia yang disediakan
 browser/perangkat, setelah tur dimulai pengunjung. Jika suara tidak tersedia,
@@ -218,9 +215,9 @@ bukan klaim kecepatan pada perangkat pengunjung.
 
 `models-3d.js` membangun geometri dan pose. `scene-3d.js` menangani renderer,
 lampu, kamera virtual, raycasting, putar, pinch, zoom, dan pembuangan resource.
-`stand.js` menghubungkan panduan, kegiatan, narasi, idle, dan waktu simulasi.
+`stand.js` menghubungkan panduan, kegiatan, narasi, dan waktu simulasi.
 `parts-3d.js` mengelompokkan mesh yang sudah ada tanpa mengubah koordinat aslinya.
-`experiences.js` berisi skenario, teks tur, durasi baca, dan batas waktu idle.
+`experiences.js` berisi skenario, teks tur, dan durasi baca.
 `topics.js` berisi teks
 serta angka contoh. `assets/` memakai logo asli EBII.
 
