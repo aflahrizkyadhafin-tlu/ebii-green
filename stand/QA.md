@@ -21,8 +21,41 @@ perbandingan 8:4. Gambar tidak didistorsi; `cover` memangkas tepi agar tidak
 ada letterbox. Header dan footer dibatasi ke kolom kiri. Pada ponsel, tiga tab
 bergantian mengisi ruang yang sama. Tombol Jeda tampilan yang sudah ada di kiri
 mengontrol animasi dan video, dengan target 44 px. Video kamera tetap tersembunyi.
+Suara video kini aktif secara bawaan. Jika browser menolak autoplay bersuara,
+video tetap berjalan senyap dan keterangan di kiri meminta satu interaksi nyata
+untuk mengaktifkan suara. Pemilihan kamera hanya memakai pinch; hover tidak
+memilih, tidak memiliki hitung mundur, dan tidak dapat diaktifkan kembali.
 
 ## Evidence
+
+- Rilis audio dan pinch: tujuh suite lokal berjumlah 1.004 assertions, terdiri
+  dari core 312, skenario core 177, browser panduan 146, kegiatan browser 95,
+  kegiatan mobile 91, kamera 76, dan pemutar video 107.
+- Browser yang mengizinkan autoplay memulai MP4 tanpa mute, dengan volume 1.
+  Capture audio browser mendekode satu track dengan RMS puncak 0,221191;
+  ini membuktikan adanya PCM yang tidak senyap, bukan keluaran speaker fisik.
+- Browser Chromium baru dengan kebijakan autoplay terbatas tetap memutar gambar
+  senyap sementara. Klik, keyboard, dan tap nyata mengaktifkan audio; klik
+  sintetis dari pinch tidak mengubah izin browser. Jeda/lanjut mempertahankan
+  suara. Semua 15 viewport dan pemulihan HTTP 503 tetap lulus.
+- Model MediaPipe asli dengan foto tangan terbuka resmi menghasilkan penunjuk;
+  hover menu dan pH selama 2,5 detik tidak memilih. Landmark pinch terkontrol
+  menguji aktivasi 12 panduan, raycast alat, dialog, tab Video, dan jeda/lanjut.
+  Dua bingkai mengonfirmasi pinch tanpa timer tunggu; menahan pinch tidak
+  mengulang klik. Buka jari sebelum mencubit lagi; masuk dengan tangan sudah
+  mencubit tidak memilih. Tidak ada toggle untuk mengembalikan dwell.
+- MP4, poster, tata letak video penuh, backend dan konfigurasi layanan tidak
+  diubah. Kamera/speaker fisik dan akurasi gestur pengunjung belum diukur.
+- Publikasi audio dan pinch: 93 pemeriksaan mencocokkan 27 aset publik, route
+  HTTPS, CSP/izin kamera, byte range, file privat 404, empat file homepage,
+  Nginx, dan identitas/image/status 52 container. Browser publik mengulang
+  107 pemeriksaan video pada 15 viewport, termasuk PCM dan kebijakan autoplay.
+  Enam belas pemeriksaan publik tambahan menguji SDK asli untuk hover tanpa
+  aktivasi, serta landmark pinch terkontrol untuk menu, DO, dialog, dan video
+  mobile. Tidak ada unhandled error. Audio telah diizinkan lewat klik nyata
+  sebelum gestur pinch menguji jeda/lanjut bersuara.
+
+## Evidence rilis sebelumnya
 
 - Rilis video penuh: tujuh suite lokal berjumlah 1.001 assertions, terdiri
   dari core 318, skenario core 178, browser panduan 146, kegiatan browser 95,

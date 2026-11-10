@@ -1,7 +1,7 @@
 import {topics} from './topics.js';
-import {setupBackgroundCamera} from './camera-tracking.js?v=interactive-1';
+import {setupBackgroundCamera} from './camera-tracking.js?v=audio-pinch-1';
 import {scenarios,scenarioProgress,tourStops,kioskPhase} from './experiences.js?v=interactive-1';
-import {setupPresentationVideo} from './presentation-video.js?v=video-full-1';
+import {setupPresentationVideo} from './presentation-video.js?v=audio-pinch-1';
 const $=id=>document.getElementById(id),root=$('exhibit'),canvas=$('scene-canvas'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const state={index:0,step:-1,elapsed:0,time:0,mode:'auto',paused:reduced.matches};
 const duration=18000;let visual,loading=false,frame,previous=performance.now(),lastDraw=0,syncVideo;
@@ -26,7 +26,7 @@ function selectTopic(index,manual=false,keepExperience=false) {
   visual?.select(topic.id);renderStep();if($('topic-dialog').open)$('topic-dialog').close();if(manual)announce('Panduan '+topic.name);
 }
 function renderStep(){const step=Math.min(topics[state.index].steps.length-1,Math.floor(state.elapsed/(duration/3)));if(step!==state.step){state.step=step;$('scene').dataset.step=String(step);[...$('lesson-steps').children].forEach((button,index)=>button.setAttribute('aria-pressed',String(index===step)));}$('timeline-progress').style.transform='scaleX('+Math.min(1,state.elapsed/duration)+')';}
-function playback(){root.classList.toggle('paused',state.paused);$('play-toggle').setAttribute('aria-pressed',String(state.paused));$('play-toggle').textContent=state.paused?'Lanjutkan tampilan ▷':'Jeda tampilan Ⅱ';$('playback-caption').textContent=state.paused?'Animasi dan video dijeda. Model tetap dapat diputar.':tour?'Tur berpemandu · Panah untuk lewati, Jeda untuk berhenti sementara.':experience?'Jelajahi interaksi atau kembali ke panduan.':state.mode==='auto'?'Animasi dan panduan berjalan otomatis.':'Jelajah 3D: alat pilihan tetap ditampilkan.';syncVideo?.();}
+function playback(){root.classList.toggle('paused',state.paused);$('play-toggle').setAttribute('aria-pressed',String(state.paused));$('play-toggle').textContent=state.paused?'Lanjutkan tampilan ▷':'Jeda tampilan Ⅱ';$('playback-caption').textContent=state.paused?'Animasi dan video dijeda. Model tetap dapat diputar.':$('presentation-video').closest('.presentation-panel').dataset.audio==='activation-required'?'Klik atau sentuh halaman sekali untuk mengaktifkan suara video.':tour?'Tur berpemandu · Panah untuk lewati, Jeda untuk berhenti sementara.':experience?'Jelajahi interaksi atau kembali ke panduan.':state.mode==='auto'?'Animasi dan panduan berjalan otomatis.':'Jelajah 3D: alat pilihan tetap ditampilkan.';syncVideo?.();}
 function mode(value){state.mode=value;document.querySelectorAll('.mode-picker [data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===value)));playback();}
 function pause(){state.paused=!state.paused;if(tour){if(state.paused){cancelSpeech();$('experience-status').textContent='Tur dan narasi dijeda.';}else narrate();}activity();playback();}
 function controls(enabled){for(const id of ['zoom-in','zoom-out','reset-view','part-open','explode-toggle','scenario-open'])$(id).disabled=!enabled;}
@@ -164,8 +164,7 @@ $('interaction-open').addEventListener('click',()=>{$('interaction-dialog').show
 $('part-open').addEventListener('click',()=>openParts());$('explode-toggle').addEventListener('click',toggleExplosion);
 $('scenario-open').addEventListener('click',()=>{$('interaction-dialog').close();$('scenario-dialog').showModal();$('scenario-content').scrollTop=0;});
 $('experience-stop').addEventListener('click',()=>{stopExperience();announce('Kembali ke panduan '+topics[state.index].name);});
-$('pinch-toggle').addEventListener('click',()=>{const value=$('pinch-toggle').getAttribute('aria-pressed')!=='true';$('pinch-toggle').setAttribute('aria-pressed',String(value));$('pinch-toggle').textContent='Cubit untuk memilih: '+(value?'aktif':'mati');});
 $('kiosk-toggle').addEventListener('click',()=>{kiosk=!kiosk;$('kiosk-toggle').setAttribute('aria-pressed',String(kiosk));$('kiosk-toggle').textContent='Mode pameran: '+(kiosk?'aktif':'mati');activity();});
 selectTopic(0);playback();start3D();frame=requestAnimationFrame(tick);
 syncVideo=setupPresentationVideo(()=>state.paused);
-setupBackgroundCamera({video:$('tracking-video'),onActivity:activity,pinchEnabled:()=>$('pinch-toggle').getAttribute('aria-pressed')==='true',onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});
+setupBackgroundCamera({video:$('tracking-video'),onActivity:activity,onPoint:(x,y,activate)=>{if(document.elementFromPoint(x,y)===canvas)return visual?.point(x,y,activate);visual?.clearPointer();return null;},onClear:()=>visual?.clearPointer()});

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import * as T from '../vendor/three/three.module.js';
 import {topics,electrical} from '../topics.js';
 import {buildExhibit,disposeModel} from '../models-3d.js';
-import {fingerPoint,screenPoint,dwellStep} from '../hand-pointer.js';
+import {fingerPoint,screenPoint} from '../hand-pointer.js';
 let checks=0;const check=(value,reason)=>{assert(value,reason);checks++;};
 const labels=[];globalThis.document={createElement:type=>{assert.equal(type,'canvas');return {width:0,height:0,getContext:()=>({fillRect(){},fillText(text){labels.push(text);}})};}};
 const model=buildExhibit();
@@ -32,6 +32,5 @@ const bent=hand.map(p=>({...p}));bent[8].y=.7;check(fingerPoint(bent)===null,'Be
 for(const value of [null,[],Array(21).fill({x:0,y:0}),hand.map(p=>({...p,x:NaN}))])check(fingerPoint(value)===null,'Malformed or degenerate hand landmarks are rejected');
 check(screenPoint({x:.5,y:.5},1920,1080).x===960,'Finger center maps to screen center');
 check(Math.abs(screenPoint({x:.85,y:.15},1920,1080).x-4)<1e-8&&Math.abs(screenPoint({x:.15,y:.85},1920,1080).x-1916)<1e-8,'Mirrored finger reaches both screen edges');
-const a={},b={};let dwell=dwellStep({target:null},a,0);check(!dwell.activate,'Entering a target does not click');dwell=dwellStep(dwell,a,999);check(!dwell.activate,'Brief hover does not select');dwell=dwellStep(dwell,a,1000);check(dwell.activate,'A full second activates');dwell=dwellStep(dwell,a,2000);check(!dwell.activate,'Holding never repeats');dwell=dwellStep(dwell,b,2100);check(!dwell.activate&&dwell.progress===0,'Changing target resets dwell');dwell=dwellStep(dwell,null,2200);check(dwell.target===null&&!dwell.activate,'Hand loss cancels dwell');
 const tracking=readFileSync(new URL('../camera-tracking.js',import.meta.url),'utf8');check(tracking.includes('audio:false')&&!/MediaRecorder|RTCPeerConnection|fetch\(|sendBeacon/.test(tracking),'Hidden camera has no microphone, recording or upload path');
-console.log(JSON.stringify({status:'passed',checks,models:12,unique_geometries:geometries.size,triangles:Math.round(triangles),scope:'3D geometry, hidden camera, fingertip, dwell, disposal, local inference'}));
+console.log(JSON.stringify({status:'passed',checks,models:12,unique_geometries:geometries.size,triangles:Math.round(triangles),scope:'3D geometry, hidden camera, fingertip, disposal, local inference'}));

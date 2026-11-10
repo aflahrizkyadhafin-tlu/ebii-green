@@ -1,4 +1,4 @@
-export function setupBackgroundCamera({video,onPoint,onClear,onActivity,pinchEnabled}) {
+export function setupBackgroundCamera({video,onPoint,onClear,onActivity}) {
   const status=document.getElementById('camera-status'),toggle=document.getElementById('camera-toggle');
   let stream=null,pointer=null,aborter=null,request=0,wanted=true,allowed=false,attempted=false,pending=false;
   const message=text=>{status.textContent=text;};
@@ -24,9 +24,9 @@ export function setupBackgroundCamera({video,onPoint,onClear,onActivity,pinchEna
       if(token!==request)return;
       pending=false;toggle.textContent='Matikan';toggle.setAttribute('aria-label','Matikan kamera dan pelacakan telunjuk');
       camera.getVideoTracks()[0].addEventListener('ended',()=>{if(token===request){wanted=false;stop('Kamera terputus. Sambungkan kamera lalu Aktifkan.');}});
-      aborter=new AbortController();const signal=aborter.signal,{createHandPointer}=await import('./hand-pointer.js?v=interactive-1');
+      aborter=new AbortController();const signal=aborter.signal,{createHandPointer}=await import('./hand-pointer.js?v=audio-pinch-1');
       if(token!==request)return;
-      const next=await createHandPointer(video,{signal,blocked:()=>document.hidden,onStatus:text=>{if(token===request)message(text);},onPoint,onClear,onActivity,pinchEnabled,onFailure:error=>failed(error,token)});
+      const next=await createHandPointer(video,{signal,blocked:()=>document.hidden,onStatus:text=>{if(token===request)message(text);},onPoint,onClear,onActivity,onFailure:error=>failed(error,token)});
       if(token===request)pointer=next;else next.stop();
     } catch(error){failed(error,token);}
   }

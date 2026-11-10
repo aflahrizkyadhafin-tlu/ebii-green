@@ -40,9 +40,10 @@ pengoperasian motor, atau kalibrasi model sensor tertentu.
   memilih geometri alat; titik emas berada pada permukaan model yang terkena.
 - Sentuhan menampilkan indikator kontak. Kamera yang sudah diizinkan melacak
   telunjuk di udara menggunakan MediaPipe Hand Landmarker. Titik mengikuti
-  ujung jari; tahan selama satu detik pada kontrol utama atau alat 3D untuk
-  memilih. Menahan target yang sama tidak mengulang aksi. Tekuk telunjuk
-  atau keluarkan tangan dari bingkai untuk membatalkan pilihan.
+  ujung jari untuk mengarahkan. Pilihan hanya terjadi saat ibu jari dan
+  telunjuk dicubitkan, tanpa timer hover. Menahan telunjuk pada tombol atau
+  model tidak memilih apa pun. Buka jari sebelum mencubit kembali. Tekuk
+  telunjuk atau keluarkan tangan dari bingkai untuk membatalkan arah penunjuk.
 - Keyboard pada model: panah memutar, +/− zoom, 0 mengembalikan sudut. Di luar
   model, panah kiri/kanan memilih panduan dan Spasi menjeda.
 - Preferensi reduced motion memulai animasi dalam keadaan dijeda. Interaksi
@@ -67,9 +68,10 @@ Pada viewport selebar 900 px atau kurang, tab **Video** bergantian dengan Model
 3D/Panduan tanpa menambah scroll halaman. Menonton tab Video menunda idle reset
 serta waktu animasi panduan sampai pengunjung kembali ke bagian interaktif.
 
-`presentation-video.js` memakai pemutar HTML native dengan `autoplay`, `muted`,
-`loop`, dan `playsinline`, tanpa kontrol native atau overlay. Video selalu
-dimulai tanpa suara. Tombol **Jeda tampilan** yang sudah tersedia di kiri
+`presentation-video.js` memakai pemutar HTML native dengan `autoplay`,
+`loop`, dan `playsinline`, tanpa kontrol native atau overlay. Suara diaktifkan
+secara bawaan dengan volume awal 100%; atribut `muted` tidak dipasang pada
+video presentasi. Tombol **Jeda tampilan** yang sudah tersedia di kiri
 menjeda animasi dan video bersama-sama; **Lanjutkan tampilan** meneruskannya.
 Pemutaran berhenti saat panel disembunyikan, tab ditinggalkan, atau dialog
 dibuka. Jeda manual tetap dihormati saat kembali. Preferensi reduced motion
@@ -77,6 +79,15 @@ memulai tampilan dalam keadaan dijeda, lalu pengguna dapat melanjutkannya.
 Jika autoplay ditahan atau unduhan gagal, interaksi mouse/keyboard berikutnya
 dan aktivasi ulang panel mencoba pemutaran lagi. Informasi kegagalan memakai
 live region pembaca layar yang sudah ada, tanpa teks/tombol pada panel video.
+
+Browser tetap menentukan izin autoplay bersuara. Jika percobaan bersuara
+ditolak dengan `NotAllowedError`, video berjalan senyap sementara agar gambar
+tetap bergerak. Keterangan di kiri meminta satu klik, tap, atau tombol keyboard
+yang nyata; setelah itu suara diaktifkan dan tetap aktif saat jeda/lanjut.
+Klik sintetis dari pinch tidak dianggap sebagai izin audio browser. Tidak ada
+upaya memalsukan aktivasi pengguna, serta tidak ada tombol/status pada panel
+kanan. Pengaturan browser/perangkat yang sudah mengizinkan autoplay langsung
+memutar dengan suara tanpa interaksi awal.
 
 URL sumber yang diberikan pengguna adalah
 `https://drive.sivia.id/s/ag2x2WSMGnPmNE8`. Master 1080×1920, 30 fps, 54.016
@@ -111,9 +122,10 @@ mengikuti alatnya. Escape tetap menutup menu dan mengembalikan fokus.
 Penunjuk tangan tetap aktif di jendela panduan, petunjuk, dan penjelasan.
 Canvas efek dipindahkan ke lapisan dialog aktif agar cincin pemilihan terlihat
 di atas modal. Tombol Baca atas/Baca bawah menggulir isi dengan header dan
-tombol tutup tetap terlihat. Setiap pilihan perlu ditahan satu detik; setelah
-berhasil, pindahkan telunjuk atau tekuk jari sebelum memilih kembali. Ini
-mencegah pilihan pada dialog ikut menekan elemen di belakangnya saat ditutup.
+tombol tutup tetap terlihat. Arahkan titik lalu lakukan pinch untuk memilih.
+Tidak ada pemilihan otomatis atau indikator hitung mundur ketika menahan
+telunjuk. Pinch yang masih tertutup tidak mengulang aksi atau menekan elemen
+di belakang dialog yang baru ditutup. Lepaskan jari sebelum pilihan berikutnya.
 
 ## Kegiatan melalui Interaksi
 
@@ -135,12 +147,14 @@ mencegah pilihan pada dialog ikut menekan elemen di belakangnya saat ditutup.
   berpindah pemberhentian; Jeda membekukan waktu dan membatalkan narasi.
   Lanjutkan memulai narasi pemberhentian tersebut kembali. Membuka dialog atau
   meninggalkan tab menjeda tur agar penjelasan tidak terlewati.
-- **Cubit untuk memilih** menjadi alternatif dwell satu detik. Buka jari
+- **Cubit untuk memilih** adalah satu-satunya metode pemilihan lewat kamera. Buka jari
   dahulu, arahkan penunjuk, lalu dekatkan ibu jari dan telunjuk. Rasio terhadap
   ukuran telapak, dua bingkai konfirmasi, dan ambang pelepasan berbeda menahan
   jitter. Titik dibekukan saat mencubit. Satu cubitan hanya memilih sekali;
   lepaskan sebelum mencubit lagi, termasuk pada tombol yang sama. Tangan yang
-  masuk dalam posisi sudah mencubit tidak memilih. Pilihan ini bisa dimatikan.
+  masuk dalam posisi sudah mencubit tidak memilih. Mode tahan telunjuk dan
+  tombol untuk mengembalikannya dihapus. Dua bingkai konfirmasi menahan noise
+  deteksi, bukan penundaan pilihan beberapa detik.
 - **Mode pameran** aktif pada awal halaman. Setelah 60 detik tanpa aktivitas,
   dialog memberi 20 detik untuk melanjutkan atau kembali sekarang. Aktivitas
   mouse, keyboard, sentuhan, dan telunjuk yang terdeteksi memperpanjang waktu.
@@ -175,7 +189,7 @@ kamera diizinkan. Inferensi berjalan di Web Worker; hasilnya 21 titik tangan,
 bukan identitas orang. Browser dan lampu indikator perangkat tetap menunjukkan
 bahwa kamera aktif.
 
-Matikan menghentikan semua track, worker, efek, dan dwell. Meninggalkan tab
+Matikan menghentikan semua track, worker, efek, dan deteksi pinch. Meninggalkan tab
 juga menghentikannya; kembali ke tab memulai lagi hanya bila sebelumnya
 diizinkan dan pengguna belum memilih Matikan. Penutupan halaman menghentikan
 capture. Kegagalan izin, perangkat, model, atau playback memiliki status dan
@@ -239,7 +253,11 @@ yang tersedia, Chromium `/usr/bin/chromium`, dan kandidat Nginx terisolasi
 dukungan GPU, layar sentuh, dan kamera fisik pengunjung belum diukur. Tes 3D
 memeriksa fallback izin ditolak; tes kamera menggunakan perangkat virtual
 Chromium, model asli dengan foto tangan resmi, serta landmark terkontrol
-untuk pemilihan tombol, cubit, bagian, dan alat 3D. Siklus narasi diperiksa
+untuk pemilihan tombol, cubit, bagian, dan alat 3D. Foto tangan terbuka pada
+model asli memeriksa bahwa hover tidak memilih; aktivasi pinch seluruh menu
+diperiksa dengan landmark terkontrol. Audio MP4 diperiksa melalui PCM yang
+benar-benar didekode browser, autoplay yang diizinkan, serta kebijakan native
+yang membatasi audio sampai interaksi mouse/keyboard/touch. Siklus narasi diperiksa
 dengan API terkontrol serta fallback API/suara yang tidak tersedia pada browser;
 ini bukan bukti suara terdengar pada speaker. Bukti dicatat di `QA.md` dan rilis privat.
 
