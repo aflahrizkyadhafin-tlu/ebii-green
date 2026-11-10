@@ -19,7 +19,7 @@ Brief terbaru meminta kolom kanan diisi video setinggi layar tanpa judul,
 status, tombol, bingkai, atau padding. Kolom interaktif tetap di kiri dengan
 perbandingan 8:4. Gambar tidak didistorsi; `cover` memangkas tepi agar tidak
 ada letterbox. Header dan footer dibatasi ke kolom kiri. Pada ponsel, tiga tab
-bergantian mengisi ruang yang sama. Tombol Jeda tampilan yang sudah ada di kiri
+bergantian mengisi ruang yang sama. Tombol Jeda yang sudah ada di kiri
 mengontrol animasi dan video, dengan target 44 px. Video kamera tetap tersembunyi.
 Suara video kini aktif secara bawaan. Jika browser menolak autoplay bersuara,
 video tetap berjalan senyap dan keterangan di kiri meminta satu interaksi nyata
@@ -27,6 +27,38 @@ untuk mengaktifkan suara. Pemilihan kamera hanya memakai pinch; hover tidak
 memilih, tidak memiliki hitung mundur, dan tidak dapat diaktifkan kembali.
 
 ## Evidence
+
+Pembaruan terbaru menghapus label "Model ilustrasi, bukan data kolam" pada
+panggung, menyederhanakan tombol menjadi Jeda/Lanjutkan, dan mengganti MP4
+serta poster dari tautan baru pengguna. Model dan angka contoh tetap dikenali
+melalui judul panduan, keterangan, serta "Contoh untuk penjelasan" yang sudah ada.
+
+- Media baru: master 94.834.632 byte menjadi 25.090.349 byte, turun 73,54%.
+  H.264 NVENC pada RTX 5070 menghasilkan 720×1280, yuv420p, 30 fps, 1.620
+  frame, durasi container 54,016 detik. Faststart lulus. Seluruh 2.534 paket
+  AAC serta timestamp identik dengan sumber; audio tidak diedit.
+- Seluruh frame dibandingkan dengan sumber yang diskalakan menggunakan
+  filter/rentang warna sama: SSIM 0,995521 dan PSNR 49,577527 dB. VMAF tidak
+  diukur. Contact sheet enam bagian video ditinjau. Poster diambil dari
+  video baru, bukan dibuat dari video lama.
+- Nama MP4/poster baru serta versi URL `stand.js` menghindari cache rilis lama.
+  Konfigurasi Nginx, backend, kamera, dan pemilihan pinch tidak diubah.
+- Tiga suite lokal lulus: core 312, browser panduan 146 pada 13 viewport, dan
+  pemutar video 107 pada 15 viewport, total 565 assertions. Audio baru terdekode
+  menjadi PCM yang tidak senyap. Autoplay, loop, Jeda/Lanjutkan, dialog,
+  visibilitas, retry HTTP 503, serta pemulihan izin audio lewat mouse/keyboard/
+  sentuhan tetap lulus. Pemeriksaan browser terpisah memastikan label yang
+  diminta telah hilang dan tombol berganti persis Jeda/Lanjutkan/Jeda.
+- Screenshot desktop dan ponsel ditinjau. Aset media lama tetap dilayani untuk
+  pengunjung yang halamannya sudah terbuka; halaman baru hanya memuat video
+  dan poster baru. Tidak ada kontrol atau teks tambahan pada panel kanan.
+- Publikasi terbaru: 98 pemeriksaan mencocokkan 29 aset, MP4 baru beserta
+  byte range 1.024 byte, label HTML, URL baru, kebijakan kamera/CSP, file privat
+  404, homepage, Nginx, dan 52 container. Browser publik mengulang 107
+  pemeriksaan video pada 15 viewport tanpa unhandled error. MP4 publik cocok
+  dengan SHA-256 `2984956daedce3826f9a288a4f5e8bafc2c5e35bc0c3efbba8dcf19bba94cb92`.
+
+## Evidence rilis audio dan pinch
 
 - Rilis audio dan pinch: tujuh suite lokal berjumlah 1.004 assertions, terdiri
   dari core 312, skenario core 177, browser panduan 146, kegiatan browser 95,
@@ -208,10 +240,10 @@ memilih, tidak memiliki hitung mundur, dan tidak dapat diaktifkan kembali.
 - R-34 PASS: satu tema pameran yang berfungsi, tanpa tombol tema kosong.
 - R-35 PASS: kandidat Nginx dijalankan dan seluruh kontrol diperiksa dengan Chromium/WebGL 2.
 - R-36 PASS: tidak ada persentase akurasi telunjuk, benchmark GPU, atau hasil sensor sebenarnya.
-- R-37 PASS: brief terbaru meminta kolom kanan setinggi layar berisi video saja, tanpa UI pemutar. Rasio 8:4 serta font yang sudah dipilih dipertahankan; video kamera tetap tersembunyi.
-- R-38 PASS: model serta angka disebut ilustrasi, bukan CAD pabrikan atau data kolam.
+- R-37 PASS: label yang diminta dihapus, tombol menjadi Jeda/Lanjutkan, dan video memakai tautan terbaru pengguna. Rasio 8:4, video penuh, dan font mengikuti brief sebelumnya.
+- R-38 PASS: angka tetap memiliki penanda "Contoh untuk penjelasan"; model edukasi tidak diklaim sebagai CAD pabrikan atau pengukuran kolam sebenarnya.
 - R-39 PASS: target 44 px, label aksesibel, fokus terlihat, pause dan reduced motion; zoom browser tidak diblokir.
-- R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Tidak ada audio otomatis sebelum pengunjung memulai tur.
+- R-39 PASS tambahan: peringatan idle memberi 20 detik, dapat dibatalkan tanpa batas, serta memiliki mode nonaktif. Narasi tur dimulai oleh pengguna; audio video aktif secara bawaan mengikuti izin autoplay browser.
 - R-40 PASS: logo/canvas memiliki ukuran; module lokal nonblocking; SDK tangan dimuat setelah izin, dan inferensi berjalan dalam worker.
 - R-40 PASS tambahan: MP4 lebih kecil, faststart dan byte range; pemutar yang tersembunyi tidak bekerja atau mengunduh awal. Frame 3D identik dan posisi komponen stabil tidak diproses ulang.
 

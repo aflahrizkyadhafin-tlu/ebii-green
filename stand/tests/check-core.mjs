@@ -24,7 +24,7 @@ let disposed=0;geometries.forEach(g=>g.addEventListener('dispose',()=>disposed++
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),app=readFileSync(new URL('../stand.js',import.meta.url),'utf8'),view=readFileSync(new URL('../scene-3d.js',import.meta.url),'utf8');
 check(/<video[^>]*\bid="tracking-video"[^>]*\bhidden/.test(html)&&!/<video[^>]*\bcontrols/.test(html),'Tracking video is hidden and has no preview controls');
 check(html.includes('id="topic-picker"')&&html.includes('id="topic-dialog"')&&!html.includes('id="topic-select"'),'Compact guide menu uses buttons that can be selected by hand');
-check(html.includes('Browser tidak membedakan telunjuk')&&html.includes('bukan data kolam'),'Touch capability and example data are described honestly');
+check(html.includes('Browser tidak membedakan telunjuk')&&html.includes('Contoh untuk penjelasan'),'Touch capability and example readings are described honestly');
 check(!/api\/|gemini|apiKey|Bearer|fetch\(/i.test(app+view),'No device, bot or external inference API calls');
 const hand=Array.from({length:21},()=>({x:.5,y:.6}));hand[0]={x:.5,y:.85};hand[5]={x:.5,y:.6};hand[6]={x:.5,y:.45};hand[8]={x:.5,y:.25};
 check(fingerPoint(hand)?.y===.25,'Extended index provides its true fingertip');

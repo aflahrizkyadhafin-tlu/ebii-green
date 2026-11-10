@@ -71,8 +71,8 @@ serta waktu animasi panduan sampai pengunjung kembali ke bagian interaktif.
 `presentation-video.js` memakai pemutar HTML native dengan `autoplay`,
 `loop`, dan `playsinline`, tanpa kontrol native atau overlay. Suara diaktifkan
 secara bawaan dengan volume awal 100%; atribut `muted` tidak dipasang pada
-video presentasi. Tombol **Jeda tampilan** yang sudah tersedia di kiri
-menjeda animasi dan video bersama-sama; **Lanjutkan tampilan** meneruskannya.
+video presentasi. Tombol **Jeda** yang sudah tersedia di kiri
+menjeda animasi dan video bersama-sama; **Lanjutkan** meneruskannya.
 Pemutaran berhenti saat panel disembunyikan, tab ditinggalkan, atau dialog
 dibuka. Jeda manual tetap dihormati saat kembali. Preferensi reduced motion
 memulai tampilan dalam keadaan dijeda, lalu pengguna dapat melanjutkannya.
@@ -90,15 +90,19 @@ kanan. Pengaturan browser/perangkat yang sudah mengizinkan autoplay langsung
 memutar dengan suara tanpa interaksi awal.
 
 URL sumber yang diberikan pengguna adalah
-`https://drive.sivia.id/s/ag2x2WSMGnPmNE8`. Master 1080×1920, 30 fps, 54.016
-detik, berukuran 96.157.330 byte disimpan dalam rilis privat. Versi web
-`assets/media/pond-video-720p.mp4` berukuran 24.536.366 byte (74,48% lebih kecil),
+`https://drive.sivia.id/s/Yee3oG2wbppYXWt`. Master 1080×1920, 30 fps, 54.016
+detik, berukuran 94.834.632 byte disimpan dalam rilis privat. Versi web
+`assets/media/pond-video-two-ponds-720p.mp4` berukuran 25.090.349 byte (73,54% lebih kecil),
 720×1280, H.264 High/yuv420p, dengan seluruh 1.620 frame video tetap 30 fps.
-Audio AAC disalin tanpa perubahan paket. Poster WebP berukuran 6.324 byte.
+Audio AAC disalin tanpa perubahan 2.534 paket maupun timestamp. Poster WebP
+`pond-video-two-ponds-poster.webp` berukuran 16.104 byte. Nama aset baru serta
+versi URL modul mencegah browser memakai video atau teks tombol dari cache lama.
+Path media sebelumnya tetap dilayani agar halaman yang sudah terbuka sebelum
+pembaruan dapat melanjutkan pemutaran; HTML terbaru hanya memakai aset baru.
 
 Encode memakai H.264 NVENC pada RTX 5070. Semua frame dibandingkan dengan
 referensi sumber yang diskalakan ke 720×1280 menggunakan filter/rentang warna
-yang sama: SSIM 0,996136 dan PSNR 50,059521 dB. Ini perbandingan pada resolusi
+yang sama: SSIM 0,995521 dan PSNR 49,577527 dB. Ini perbandingan pada resolusi
 720p, bukan bukti bahwa seluruh detail sumber 1080p tetap ada. VMAF tidak diukur.
 MP4 memakai faststart dan layanan statis mendukung byte range. Browser memuat
 MP4 hanya ketika panel terlihat; ponsel tidak mengunduhnya sebelum tab Video

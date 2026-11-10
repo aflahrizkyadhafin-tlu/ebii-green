@@ -9,7 +9,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/stand/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/stand/stand.css?v=video-full-1">
-  <script type="module" src="/stand/stand.js?v=audio-pinch-1"></script>
+  <script type="module" src="/stand/stand.js?v=video-refresh-1"></script>
 </head>
 <body>
   <a class="skip" href="#panduan">Langsung ke panduan</a>
@@ -36,7 +36,7 @@
       </nav>
       <section class="scene-column" aria-label="Model 3D sensor dan alat">
         <div class="tracking-bar"><p id="camera-status" role="status">Menyiapkan kamera · Video tidak ditampilkan.</p><button type="button" class="quiet" id="camera-toggle" disabled>Batalkan</button></div>
-        <div class="scene-top"><span id="scene-category">Dari kolam ke petambak</span><span class="simulation-label">Model ilustrasi, bukan data kolam</span></div>
+        <div class="scene-top"><span id="scene-category">Dari kolam ke petambak</span></div>
         <div class="scene" id="scene" data-topic="sistem" data-step="0">
           <canvas id="scene-canvas" width="1280" height="720" tabindex="0" role="img" aria-label="Model 3D sistem kolam EBII. Geser untuk memutar; dua jari atau roda mouse untuk zoom." aria-describedby="scene-instructions"></canvas>
           <p class="render-status" id="render-status" role="status">Menyiapkan model 3D sensor dan alat…</p>
@@ -68,12 +68,12 @@
       </section>
       <aside class="presentation-panel" aria-label="Video EBII">
         <div class="presentation-stage">
-          <video id="presentation-video" width="720" height="1280" autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" poster="/stand/assets/media/pond-video-poster.webp" data-src="/stand/assets/media/pond-video-720p.mp4" aria-label="Video penjelasan EBII"></video>
+          <video id="presentation-video" width="720" height="1280" autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" poster="/stand/assets/media/pond-video-two-ponds-poster.webp" data-src="/stand/assets/media/pond-video-two-ponds-720p.mp4" aria-label="Video penjelasan EBII"></video>
         </div>
       </aside>
     </main>
     <footer class="playback">
-      <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda tampilan Ⅱ</button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
+      <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda</button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
       <div class="timeline"><div class="timeline-track"><div id="timeline-progress"></div></div><p id="playback-caption">Animasi berjalan otomatis. Pilih panduan kapan saja.</p></div>
       <button class="quiet help-open" id="help-open" type="button">Cara menggunakan <span aria-hidden="true">?</span></button>
     </footer>
@@ -89,7 +89,7 @@
     <ol class="help-list"><li><strong>Pilih sensor atau alat</strong><p>Ketuk alat pada model keseluruhan, pilih namanya pada menu, atau gunakan panah panduan.</p></li><li><strong>Putar dan perbesar</strong><p>Geser satu jari atau drag mouse untuk memutar. Pinch dua jari atau gunakan roda mouse untuk zoom. Atur ulang sudut mengembalikan pandangan awal.</p></li><li><strong>Ikuti prosesnya</strong><p>Animasi otomatis berpindah panduan. Jelajah 3D mempertahankan alat pilihan. Tombol Jeda menghentikan gerakan. Pilih tahap untuk membaca urutan cara kerja.</p></li></ol>
     <p>Kamera diminta otomatis saat halaman dibuka. Izinkan akses pada browser, lalu luruskan telunjuk untuk mengarahkan titik ke alat atau tombol. Cubitkan ibu jari dan telunjuk untuk memilih, lalu buka kembali sebelum pilihan berikutnya. Mengarahkan atau menahan telunjuk tidak memilih otomatis. Penunjuk tetap aktif di menu dan jendela panduan.</p>
     <p>Buka Interaksi untuk mengenali bagian alat, menguraikan komponen, mencoba tiga simulasi edukasi, atau mengikuti tur bernarasi dengan teks. Nomor pada model memilih bagian yang sama dengan daftar Kenali bagian. Susun kembali mengembalikan komponen ke posisi awal. Semua skenario hanya mengubah ilustrasi, tanpa mengendalikan alat kolam.</p>
-    <p>Video mengisi kolom kanan dari atas sampai bawah, berputar otomatis dan berulang dengan suara aktif secara bawaan. Bila browser menahan autoplay bersuara, video berjalan senyap sementara; klik, sentuh halaman, atau tekan tombol keyboard sekali untuk mengaktifkan suara. Pilihan dengan pinch tidak dapat menggantikan izin audio dari browser. Tombol Jeda tampilan di kiri menghentikan animasi dan video bersama-sama. Pada layar kecil, tab Video membuka pemutar tanpa menggulir halaman. Video dijeda saat tab ditinggalkan, pemutar disembunyikan, atau dialog panduan dibuka. Gambar diperbesar untuk mengisi panel sehingga tepinya dapat terpotong; tulisan yang sudah menyatu di dalam video tetap mengikuti sumber aslinya.</p>
+    <p>Video mengisi kolom kanan dari atas sampai bawah, berputar otomatis dan berulang dengan suara aktif secara bawaan. Bila browser menahan autoplay bersuara, video berjalan senyap sementara; klik, sentuh halaman, atau tekan tombol keyboard sekali untuk mengaktifkan suara. Pilihan dengan pinch tidak dapat menggantikan izin audio dari browser. Tombol Jeda di kiri menghentikan animasi dan video bersama-sama; Lanjutkan meneruskannya. Pada layar kecil, tab Video membuka pemutar tanpa menggulir halaman. Video dijeda saat tab ditinggalkan, pemutar disembunyikan, atau dialog panduan dibuka. Gambar diperbesar untuk mengisi panel sehingga tepinya dapat terpotong; tulisan yang sudah menyatu di dalam video tetap mengikuti sumber aslinya.</p>
     <p>Tur dapat dijeda, dilewati, dan dihentikan. Narasi memerlukan suara Bahasa Indonesia pada perangkat; teks tetap tersedia. Mode pameran memberi peringatan setelah 60 detik tanpa aktivitas dan kembali ke awal 20 detik kemudian. Gerakkan penunjuk atau pilih Lanjut menjelajah untuk membatalkan. Mode ini bisa dimatikan melalui Interaksi; jeda panduan juga menunda pengembalian otomatis.</p>
     <p>Video kamera tidak ditampilkan, direkam, atau diunggah. Pengolahan berlangsung di browser tanpa mikrofon. Tombol Matikan menghentikan kamera; saat tab ditinggalkan, kamera berhenti dan kembali aktif setelah tab dibuka jika sebelumnya sudah diizinkan.</p>
     <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain pada layar sentuh. Fullscreen memakai sentuhan, mouse, atau keyboard. Tombol gulir dan tutup pada panduan juga bisa dipilih dengan telunjuk.</p>
