@@ -14,6 +14,22 @@ export function formatNumber(value: number, decimals = 2): string {
   return value.toFixed(decimals);
 }
 
+function decimalParts(value: number) {
+  const [coefficient, exponent = "0"] = String(value).split("e");
+  const [integer, fraction = ""] = coefficient.split(".");
+  return { integer: BigInt(integer + fraction), exponent: Number(exponent) - fraction.length };
+}
+
+export function calibrateValue(value: number, scale: number, offset: number): number {
+  const reading = decimalParts(value), multiplier = decimalParts(scale), correction = decimalParts(offset);
+  const productExponent = reading.exponent + multiplier.exponent;
+  const exponent = Math.min(productExponent, correction.exponent);
+  // Decimal arithmetic prevents binary noise from moving a reading across its threshold.
+  const product = reading.integer * multiplier.integer * BigInt(10) ** BigInt(productExponent - exponent);
+  const addition = correction.integer * BigInt(10) ** BigInt(correction.exponent - exponent);
+  return Number(`${product + addition}e${exponent}`);
+}
+
 export function formatMetricValue(
   value: number | null | undefined,
   metric: string,

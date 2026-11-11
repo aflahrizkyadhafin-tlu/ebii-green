@@ -556,6 +556,7 @@ let nitrogenRows = nitrogenSnapshot.readings.filter((reading) => reading.deviceI
 check(nitrogenRows.length === 1, "A retry cannot apply nitrogen correction twice");
 check(nitrogenRows[0].rawValues.ammonia === 0 && nitrogenRows[0].values.ammonia === 0.002 && nitrogenRows[0].nitrogen.temporary, "Zero reference preserves raw zero and explicitly marks temporary ammonia");
 check(Math.abs(nitrogenRows[0].values.nitrite - 0.01) < 1e-12 && nitrogenRows[0].rawValues.nitrite === 0.1, "Nitrite correction retains raw scale and corrects incoming values");
+check(nitrogenRows[0].values.nitrite === 0.01, "Stored nitrite correction has no binary arithmetic tail");
 check(!nitrogenSnapshot.alarms.some((alarm) => alarm.deviceId === nitrogenDevice.id && alarm.code === "ammonia"), "Temporary ammonia cannot create measured threshold evidence");
 await send(nitrogenDevice.apiKey, nitrogenPacket(1, { ammonia: 0.00456789, nitrite: 0.2 }));
 await send(nitrogenDevice.apiKey, nitrogenPacket(2, { nitrate: 5 }));

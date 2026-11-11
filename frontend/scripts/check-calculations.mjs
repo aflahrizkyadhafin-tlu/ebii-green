@@ -233,7 +233,12 @@ equal(energySummary(combinedRows.map((r) => ({ ...r, pondId: "other" })), [combi
 const utils = ts.transpileModule(readFileSync(new URL("../lib/utils.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
 });
-const { formatMetricValue } = await import(`data:text/javascript;base64,${Buffer.from(utils.outputText).toString("base64")}`);
+const { formatMetricValue, calibrateValue } = await import(`data:text/javascript;base64,${Buffer.from(utils.outputText).toString("base64")}`);
+equal(calibrateValue(0.4, 0.1, 0), 0.04, "Nitrite calibration does not cross an exact threshold through binary noise");
+equal(calibrateValue(0.1, 0.1, 0), 0.01, "Nitrite calibration preserves the intended decimal scale");
+equal(calibrateValue(0.00456789, 1, 0), 0.00456789, "Calibration retains long sensor decimals");
+equal(calibrateValue(0.000000002, 0.1, 0.000000001), 0.0000000012, "Calibration handles scientific notation and a small offset");
+equal(calibrateValue(0.1, 1, -0.03), 0.07, "Calibration supports negative offsets without truncation");
 for (const metric of ["ammonia", "nitrite", "nitrate", "ph", "temperature"]) {
   equal(formatMetricValue(0, metric), "0,00", `${metric} retains both zero decimals`);
   equal(formatMetricValue(30, metric), "30,00", `${metric} pads whole readings`);

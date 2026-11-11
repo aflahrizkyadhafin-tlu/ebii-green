@@ -27,6 +27,7 @@ import type {
 import type { AppUser } from "@/data/mockUsers";
 import { randomBytes } from "node:crypto";
 import { canAccessPond } from "@/lib/pond-access";
+import { calibrateValue } from "@/lib/utils";
 import { ANALYSIS_REASONS, matchesForecastActual, metricRange, sensorForecast, sensorSeries } from "@/lib/sensor-analysis";
 import { whatsappConfigured } from "./whatsapp-config";
 import { whatsappDeliverySnapshot } from "./whatsapp-delivery";
@@ -384,7 +385,7 @@ function addReading(
   for (const [key, calibration] of Object.entries(device?.calibration ?? {})) {
     const metric = key as Metric;
     if (values[metric] === undefined) continue;
-    const value = values[metric]! * calibration.scale + calibration.offset,
+    const value = calibrateValue(values[metric]!, calibration.scale, calibration.offset),
       conf = METRICS[metric];
     if (value < conf.min || value > conf.max)
       throw new InputError(
