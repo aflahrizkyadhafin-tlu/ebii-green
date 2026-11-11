@@ -6,6 +6,7 @@ export const ANALYSIS_REASONS = {
   missing: "Belum ada pengukuran valid dari sumber ini.",
   disabled: "Monitoring kolam atau perangkat sedang nonaktif.",
   stale: "Pembacaan parameter sudah tidak segar. Perbarui pengukuran sebelum analisis.",
+  temporary: "Amonia memakai nilai sementara aplikasi. Analisis menunggu pengukuran alat yang tersedia.",
   samples: "Analisis memerlukan sedikitnya 6 titik waktu dari sumber yang sama.",
   span: "Rentang pengukuran minimal 5 menit agar tren dapat dinilai.",
   validation: "Riwayat belum cukup untuk menguji horizon ini. Pilih horizon lebih pendek atau tunggu data tambahan.",
@@ -33,8 +34,15 @@ export function sensorSeries(
 ): SensorSeries {
   const pond = data.ponds.find((p) => p.id === pondId);
   const device = data.devices.find((d) => d.id === sourceId && d.pondId === pondId);
+  const latestAmmonia = metric === "ammonia" ? data.readings.filter((r) => r.pondId === pondId &&
+    (r.deviceId ?? "manual") === sourceId && r.values.ammonia !== undefined && Date.parse(r.timestamp) <= now)
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0] : undefined;
+  if (latestAmmonia?.nitrogen?.temporary && segment === "latest")
+    return { points: [], rawCount: 0, sampleMinutes: 1, reason: "temporary" };
   const raw = data.readings.filter((r) => {
     const at = Date.parse(r.timestamp), value = r.values[metric];
+    if (metric === "ammonia" && r.nitrogen?.temporary) return false;
+    if ((metric === "ammonia" || metric === "nitrite") && device?.nitrogen && r.timestamp < device.nitrogen.updatedAt) return false;
     return r.pondId === pondId && (r.deviceId ?? "manual") === sourceId &&
       at <= now && at >= now - 24 * 3600000 && typeof value === "number" &&
       Number.isFinite(value) && value >= METRICS[metric].min && value <= METRICS[metric].max;
@@ -189,6 +197,7 @@ export function sensorForecast(series: SensorSeries, metric: Metric, horizonMinu
 }
 
 export function matchesForecastActual(run: AIRun, reading: Reading) {
+  if (run.metric === "ammonia" && reading.nitrogen?.temporary) return false;
   const at = Date.parse(reading.timestamp), target = Date.parse(run.targetAt);
   const distance = at - target;
   return reading.pondId === run.pondId && reading.deviceId === run.deviceId &&

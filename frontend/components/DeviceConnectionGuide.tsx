@@ -50,7 +50,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
           </div>
           <JsonExample value={payload} />
           <p className="mt-3"><Text>Isi angka dan timestamp dengan hasil pembacaan terbaru. Nilai berupa angka JSON; parameter gagal terbaca dihilangkan. Minimal satu nilai valid. Status dihitung sistem, bukan dikirim sebagai sensor.</Text></p>
-          <p className="mt-2"><Text>Signal memakai RSSI dBm. Bentuk kimia Ammonia/Nitrate/Nitrite mengikuti alat; tidak ada konversi TAN/NH3 atau NO3-N/NO3 otomatis.</Text></p>
+          <p className="mt-2"><Text>Signal memakai RSSI dBm. Konversi nitrogen pada dashboard memakai nitrate sebagai NO₃ dan nitrite sebagai NO₂. Jenis ammonia dikonfigurasi melalui Atur nitrogen pada perangkat. Kiriman asli disimpan bersama nilai aplikasi dan penanda nilai sementara.</Text></p>
           <p className="mt-2"><Text>DO dalam mg/L; salinitas dalam ppt. Jangan mengirim persen, mS/cm, atau PSU tanpa konversi alat yang sesuai. Energy meter: voltage (V), current (A), power (W), energy (kWh kumulatif), powerFactor (0–1).</Text></p>
           <p className="mt-2"><Text>Frekuensi listrik memakai key frequently di dalam values, dalam Hz (0–1000). Field ini opsional; contoh 50 adalah angka JSON, bukan teks atau interval pengiriman.</Text></p>
           <p className="mt-2"><Text>Gateway gabungan dapat mengirim sensor air dan meter dalam satu payload dengan Device ID yang sama. Meter terpisah memakai Device ID sendiri. Jenis aerator wajib power atau energy. Jangan menghitung meter induk dan submeter untuk beban yang sama.</Text></p>

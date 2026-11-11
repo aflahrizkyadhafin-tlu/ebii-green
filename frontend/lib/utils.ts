@@ -24,7 +24,7 @@ export function formatMetricValue(
   const fixed = ["ammonia", "nitrite", "nitrate", "ph", "temperature"].includes(metric);
   return value.toLocaleString(locale, {
     minimumFractionDigits: fixed ? 2 : 0,
-    maximumFractionDigits: fixed ? 2 : decimals,
+    maximumFractionDigits: fixed ? 12 : decimals,
   });
 }
 

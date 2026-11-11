@@ -114,7 +114,7 @@ export function formatBotReply(state: OperationsState, user: AppUser, intent: Bo
         const future = Date.parse(latest.timestamp) > now + 30000;
         const range = metric === "ph" ? { min: pond.phMin, max: pond.phMax } : metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } : metric === "do" ? { min: pond.doMin, max: pond.doMax } : pond.qualityLimits?.[metric];
         const value = latest.values[metric]!;
-        const status = stale ? "DATA LAMA — kondisi saat ini belum dapat dipastikan" : future ? "Waktu alat lebih maju; periksa jam alat" : range ? value < range.min || value > range.max ? "Di luar batas" : "Dalam batas" : "Batas belum ditetapkan";
+        const status = stale ? "DATA LAMA — kondisi saat ini belum dapat dipastikan" : metric === "ammonia" && latest.nitrogen?.temporary ? "Nilai sementara aplikasi" : future ? "Waktu alat lebih maju; periksa jam alat" : range ? value < range.min || value > range.max ? "Di luar batas" : "Dalam batas" : "Batas belum ditetapkan";
         lines.push(`• ${definition.label}: ${num(value)}${definition.unit ? " " + definition.unit : ""} — ${status}${range ? ` (batas ${num(range.min)}–${num(range.max)}${definition.unit ? " " + definition.unit : ""})` : ""}`);
         lines.push(`  ${time(latest.timestamp)} · ${/simulasi/i.test(latest.note ?? "") || latest.deviceId?.startsWith("simulation-") ? "Data simulasi" : latest.source === "manual" ? "Catatan manual" : "Sensor"}`);
       }

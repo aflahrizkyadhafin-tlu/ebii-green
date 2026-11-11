@@ -237,7 +237,7 @@ const { formatMetricValue } = await import(`data:text/javascript;base64,${Buffer
 for (const metric of ["ammonia", "nitrite", "nitrate", "ph", "temperature"]) {
   equal(formatMetricValue(0, metric), "0,00", `${metric} retains both zero decimals`);
   equal(formatMetricValue(30, metric), "30,00", `${metric} pads whole readings`);
-  equal(formatMetricValue(6.937, metric), "6,94", `${metric} rounds display to two decimals`);
+  equal(formatMetricValue(6.937, metric), "6,937", `${metric} preserves extra received decimals`);
 }
 equal(formatMetricValue(0.1, "nitrite"), "0,10", "Nitrite pads the second decimal");
 equal(formatMetricValue(6.93, "ph"), "6,93", "pH preserves its second decimal");
@@ -247,4 +247,28 @@ equal(formatMetricValue(125.123456, "energy", 6), "125,123456", "Energy retains 
 equal(formatMetricValue(-65, "signalDbm"), "-65", "RSSI retains its existing format");
 equal(formatMetricValue(undefined, "ph"), "Belum tersedia", "Missing readings stay unavailable");
 equal(formatMetricValue(null, "temperature"), "Belum tersedia", "Null readings stay unavailable");
+equal(formatMetricValue(0.002, "ammonia"), "0,002", "Three-decimal ammonia is visible");
+equal(formatMetricValue(0.0000021, "ammonia"), "0,0000021", "Small ammonia values are not rounded to zero");
+equal(formatMetricValue(0.1 * 0.1, "nitrite"), "0,01", "Calibration multiplication does not expose binary floating-point noise");
+const nitrogenCode = ts.transpileModule(readFileSync(new URL("../lib/nitrogen.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const { nitrogenValues } = await import(`data:text/javascript;base64,${Buffer.from(nitrogenCode).toString("base64")}`);
+const chemistry = { values: { nitrate: 4, nitrite: 0.01, ammonia: 0.002, temperature: 30, ph: 7.4, salinity: 0 }, nitrogen: { ammoniaForm: "nh3" } };
+const converted = nitrogenValues(chemistry);
+close(converted.nitrateN, 4 * 14 / 62, "NO3 becomes nitrate nitrogen");
+close(converted.nitriteN, 0.01 * 14 / 46, "NO2 becomes nitrite nitrogen");
+close(converted.nh3N, 0.002 * 14 / 17, "NH3 mass becomes unionized ammonia nitrogen");
+close(converted.tan * converted.fraction, converted.nh3N, "TAN and unionized ammonia use the same nitrogen basis");
+const totalInput = nitrogenValues({ ...chemistry, values: { ...chemistry.values, ammonia: converted.tan }, nitrogen: { ammoniaForm: "tan" } });
+close(totalInput.nh3, 0.002, "TAN conversion round-trips to free NH3");
+equal(nitrogenValues({ values: chemistry.values }).tan, undefined, "Unknown chemical form cannot invent TAN");
+equal(nitrogenValues({ ...chemistry, values: { ammonia: 0.002 } }).tan, undefined, "Missing same-packet pH or temperature cannot produce TAN");
+const salineChemistry = { ...chemistry, values: { ...chemistry.values, salinity: 20, ph: 8.3, temperature: 18.5 } };
+const saline = nitrogenValues(salineChemistry);
+close(saline.fraction, 1 / (1 + 10 ** (0.0901821 + 2729.92 / (273.2 + 18.5) + (0.1552 - 0.0003142 * 18.5) * (19.9273 * 20 / (1000 - 1.005109 * 20)) - 8.3)), "Salinity correction matches Florida DEP Appendix III");
+equal(nitrogenValues({ ...salineChemistry, values: { ...salineChemistry.values, ph: 7 } }).tan, undefined, "Saline calculations stay within method validity");
+equal(nitrogenValues({ ...chemistry, values: { ...chemistry.values, salinity: undefined } }).assumedFreshwater, true, "Missing salinity is an explicit freshwater assumption");
+const provisional = { ...complete, readings: complete.readings.map((reading) => ({ ...reading, nitrogen: { temporary: true, ammoniaForm: "nh3" } })) };
+equal(dashboardMetricStatus(provisional, "pond-a", "water-a", "ammonia"), "Nilai sementara", "A temporary reference cannot produce a measured normal status");
 console.log(`PASS ${checks} calculation and display assertions: energy, biomass, costs, dBm compatibility, source-isolated dashboard status, and sensor decimal precision.`);

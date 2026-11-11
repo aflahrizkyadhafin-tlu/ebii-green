@@ -172,4 +172,11 @@ equal(historicalValidation(stale, "ph", 360), undefined, "Historical evaluation 
 const outcome = { ...run, predicted: 7.5, actual: 7.4, actualAt: actual(2).timestamp };
 check(forecastOutcomePair(outcome), "Valid post-target evidence is available for actual evaluation");
 for (const extra of [{ actualAt: actual(-1).timestamp }, { actualAt: actual(61).timestamp }, { actual: undefined }, { predicted: NaN }, { sampleMinutes: NaN }, { actualAt: "invalid" }, { targetAt: run.createdAt }]) equal(forecastOutcomePair({ ...outcome, ...extra }), undefined, "Invalid or legacy pre-target results do not count as actual accuracy");
+const provisionalRows = dense.map((reading) => ({ ...reading, values: { ammonia: 0.002 }, nitrogen: { temporary: true, ammoniaForm: "nh3" } }));
+equal(sensorSeries(snapshot(provisionalRows), "pond-a", "water-a", "ammonia", now).reason, "temporary", "Temporary reference blocks a measured ammonia forecast");
+equal(sensorSeries(snapshot(provisionalRows), "pond-a", "water-a", "ammonia", now, "longest").rawCount, 0, "Temporary reference is excluded from training and validation");
+equal(matchesForecastActual({ ...run, metric: "ammonia" }, { ...actual(2), values: { ammonia: 0.002 }, nitrogen: { temporary: true } }), false, "Temporary ammonia cannot count as actual forecast verification");
+const changedScale = snapshot(dense.map((reading) => ({ ...reading, values: { nitrite: 0.1 } })));
+changedScale.devices[0].nitrogen = { updatedAt: iso(now - 5 * 60000) };
+check(sensorSeries(changedScale, "pond-a", "water-a", "nitrite", now).rawCount < 160, "Forecast history does not mix the old and new nitrogen calibration scales");
 console.log(`PASS ${checks} analysis assertions: high-frequency history, no target leakage, chronological validation, model selection, clipping, gaps, scope, freshness, and actual matching.`);

@@ -540,6 +540,34 @@ check(
   snapshot.cycles.some((c) => c.id === cycleId && c.status === "closed"),
   "Cycle state survives independent requests",
 );
+const { result: nitrogenDevice } = await act({ action: "device.save", pondId, kind: "water", name: "Nitrogen precision QA" });
+const nitrogenRule = { action: "device.nitrogen", deviceId: nitrogenDevice.id, ammoniaForm: "nh3", nitriteScale: 0.1, temporary: true, zeroReference: 0.002 };
+await act(nitrogenRule, farmer, 403);
+for (const patch of [{ ammoniaForm: "invalid" }, { ammoniaForm: "unknown" }, { nitriteScale: 0 }, { zeroReference: -1 }, { zeroReference: "0.002" }])
+  await act({ ...nitrogenRule, ...patch }, admin, 400);
+await act(nitrogenRule);
+const nitrogenAt = Date.now() - 1000;
+const nitrogenPacket = (index, values) => ({ deviceId: nitrogenDevice.id, timestamp: new Date(nitrogenAt + index).toISOString(), values });
+const zeroPacket = nitrogenPacket(0, { ammonia: 0, nitrite: 0.1, nitrate: 4, ph: 7.4, temperature: 30 });
+await send(nitrogenDevice.apiKey, zeroPacket);
+await send(nitrogenDevice.apiKey, zeroPacket);
+let nitrogenSnapshot = (await request("/api/operations", { cookie: admin })).result;
+let nitrogenRows = nitrogenSnapshot.readings.filter((reading) => reading.deviceId === nitrogenDevice.id);
+check(nitrogenRows.length === 1, "A retry cannot apply nitrogen correction twice");
+check(nitrogenRows[0].rawValues.ammonia === 0 && nitrogenRows[0].values.ammonia === 0.002 && nitrogenRows[0].nitrogen.temporary, "Zero reference preserves raw zero and explicitly marks temporary ammonia");
+check(Math.abs(nitrogenRows[0].values.nitrite - 0.01) < 1e-12 && nitrogenRows[0].rawValues.nitrite === 0.1, "Nitrite correction retains raw scale and corrects incoming values");
+check(!nitrogenSnapshot.alarms.some((alarm) => alarm.deviceId === nitrogenDevice.id && alarm.code === "ammonia"), "Temporary ammonia cannot create measured threshold evidence");
+await send(nitrogenDevice.apiKey, nitrogenPacket(1, { ammonia: 0.00456789, nitrite: 0.2 }));
+await send(nitrogenDevice.apiKey, nitrogenPacket(2, { nitrate: 5 }));
+nitrogenSnapshot = (await request("/api/operations", { cookie: admin })).result;
+nitrogenRows = nitrogenSnapshot.readings.filter((reading) => reading.deviceId === nitrogenDevice.id);
+check(nitrogenRows.some((reading) => reading.values.ammonia === 0.00456789 && !reading.nitrogen.temporary), "A positive sensor reading immediately replaces the temporary value without truncation");
+check(nitrogenRows.some((reading) => reading.values.nitrate === 5 && reading.values.ammonia === undefined), "A missing ammonia field cannot manufacture a reference measurement");
+await act({ ...nitrogenRule, temporary: false, nitriteScale: 1 });
+await send(nitrogenDevice.apiKey, nitrogenPacket(3, { ammonia: 0, nitrite: 0.01 }));
+nitrogenSnapshot = (await request("/api/operations", { cookie: admin })).result;
+check(nitrogenSnapshot.readings.some((reading) => reading.deviceId === nitrogenDevice.id && reading.values.ammonia === 0 && reading.values.nitrite === 0.01 && !reading.nitrogen.temporary), "Admin can disable the temporary reference and restore the native nitrite scale");
+check(nitrogenSnapshot.maintenance.some((entry) => entry.deviceId === nitrogenDevice.id && entry.kind === "calibration" && entry.status === "done"), "Nitrogen rules retain an operator audit record");
 await request("/api/auth", { method: "DELETE", cookie: farmer });
 await request("/api/operations", { cookie: farmer, status: 401 });
 console.log(

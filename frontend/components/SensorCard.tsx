@@ -9,14 +9,14 @@ interface SensorCardProps {
   label: string;
   value: string | number;
   unit: string;
-  status: StatusLevel | "Belum ada data" | "Data lama" | "Belum ada batas";
+  status: StatusLevel | "Belum ada data" | "Data lama" | "Belum ada batas" | "Nilai sementara";
   icon: ReactNode;
   trend?: "up" | "down" | "stable";
   subtitle?: string;
 }
 
 export default function SensorCard({ label, value, unit, status, icon, trend, subtitle }: SensorCardProps) {
-  const neutral = status === "Belum ada data" || status === "Data lama" || status === "Belum ada batas";
+  const neutral = status === "Belum ada data" || status === "Data lama" || status === "Belum ada batas" || status === "Nilai sementara";
   const borderColor =
     neutral
       ? "border-gray-200 bg-white"

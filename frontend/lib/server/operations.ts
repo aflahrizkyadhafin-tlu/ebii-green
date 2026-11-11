@@ -246,6 +246,7 @@ function assessReading(
     const value = reading.values[metric];
     if (
       value === undefined ||
+      metric === "ammonia" && reading.nitrogen?.temporary ||
       latestMetricReading(state.readings, pond.id, device?.id ?? "manual", metric)?.id !== reading.id
     ) continue;
     alarm(
@@ -389,7 +390,14 @@ function addReading(
       throw new InputError(
         `${conf.label}: hasil kalibrasi di luar batas fisik.`,
       );
-    values[metric] = Number(value.toFixed(6));
+    values[metric] = value;
+  }
+  let nitrogen: Reading["nitrogen"];
+  if (device?.nitrogen) {
+    const rules = device.nitrogen;
+    const temporary = values.ammonia === 0 && rules.zeroReference !== undefined;
+    if (temporary) values.ammonia = rules.zeroReference;
+    nitrogen = { ammoniaForm: rules.ammoniaForm, temporary, ruleAt: rules.updatedAt };
   }
   if (
     device?.kind === "aerator" &&
@@ -408,6 +416,7 @@ function addReading(
     source: device ? "device" : "manual",
     values,
     rawValues,
+    nitrogen,
     note: text(input, "note", false),
     recordedBy: user?.id,
     running:
@@ -807,6 +816,23 @@ export function execute(user: AppUser, payload: unknown) {
           .prepare("INSERT INTO device_keys VALUES(?,?)")
           .run(device.id, password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey));
         return deviceCredentials(device, apiKey);
+      }
+      case "device.nitrogen": {
+        admin(user);
+        const device = deviceAccess(state, user, text(input, "deviceId"));
+        if (device.kind !== "water") throw new InputError("Aturan nitrogen memerlukan perangkat sensor air.");
+        const ammoniaForm = choice(input, "ammoniaForm", ["unknown", "nh3", "tan"]);
+        const temporary = boolean(input, "temporary", false);
+        if (temporary && ammoniaForm === "unknown") throw new InputError("Pilih jenis amonia sebelum mengaktifkan nilai sementara.");
+        const scale = number(input, "nitriteScale", 0.001, 100);
+        const zeroReference = temporary ? number(input, "zeroReference", 0.000000001, 1000) : undefined;
+        device.nitrogen = { ammoniaForm, zeroReference, updatedAt: now, updatedBy: user.name };
+        device.calibration.nitrite = { scale, offset: device.calibration.nitrite?.offset ?? 0, at: now };
+        state.maintenance.push({ id: newId("maintenance"), pondId: device.pondId, deviceId: device.id,
+          kind: "calibration", dueAt: now, completedAt: now, status: "done", cost: 0, by: user.name,
+          note: `Aturan nitrogen. Bentuk amonia ${ammoniaForm}. Pengali NO2 ${scale}. Nilai sementara saat amonia nol ${zeroReference ?? "nonaktif"}. Berlaku untuk kiriman baru.`,
+        });
+        return { id: device.id };
       }
       case "device.rotate": {
         admin(user);

@@ -41,6 +41,7 @@ export function alarmEvidence(state: OperationsState, alarm: Alarm, now: number)
     !row.deviceId?.startsWith("simulation-") && !/simulasi/i.test(row.note ?? ""))
     .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp) || Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0];
   if (!latest || now - Date.parse(latest.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000) return null;
+  if (metric === "ammonia" && latest.nitrogen?.temporary) return null;
   const value = latest.values[metric]!;
   const limit = metric === "ph" ? { min: pond.phMin, max: pond.phMax } : metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } : metric === "do" ? { min: pond.doMin, max: pond.doMax } : pond.qualityLimits?.[metric];
   if (alarm.code === metric && (!limit || value >= limit.min && value <= limit.max)) return null;

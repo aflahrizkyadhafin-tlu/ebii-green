@@ -46,6 +46,7 @@ import DateRangeFilter, { useDateRange } from "./DateRangeFilter";
 import { canAccessPond } from "@/lib/pond-access";
 import type { AppUser } from "@/data/mockUsers";
 import SensorCard from "./SensorCard";
+import NitrogenPanel from "./NitrogenPanel";
 import { formatMetricValue } from "@/lib/utils";
 import BrushControls from "./BrushControls";
 import DeviceConnectionGuide from "./DeviceConnectionGuide";
@@ -658,7 +659,8 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
       key === "do" ? { min: pond.doMin, max: pond.doMax } :
       pond.qualityLimits?.[key];
     const status = connectionError && reading ? "Data lama" : dashboardMetricStatus(data, pondId, source, key, now);
-    const label = METRICS[key].label;
+    const form = reading?.nitrogen?.ammoniaForm;
+    const label = key === "ammonia" && form === "nh3" ? "NH₃ bebas" : key === "ammonia" && form === "tan" ? "TAN · Amonia total" : METRICS[key].label;
     return { key, reading, value, status, label, range };
   });
   return (
@@ -719,6 +721,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
               <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
+          <NitrogenPanel data={data} pondId={pondId} sourceId={source} />
           <SecondaryOverview key={mode} compact={data.user.role === "petambak" && mode === "simple"}>
           <Card title="Pembacaan Energy Meter">
             {meters.length > 0 && <label className="mb-3 block max-w-sm text-xs font-semibold text-slate-500"><Text>Sumber meter</Text><select aria-label={t("Sumber meter")} className={`${inputStyle} mt-1`} value={meterId} onChange={(event) => setSelectedMeter(event.target.value)}>
@@ -794,7 +797,7 @@ function Devices({
   pondId: string;
 }) {
   const { t } = usePreferences();
-  const [modal, setModal] = useState<{ mode: "create" | "edit" | "password"; device?: Device } | null>(null),
+  const [modal, setModal] = useState<{ mode: "create" | "edit" | "password" | "nitrogen"; device?: Device } | null>(null),
     [secret, setSecret] = useState<{ id: string; key: string; clientId: string; username: string } | null>(null),
     [showPassword, setShowPassword] = useState(false),
     [pending, setPending] = useState(false);
@@ -893,7 +896,7 @@ function Devices({
       help: "Hanya aktifkan setelah firmware mendukung ACK, urutan perintah, kedaluwarsa, dan OFF otomatis maksimal 60 detik. Tidak menyalakan brush saat disimpan.",
     },
   ];
-  function open(mode: "create" | "edit" | "password", device?: Device) {
+  function open(mode: "create" | "edit" | "password" | "nitrogen", device?: Device) {
     setSecret(null);
     setShowPassword(false);
     setModal({ mode, device });
@@ -923,6 +926,7 @@ function Devices({
         <div key={d.id} className="flex gap-2">
           <IconAction label="Edit" dialog onClick={() => open("edit", d)}><Pencil className="h-4 w-4" aria-hidden="true" /></IconAction>
           <IconAction label="Ganti password" dialog onClick={() => open("password", d)}><KeyRound className="h-4 w-4" aria-hidden="true" /></IconAction>
+          {d.kind === "water" && <IconAction label="Atur nitrogen" dialog onClick={() => open("nitrogen", d)}><Droplets className="h-4 w-4" aria-hidden="true" /></IconAction>}
         </div>
       ) : (
         <span title={t("Akses baca")}>—</span>
@@ -945,13 +949,14 @@ function Devices({
         />
         {admin && data.ponds.length > 0 && <button type="button" className={`${buttonStyle} mt-4`} aria-haspopup="dialog" onClick={() => open("create")}><Plus className="h-4 w-4" aria-hidden="true" /><Text>Daftarkan perangkat</Text></button>}
       </Card>
-      {admin && modal && <WorkspaceModal title={secret ? "Kredensial perangkat baru" : modal.mode === "password" ? "Ganti password perangkat" : modal.mode === "edit" ? "Edit perangkat" : "Daftarkan perangkat"}
+      {admin && modal && <WorkspaceModal title={secret ? "Kredensial perangkat baru" : modal.mode === "nitrogen" ? "Atur nitrogen" : modal.mode === "password" ? "Ganti password perangkat" : modal.mode === "edit" ? "Edit perangkat" : "Daftarkan perangkat"}
         description={secret ? "Simpan sekarang dan berikan hanya kepada teknisi berwenang. Password tidak ditampilkan lagi pada pembacaan dashboard; server hanya menyimpan hash."
+          : modal.mode === "nitrogen" ? "Aturan berlaku pada kiriman baru. Set pengali nitrit menjadi 1 setelah skala firmware diperbaiki. Nilai sementara amonia digunakan ketika pembacaan terkoreksi nol."
           : modal.mode === "password" ? "Password lama langsung tidak berlaku untuk MQTT dan HTTPS setelah disimpan; perbarui konfigurasi logger. Kosongkan password baru untuk membuat password acak."
           : "Sesuaikan rentang daya dan interval dengan spesifikasi serta hasil pengujian alat."}
         pending={pending} onClose={() => { setModal(null); setSecret(null); setShowPassword(false); }}>
         {editing && <p className="mb-4 break-words text-sm font-semibold">{editing.name}</p>}
-        {!secret && modal.mode !== "password" && <>
+        {!secret && (modal.mode === "create" || modal.mode === "edit") && <>
           {editing && (editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><Text>Identitas lama berbeda. Menyimpan formulir ini menyamakan username MQTT dengan Client ID; perbarui konfigurasi logger.</Text></p>}
           <Form
             key={modal.mode + (editing?.id ?? "new")}
@@ -972,6 +977,17 @@ function Devices({
             }}
           />
         </>}
+        {modal.mode === "nitrogen" && editing && <Form reset={false} onPendingChange={setPending}
+          fields={[
+            { name: "ammoniaForm", label: "Jenis amonia yang dikirim", type: "select", value: editing.nitrogen?.ammoniaForm ?? "unknown",
+              options: [{ value: "unknown", label: "Belum diketahui" }, { value: "nh3", label: "NH₃ bebas · mg NH₃/L" }, { value: "tan", label: "TAN · mg N/L" }] },
+            { name: "nitriteScale", label: "Pengali nitrit NO₂", type: "number", min: 0.001, max: 100, value: editing.calibration.nitrite?.scale ?? 1,
+              help: "Pengali 0,1 mengubah kiriman 0,1 menjadi 0,01. Gunakan 1 jika alat sudah mengirim skala yang benar." },
+            { name: "temporary", label: "Gunakan nilai sementara saat amonia nol", type: "checkbox", value: editing.nitrogen?.zeroReference !== undefined },
+            { name: "zeroReference", label: "Nilai sementara amonia (mg/L sesuai jenis)", type: "number", min: 0, max: 1000, value: editing.nitrogen?.zeroReference ?? 0.002,
+              help: "Nilai ini diberi penanda sementara. Saat alat mengirim nilai nonnol, aplikasi mengikuti pengukuran tersebut." },
+          ]}
+          onSave={async (values) => { await execute({ action: "device.nitrogen", deviceId: editing.id, ...values }); setModal(null); }} />}
         {!secret && modal.mode === "password" && editing && <>
           <div className="mb-4 space-y-1 break-all text-xs text-slate-500"><p>Device ID: {editing.id}</p><p>{t("Client ID / Username MQTT")}: {editing.mqttClientId ?? editing.id}</p>
             {(editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p>Username: {editing.mqttUsername ?? editing.id}</p>}</div>
@@ -1214,7 +1230,7 @@ function Sensors({
   const sensorRow = (r: Reading) => [
       time(r.timestamp), r.deviceId ? data.devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId : "Manual",
       ...TELEMETRY_METRICS.map((key) => r.values[key] ?? ""),
-      dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
+      r.nitrogen?.temporary ? `${t("Nilai sementara")} · NH₃` : dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
     ];
   return (
     <>
@@ -1332,7 +1348,7 @@ function Sensors({
               METRICS[metric].label,
               r.values[metric]!,
               METRICS[metric].unit,
-              r.note ?? "",
+              r.nitrogen?.temporary && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "",
             ])}
           />
         </div>
@@ -1347,7 +1363,7 @@ function Sensors({
                 "Perangkat")
               : "Manual",
             time(r.receivedAt),
-            r.note ?? "—",
+            r.nitrogen?.temporary && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "—",
           ]}
         />
       </Card>

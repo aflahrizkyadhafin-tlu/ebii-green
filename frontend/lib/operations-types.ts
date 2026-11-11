@@ -99,6 +99,12 @@ export interface Device {
   calibration: Partial<
     Record<Metric, { scale: number; offset: number; at: string }>
   >;
+  nitrogen?: {
+    ammoniaForm: "nh3" | "tan" | "unknown";
+    zeroReference?: number;
+    updatedAt: string;
+    updatedBy: string;
+  };
 }
 export interface Reading {
   id: string;
@@ -112,6 +118,11 @@ export interface Reading {
   running?: boolean;
   note?: string;
   recordedBy?: string;
+  nitrogen?: {
+    ammoniaForm: "nh3" | "tan" | "unknown";
+    temporary: boolean;
+    ruleAt: string;
+  };
 }
 export interface Alarm {
   id: string;
@@ -295,7 +306,7 @@ export function latestMetricReading(
 export function dashboardMetricStatus(
   data: Snapshot, pondId: string, sourceId: string, metric: Metric,
   now = Date.parse(data.now),
-): "Belum ada data" | "Data lama" | "Belum ada batas" | "Danger" | "Normal" {
+): "Belum ada data" | "Data lama" | "Belum ada batas" | "Nilai sementara" | "Danger" | "Normal" {
   const pond = data.ponds.find((p) => p.id === pondId);
   const reading = latestMetricReading(data.readings, pondId, sourceId, metric);
   if (!pond || !reading) return "Belum ada data";
@@ -303,6 +314,7 @@ export function dashboardMetricStatus(
   if (now - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ||
       (sourceId !== "manual" && (!device || deviceHealth(device, now) !== "online")))
     return "Data lama";
+  if (metric === "ammonia" && reading.nitrogen?.temporary) return "Nilai sementara";
   const range = metric === "ph" ? { min: pond.phMin, max: pond.phMax } :
     metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
     metric === "do" ? { min: pond.doMin, max: pond.doMax } : pond.qualityLimits?.[metric];
