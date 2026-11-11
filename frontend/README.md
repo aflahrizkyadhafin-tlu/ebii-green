@@ -1299,3 +1299,27 @@ terisolasi pada `http://127.0.0.1:3105`, gateway penampung pesan lokal pada
 port 18097, dan modul Playwright melalui `PLAYWRIGHT_MODULE`. Pengujian ini
 memeriksa desktop, HP, kontrol admin, kepemilikan akun, sinkronisasi WhatsApp,
 pembatalan antrean, serta kegagalan penyimpanan; jangan arahkan ke produksi.
+
+## Baseline Model
+
+Admin dapat membuka `/dashboard/ai-baseline` dari menu AI. Halaman menampilkan
+dataset simulasi nila, ramalan 15/30/60 menit, dan galat uji per kolam dan parameter.
+Unduhan ZIP memakai sesi admin di `/api/ai-baseline/dataset`.
+
+Latih ulang snapshot yang sama dengan Python dan scikit-learn 1.9.1:
+
+```sh
+python scripts/train-baseline.py --source /path/to/verified-dataset \
+  --output /path/to/new-release --run-id ebii-nila-YYYYMMDD
+```
+
+Direktori sumber berisi `sensor_synthetic.csv.gz`, `targets_1h.csv.gz`, dan
+`EBII_SINTETIS_NILA_1_TAHUN_ML.zip` dari dataset Google Sheets terkait. Script
+memeriksa checksum, urutan waktu, dan kecocokan target 60 menit sebelum
+menyimpan model, dataset, dan laporan. Ridge serta Histogram Gradient Boosting
+dipilih dengan MAE validasi. Galat akhir dihitung pada periode uji terpisah.
+
+Letakkan `report.json` dan `dataset.zip` di direktori `ai-baseline` di samping
+`EBII_DB_PATH`. Dashboard membaca hasil inferensi yang dibuat saat pelatihan,
+dengan waktu asal dari snapshot dataset. Simpan `models.joblib` dari pelatihan
+sebagai artefak versi model di direktori rilis privat.

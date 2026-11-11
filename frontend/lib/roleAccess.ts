@@ -20,6 +20,7 @@ export const PAGE_ACCESS: Record<string, UserRole[]> = {
   "/dashboard/ai-recommendation": ["admin", "petambak"],
   "/dashboard/ai-prediction": ["admin", "petambak"],
   "/dashboard/ai-forecast": ["admin", "petambak"],
+  "/dashboard/ai-baseline": ["admin"],
   "/dashboard/energy": ["admin", "petambak"],
   "/dashboard/ponds": ["admin"],
   "/dashboard/users": ["admin"],

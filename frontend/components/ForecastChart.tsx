@@ -6,11 +6,13 @@ import type { Metric } from "@/lib/operations-types";
 import InteractiveChart from "./InteractiveChart";
 import type { AnalysisPoint } from "@/lib/sensor-analysis";
 
-export default function ForecastChart({ history, points, metric, limits, resetKey = "" }: {
+export default function ForecastChart({ history, points, metric, limits, resetKey = "", descriptor, observedLabel = "Terukur", projectedLabel = "Proyeksi" }: {
   history: AnalysisPoint[]; points: AnalysisPoint[]; metric: Metric;
   limits?: { min: number; max: number }; resetKey?: string;
+  descriptor?: { label: string; unit: string }; observedLabel?: string; projectedLabel?: string;
 }) {
   const { t, theme } = usePreferences();
+  const details = descriptor ?? METRICS[metric];
   const rows = new Map<number, { at: number; measured?: number; projected?: number }>();
   for (const point of history.slice(-60)) {
     const at = Date.parse(point.timestamp); rows.set(at, { at, measured: point.value });
@@ -22,11 +24,11 @@ export default function ForecastChart({ history, points, metric, limits, resetKe
   const clock = (at: number) => new Date(at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
   return <div data-testid="forecast-chart" data-metric={metric}>
     <p className="mb-3 flex flex-wrap gap-4 text-xs font-semibold">
-      <span className="text-teal-700"><Text>Terukur</Text></span>
-      <span className="text-amber-700"><Text>Proyeksi</Text></span>
-      {limits && <span className="text-slate-500"><Text>Batas</Text> {limits.min}–{limits.max} {METRICS[metric].unit}</span>}
+      <span className="text-teal-700"><Text>{observedLabel}</Text></span>
+      <span className="text-amber-700"><Text>{projectedLabel}</Text></span>
+      {limits && <span className="text-slate-500"><Text>Batas</Text> {limits.min}–{limits.max} {details.unit}</span>}
     </p>
-    <InteractiveChart title={`${t("Peramalan")} · ${t(METRICS[metric].label)} (${METRICS[metric].unit || t("tanpa satuan")})`}
+    <InteractiveChart title={`${t("Peramalan")} · ${t(details.label)} (${details.unit || t("tanpa satuan")})`}
       extent={[data[0]?.at ?? 0, data.at(-1)?.at ?? 1]} resetKey={`${metric}:${resetKey}`} height={300}>
       {({ domain, showLabels }) => <>
 
@@ -36,8 +38,8 @@ export default function ForecastChart({ history, points, metric, limits, resetKe
           <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={clock} tick={{ fontSize: 10 }} minTickGap={35} />
           <YAxis domain={["auto", "auto"]} width={65} tick={{ fontSize: 10 }} />
           <Tooltip labelFormatter={(value) => `${clock(Number(value))} WIB`} formatter={(value, name) => [
-            `${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} ${METRICS[metric].unit}`,
-            name === "measured" ? t("Terukur") : t("Proyeksi"),
+            `${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 5 })} ${details.unit}`,
+            name === "measured" ? t(observedLabel) : t(projectedLabel),
           ]} />
           {limits && <ReferenceLine y={limits.min} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}
           {limits && <ReferenceLine y={limits.max} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}

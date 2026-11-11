@@ -37,6 +37,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/ai-recommendation", label: "Rekomendasi",      icon: <Brain className="w-5 h-5" />,          roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-prediction",     label: "Prediksi Saat Ini", icon: <Target className="w-5 h-5" />,        roles: ["admin", "petambak"], group: "ai"    },
   { href: "/dashboard/ai-forecast",       label: "Peramalan",        icon: <CalendarDays className="w-5 h-5" />,   roles: ["admin", "petambak"], group: "ai"    },
+  { href: "/dashboard/ai-baseline", label: "Baseline Model", icon: <BarChart3 className="w-5 h-5" />, roles: ["admin"], group: "ai" },
   { href: "/dashboard/ponds",             label: "Mitra & Kolam/Tambak", icon: <Droplets className="w-5 h-5" />,       roles: ["admin"],             group: "admin" },
   { href: "/dashboard/users",             label: "Manajemen User",   icon: <Users className="w-5 h-5" />,          roles: ["admin"],             group: "admin" },
 ];
