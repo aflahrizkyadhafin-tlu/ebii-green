@@ -1,6 +1,6 @@
 import type { Reading } from "./operations-types";
 
-export function nitrogenValues(reading?: Reading) {
+export function nitrogenValues(reading?: Pick<Reading, "values"> & { nitrogen?: Pick<NonNullable<Reading["nitrogen"]>, "ammoniaForm"> }) {
   const values = reading?.values ?? {};
   const result: {
     nitrateN?: number; nitriteN?: number; nh3?: number; nh3N?: number; tan?: number;

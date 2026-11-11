@@ -11,6 +11,7 @@
     "check:icons": "node scripts/check-icons.mjs",
     "check:operations": "node scripts/check-operations.mjs",
     "check:calculations": "node scripts/check-calculations.mjs",
+    "check:water-guide": "node scripts/check-water-quality-guide.mjs",
     "check:date-ranges": "node scripts/check-date-ranges.mjs",
     "check:energy-simulation": "node scripts/check-energy-simulation.mjs",
     "check:thresholds": "node scripts/check-thresholds.mjs",

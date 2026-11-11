@@ -25,6 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/graphs", label: "Grafik Gabungan", icon: <BarChart3 className="w-5 h-5" />, roles: ["admin", "petambak"], group: "main" },
   { href: "/dashboard/energy",            label: "Energi & Karbon",  icon: <Zap className="w-5 h-5" />,            roles: ["admin", "petambak"], group: "main"  },
   { href: "/dashboard/settings",          label: "Threshold Sensor", icon: <Settings className="w-5 h-5" />,       roles: ["admin", "petambak"], group: "main"  },
+  { href: "/dashboard/water-quality-guide", label: "Panduan Kualitas Air", icon: <BookOpen className="w-5 h-5" />, roles: ["admin", "petambak"], group: "main" },
   { href: "/dashboard/devices", label:"Perangkat & IoT", icon:<Radio className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
   { href: "/dashboard/alerts", label:"Pusat Alarm", icon:<Bell className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },
   { href: "/dashboard/aerators", label:"Aerator Intelligence", icon:<Zap className="w-5 h-5"/>,roles:["admin","petambak"],group:"advanced" },

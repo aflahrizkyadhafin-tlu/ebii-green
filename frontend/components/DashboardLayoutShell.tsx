@@ -15,6 +15,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/dashboard/sensors": "Monitoring Sensor",
   "/dashboard/graphs": "Grafik Gabungan",
+  "/dashboard/water-quality-guide": "Panduan Kualitas Air",
   "/dashboard/ai-recommendation": "AI - Rekomendasi",
   "/dashboard/ai-prediction": "AI - Prediksi Saat Ini",
   "/dashboard/ai-forecast": "AI - Peramalan",

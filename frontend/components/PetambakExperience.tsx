@@ -28,7 +28,7 @@ const daily = [
   { href: "/dashboard/logbook", label: "Catatan", icon: ClipboardList },
 ];
 const groups = [
-  { title: "Pantau dan pahami", paths: ["graphs", "energy", "ai-recommendation", "ai-prediction", "ai-forecast"] },
+  { title: "Pantau dan pahami", paths: ["water-quality-guide", "graphs", "energy", "ai-recommendation", "ai-prediction", "ai-forecast"] },
   { title: "Alat dan pengaturan", paths: ["devices", "aerators", "maintenance", "costs", "settings", "ai-evaluation", "account"] },
 ];
 const names: Record<string, string> = { settings: "Batas kualitas air", devices: "Status dan pengaturan alat", aerators: "Pemantauan aerator", "ai-recommendation": "Saran tindakan" };
