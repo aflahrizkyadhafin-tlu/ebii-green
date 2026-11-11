@@ -42,7 +42,8 @@ export function sensorSeries(
   const raw = data.readings.filter((r) => {
     const at = Date.parse(r.timestamp), value = r.values[metric];
     if (metric === "ammonia" && r.nitrogen?.temporary) return false;
-    if ((metric === "ammonia" || metric === "nitrite") && device?.nitrogen && r.timestamp < device.nitrogen.updatedAt) return false;
+    const calibrationAt = metric === "nitrite" ? device?.calibration?.nitrite?.at ?? device?.nitrogen?.updatedAt : device?.nitrogen?.updatedAt;
+    if ((metric === "ammonia" || metric === "nitrite") && calibrationAt && r.timestamp < calibrationAt) return false;
     return r.pondId === pondId && (r.deviceId ?? "manual") === sourceId &&
       at <= now && at >= now - 24 * 3600000 && typeof value === "number" &&
       Number.isFinite(value) && value >= METRICS[metric].min && value <= METRICS[metric].max;

@@ -233,7 +233,10 @@ equal(energySummary(combinedRows.map((r) => ({ ...r, pondId: "other" })), [combi
 const utils = ts.transpileModule(readFileSync(new URL("../lib/utils.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
 });
-const { formatMetricValue, calibrateValue } = await import(`data:text/javascript;base64,${Buffer.from(utils.outputText).toString("base64")}`);
+const { formatMetricValue, calibrateValue, formatDashboardTimestamp } = await import(`data:text/javascript;base64,${Buffer.from(utils.outputText).toString("base64")}`);
+equal(formatDashboardTimestamp("2026-11-11T18:42:30.000Z"), "12 Nov 2026, 01.42:30 WIB", "Dashboard time includes seconds and the WIB date boundary");
+equal(formatDashboardTimestamp("2026-11-11T17:00:05.000Z"), "12 Nov 2026, 00.00:05 WIB", "Dashboard pads midnight and seconds");
+equal(formatDashboardTimestamp(undefined), "Belum ada", "Missing dashboard timestamps retain their placeholder");
 equal(calibrateValue(0.4, 0.1, 0), 0.04, "Nitrite calibration does not cross an exact threshold through binary noise");
 equal(calibrateValue(0.1, 0.1, 0), 0.01, "Nitrite calibration preserves the intended decimal scale");
 equal(calibrateValue(0.00456789, 1, 0), 0.00456789, "Calibration retains long sensor decimals");
@@ -276,4 +279,8 @@ equal(nitrogenValues({ ...salineChemistry, values: { ...salineChemistry.values, 
 equal(nitrogenValues({ ...chemistry, values: { ...chemistry.values, salinity: undefined } }).assumedFreshwater, true, "Missing salinity is an explicit freshwater assumption");
 const provisional = { ...complete, readings: complete.readings.map((reading) => ({ ...reading, nitrogen: { temporary: true, ammoniaForm: "nh3" } })) };
 equal(dashboardMetricStatus(provisional, "pond-a", "water-a", "ammonia"), "Nilai sementara", "A temporary reference cannot produce a measured normal status");
+const verified = { ...provisional, readings: provisional.readings.map((reading) => ({ ...reading, values: { ...reading.values, ammonia: 0.002 }, nitrogen: { ...reading.nitrogen, verified: true } })) };
+equal(dashboardMetricStatus(verified, "pond-a", "water-a", "ammonia"), "Normal", "A water-tested ammonia reference is evaluated against the pond threshold");
+const dangerous = { ...verified, readings: verified.readings.map((reading) => ({ ...reading, values: { ...reading.values, ammonia: 100 } })) };
+equal(dashboardMetricStatus(dangerous, "pond-a", "water-a", "ammonia"), "Danger", "A verified ammonia reference can show danger above the threshold");
 console.log(`PASS ${checks} calculation and display assertions: energy, biomass, costs, dBm compatibility, source-isolated dashboard status, and sensor decimal precision.`);

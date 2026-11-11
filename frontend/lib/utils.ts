@@ -1,5 +1,14 @@
 import { StatusLevel } from "./thresholds";
 
+const dashboardDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" });
+const dashboardClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
+export function formatDashboardTimestamp(timestamp?: string): string {
+  if (!timestamp) return "Belum ada";
+  const date = new Date(timestamp);
+  return `${dashboardDate.format(date)}, ${dashboardClock.format(date).replace(":", ".")} WIB`;
+}
+
 export function formatTimestamp(ts: string): string {
   return new Date(ts).toLocaleString("id-ID", {
     day: "2-digit",

@@ -179,4 +179,6 @@ equal(matchesForecastActual({ ...run, metric: "ammonia" }, { ...actual(2), value
 const changedScale = snapshot(dense.map((reading) => ({ ...reading, values: { nitrite: 0.1 } })));
 changedScale.devices[0].nitrogen = { updatedAt: iso(now - 5 * 60000) };
 check(sensorSeries(changedScale, "pond-a", "water-a", "nitrite", now).rawCount < 160, "Forecast history does not mix the old and new nitrogen calibration scales");
+changedScale.devices[0].calibration = { nitrite: { at: iso(epoch), scale: 0.1, offset: 0 } };
+equal(sensorSeries(changedScale, "pond-a", "water-a", "nitrite", now).rawCount, dense.length, "Ammonia verification preserves history on the unchanged nitrite scale");
 console.log(`PASS ${checks} analysis assertions: high-frequency history, no target leakage, chronological validation, model selection, clipping, gaps, scope, freshness, and actual matching.`);

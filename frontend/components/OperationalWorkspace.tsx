@@ -47,7 +47,7 @@ import { canAccessPond } from "@/lib/pond-access";
 import type { AppUser } from "@/data/mockUsers";
 import SensorCard from "./SensorCard";
 import NitrogenPanel from "./NitrogenPanel";
-import { formatMetricValue } from "@/lib/utils";
+import { formatDashboardTimestamp, formatMetricValue } from "@/lib/utils";
 import BrushControls from "./BrushControls";
 import DeviceConnectionGuide from "./DeviceConnectionGuide";
 import ForecastChart from "./ForecastChart";
@@ -615,6 +615,7 @@ function SecondaryOverview({ compact, children }: { compact: boolean; children: 
   return <details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="flex cursor-pointer items-center text-sm font-bold text-slate-700"><Text>Lihat energi dan listrik</Text></summary><div className="mt-4 space-y-4">{children}</div></details>;
 }
 function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: string; connectionError: boolean }) {
+  const time = formatDashboardTimestamp;
   const { t } = usePreferences();
   const { mode } = usePetambakMode();
   const [selectedSource, setSelectedSource] = useState("");
@@ -951,7 +952,7 @@ function Devices({
       </Card>
       {admin && modal && <WorkspaceModal title={secret ? "Kredensial perangkat baru" : modal.mode === "nitrogen" ? "Atur nitrogen" : modal.mode === "password" ? "Ganti password perangkat" : modal.mode === "edit" ? "Edit perangkat" : "Daftarkan perangkat"}
         description={secret ? "Simpan sekarang dan berikan hanya kepada teknisi berwenang. Password tidak ditampilkan lagi pada pembacaan dashboard; server hanya menyimpan hash."
-          : modal.mode === "nitrogen" ? "Aturan berlaku pada kiriman baru. Set pengali nitrit menjadi 1 setelah skala firmware diperbaiki. Nilai sementara amonia digunakan ketika pembacaan terkoreksi nol."
+          : modal.mode === "nitrogen" ? "Aturan berlaku pada kiriman baru. Set pengali nitrit menjadi 1 setelah skala firmware diperbaiki. Nilai acuan amonia digunakan ketika pembacaan terkoreksi nol."
           : modal.mode === "password" ? "Password lama langsung tidak berlaku untuk MQTT dan HTTPS setelah disimpan; perbarui konfigurasi logger. Kosongkan password baru untuk membuat password acak."
           : "Sesuaikan rentang daya dan interval dengan spesifikasi serta hasil pengujian alat."}
         pending={pending} onClose={() => { setModal(null); setSecret(null); setShowPassword(false); }}>
@@ -983,9 +984,10 @@ function Devices({
               options: [{ value: "unknown", label: "Belum diketahui" }, { value: "nh3", label: "NH₃ bebas · mg NH₃/L" }, { value: "tan", label: "TAN · mg N/L" }] },
             { name: "nitriteScale", label: "Pengali nitrit NO₂", type: "number", min: 0.001, max: 100, value: editing.calibration.nitrite?.scale ?? 1,
               help: "Pengali 0,1 mengubah kiriman 0,1 menjadi 0,01. Gunakan 1 jika alat sudah mengirim skala yang benar." },
-            { name: "temporary", label: "Gunakan nilai sementara saat amonia nol", type: "checkbox", value: editing.nitrogen?.zeroReference !== undefined },
-            { name: "zeroReference", label: "Nilai sementara amonia (mg/L sesuai jenis)", type: "number", min: 0, max: 1000, value: editing.nitrogen?.zeroReference ?? 0.002,
-              help: "Nilai ini diberi penanda sementara. Saat alat mengirim nilai nonnol, aplikasi mengikuti pengukuran tersebut." },
+            { name: "temporary", label: "Gunakan nilai acuan saat amonia nol", type: "checkbox", value: editing.nitrogen?.zeroReference !== undefined },
+            { name: "zeroReference", label: "Nilai acuan amonia (mg/L sesuai jenis)", type: "number", min: 0.000000001, max: 1000, value: editing.nitrogen?.zeroReference ?? 0.002,
+              help: "Saat alat mengirim nilai nonnol, aplikasi mengikuti pengukuran tersebut." },
+            { name: "referenceVerified", label: "Acuan telah diverifikasi melalui uji air", type: "checkbox", value: editing.nitrogen?.referenceVerified ?? false },
           ]}
           onSave={async (values) => { await execute({ action: "device.nitrogen", deviceId: editing.id, ...values }); setModal(null); }} />}
         {!secret && modal.mode === "password" && editing && <>
@@ -1230,7 +1232,7 @@ function Sensors({
   const sensorRow = (r: Reading) => [
       time(r.timestamp), r.deviceId ? data.devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId : "Manual",
       ...TELEMETRY_METRICS.map((key) => r.values[key] ?? ""),
-      r.nitrogen?.temporary ? `${t("Nilai sementara")} · NH₃` : dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
+      r.nitrogen?.temporary && !r.nitrogen.verified ? `${t("Nilai sementara")} · NH₃` : dashboardSourceStatus({ ...data, readings: [r] }, pondId, r.deviceId ?? "manual"),
     ];
   return (
     <>
@@ -1348,7 +1350,7 @@ function Sensors({
               METRICS[metric].label,
               r.values[metric]!,
               METRICS[metric].unit,
-              r.nitrogen?.temporary && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "",
+              r.nitrogen?.temporary && !r.nitrogen.verified && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "",
             ])}
           />
         </div>
@@ -1363,7 +1365,7 @@ function Sensors({
                 "Perangkat")
               : "Manual",
             time(r.receivedAt),
-            r.nitrogen?.temporary && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "—",
+            r.nitrogen?.temporary && !r.nitrogen.verified && metric === "ammonia" ? `${r.note ?? ""} · ${t("Nilai sementara aplikasi")}` : r.note ?? "—",
           ]}
         />
       </Card>
@@ -2922,7 +2924,7 @@ export default function OperationalWorkspace({
           </button>
         </div>
         <p className="mt-2 text-[11px] text-slate-400"><Text>
-          Diperbarui </Text>{time(data.now)}<Text>{simpleFarmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
+          Diperbarui </Text>{mode === "overview" ? formatDashboardTimestamp(data.now) : time(data.now)}<Text>{simpleFarmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
         {!simpleFarmer && realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
       </section>
       {error && (

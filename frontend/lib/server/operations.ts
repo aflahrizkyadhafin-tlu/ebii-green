@@ -398,7 +398,7 @@ function addReading(
     const rules = device.nitrogen;
     const temporary = values.ammonia === 0 && rules.zeroReference !== undefined;
     if (temporary) values.ammonia = rules.zeroReference;
-    nitrogen = { ammoniaForm: rules.ammoniaForm, temporary, ruleAt: rules.updatedAt };
+    nitrogen = { ammoniaForm: rules.ammoniaForm, temporary, verified: temporary && rules.referenceVerified === true, ruleAt: rules.updatedAt };
   }
   if (
     device?.kind === "aerator" &&
@@ -827,11 +827,13 @@ export function execute(user: AppUser, payload: unknown) {
         if (temporary && ammoniaForm === "unknown") throw new InputError("Pilih jenis amonia sebelum mengaktifkan nilai sementara.");
         const scale = number(input, "nitriteScale", 0.001, 100);
         const zeroReference = temporary ? number(input, "zeroReference", 0.000000001, 1000) : undefined;
-        device.nitrogen = { ammoniaForm, zeroReference, updatedAt: now, updatedBy: user.name };
-        device.calibration.nitrite = { scale, offset: device.calibration.nitrite?.offset ?? 0, at: now };
+        const referenceVerified = temporary && boolean(input, "referenceVerified", false);
+        device.nitrogen = { ammoniaForm, zeroReference, referenceVerified, updatedAt: now, updatedBy: user.name };
+        if (!device.calibration.nitrite || device.calibration.nitrite.scale !== scale)
+          device.calibration.nitrite = { scale, offset: device.calibration.nitrite?.offset ?? 0, at: now };
         state.maintenance.push({ id: newId("maintenance"), pondId: device.pondId, deviceId: device.id,
           kind: "calibration", dueAt: now, completedAt: now, status: "done", cost: 0, by: user.name,
-          note: `Aturan nitrogen. Bentuk amonia ${ammoniaForm}. Pengali NO2 ${scale}. Nilai sementara saat amonia nol ${zeroReference ?? "nonaktif"}. Berlaku untuk kiriman baru.`,
+          note: `Aturan nitrogen. Bentuk amonia ${ammoniaForm}. Pengali NO2 ${scale}. Nilai acuan saat amonia nol ${zeroReference ?? "nonaktif"}. Terverifikasi melalui uji air ${referenceVerified ? "ya" : "tidak"}. Berlaku untuk kiriman baru.`,
         });
         return { id: device.id };
       }

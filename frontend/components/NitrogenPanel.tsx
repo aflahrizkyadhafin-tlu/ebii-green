@@ -2,7 +2,7 @@
 
 import { latestMetricReading, type Snapshot } from "@/lib/operations-types";
 import { nitrogenValues } from "@/lib/nitrogen";
-import { formatMetricValue } from "@/lib/utils";
+import { formatDashboardTimestamp, formatMetricValue } from "@/lib/utils";
 import { Text } from "./PreferencesProvider";
 
 export default function NitrogenPanel({ data, pondId, sourceId }: { data: Snapshot; pondId: string; sourceId: string }) {
@@ -11,8 +11,8 @@ export default function NitrogenPanel({ data, pondId, sourceId }: { data: Snapsh
   const nitrite = latestMetricReading(data.readings, pondId, sourceId, "nitrite");
   const computed = nitrogenValues(ammonia);
   const device = data.devices.find((device) => device.id === sourceId && device.pondId === pondId);
-  const temporary = ammonia?.nitrogen?.temporary;
-  const time = (timestamp: string) => new Date(timestamp).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" }) + " WIB";
+  const temporary = ammonia?.nitrogen?.temporary && !ammonia.nitrogen.verified;
+  const verified = ammonia?.nitrogen?.temporary && ammonia.nitrogen.verified;
   const rows = [
     { key: "nitrateN", label: "NO₃-N · Nitrat nitrogen", value: nitrogenValues(nitrate).nitrateN, reading: nitrate },
     { key: "nitriteN", label: "NO₂-N · Nitrit nitrogen", value: nitrogenValues(nitrite).nitriteN, reading: nitrite },
@@ -27,12 +27,13 @@ export default function NitrogenPanel({ data, pondId, sourceId }: { data: Snapsh
       {" "}<Text>Kiriman alat</Text> {formatMetricValue(ammonia.rawValues?.ammonia, "ammonia")} mg/L.
       {" "}<Text>Turunan amonia mengikuti nilai sementara ini. Pengukuran nonnol berikutnya menggantikan nilai tersebut.</Text>
     </p>}
+    {verified && <p data-testid="nitrogen-reference-verified" className="mt-3 text-xs text-slate-600"><Text>Acuan NH₃ telah diverifikasi melalui uji air.</Text></p>}
     <div className="mt-4 grid gap-3 min-[360px]:grid-cols-2">
       {rows.map(({ key, label, value, reading }) => <div key={key} data-testid={`nitrogen-${key}`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <p className="text-xs font-semibold text-slate-600"><Text>{label}</Text></p>
         <p className="mt-2 break-words text-lg font-bold tabular-nums text-slate-900">{value === undefined ? "—" : `≈ ${formatMetricValue(value, key, 8)}`} <span className="text-xs font-normal">mg N/L</span></p>
         <p className="mt-1 text-xs text-slate-500"><Text>{temporary && (key === "nh3N" || key === "tan") ? "Turunan nilai sementara" : "Hasil perhitungan"}</Text></p>
-        {reading && <p className="mt-1 text-xs text-slate-500">{time(reading.timestamp)} · <Text>{Date.parse(data.now) - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ? "Data lama" : "Terbaru"}</Text></p>}
+        {reading && <p className="mt-1 text-xs text-slate-500">{formatDashboardTimestamp(reading.timestamp)} · <Text>{Date.parse(data.now) - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ? "Data lama" : "Terbaru"}</Text></p>}
       </div>)}
     </div>
     {nitrite?.rawValues?.nitrite !== undefined && <p className="mt-3 text-xs text-slate-600">
@@ -40,7 +41,7 @@ export default function NitrogenPanel({ data, pondId, sourceId }: { data: Snapsh
     </p>}
     {computed.reason && <p className="mt-3 text-xs text-amber-800"><Text>{computed.reason}</Text></p>}
     {computed.fraction !== undefined && <p className="mt-3 text-xs text-slate-500"><Text>{computed.assumedFreshwater ? "Salinitas belum terukur. Estimasi TAN memakai asumsi air tawar." : "Kesetimbangan amonia memperhitungkan salinitas dari paket yang sama."}</Text></p>}
-    {data.user.role === "admin" && <p className="mt-3 text-xs text-slate-500"><Text>Atur jenis amonia, pengali nitrit, dan nilai sementara melalui Perangkat → Atur nitrogen.</Text></p>}
+    {data.user.role === "admin" && <p className="mt-3 text-xs text-slate-500"><Text>Atur jenis amonia, pengali nitrit, dan nilai acuan melalui Perangkat → Atur nitrogen.</Text></p>}
     <details className="mt-4 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600">
       <summary className="cursor-pointer font-semibold"><Text>Rumus dan satuan nitrogen</Text></summary>
       <p className="mt-2">NO₃-N = NO₃ × 14/62. NO₂-N = NO₂ × 14/46. NH₃-N = NH₃ × 14/17. TAN = NH₃-N / f.</p>

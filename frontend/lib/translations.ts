@@ -2,6 +2,13 @@ export type Language = "id" | "en";
 export type Theme = "light" | "dark";
 
 export const ENGLISH: Record<string, string> = {
+  "Gunakan nilai acuan saat amonia nol": "Use a reference value when ammonia is zero",
+  "Nilai acuan amonia (mg/L sesuai jenis)": "Ammonia reference value (mg/L in the selected form)",
+  "Saat alat mengirim nilai nonnol, aplikasi mengikuti pengukuran tersebut.": "When the device reports a nonzero value, the application follows that measurement.",
+  "Acuan telah diverifikasi melalui uji air": "The reference has been verified with a water test",
+  "Acuan NH₃ telah diverifikasi melalui uji air.": "The NH₃ reference has been verified with a water test.",
+  "Atur jenis amonia, pengali nitrit, dan nilai acuan melalui Perangkat → Atur nitrogen.": "Configure the ammonia form, nitrite multiplier, and reference value under Devices → Configure nitrogen.",
+  "Aturan berlaku pada kiriman baru. Set pengali nitrit menjadi 1 setelah skala firmware diperbaiki. Nilai acuan amonia digunakan ketika pembacaan terkoreksi nol.": "Rules apply to new packets. Set the nitrite multiplier to 1 after correcting the firmware scale. The ammonia reference value applies when the calibrated reading is zero.",
   "Atur nitrogen": "Configure nitrogen",
   "Konversi nitrogen": "Nitrogen conversion",
   "NH₃ bebas": "Free NH₃",

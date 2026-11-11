@@ -102,6 +102,7 @@ export interface Device {
   nitrogen?: {
     ammoniaForm: "nh3" | "tan" | "unknown";
     zeroReference?: number;
+    referenceVerified?: boolean;
     updatedAt: string;
     updatedBy: string;
   };
@@ -121,6 +122,7 @@ export interface Reading {
   nitrogen?: {
     ammoniaForm: "nh3" | "tan" | "unknown";
     temporary: boolean;
+    verified?: boolean;
     ruleAt: string;
   };
 }
@@ -314,7 +316,7 @@ export function dashboardMetricStatus(
   if (now - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ||
       (sourceId !== "manual" && (!device || deviceHealth(device, now) !== "online")))
     return "Data lama";
-  if (metric === "ammonia" && reading.nitrogen?.temporary) return "Nilai sementara";
+  if (metric === "ammonia" && reading.nitrogen?.temporary && !reading.nitrogen.verified) return "Nilai sementara";
   const range = metric === "ph" ? { min: pond.phMin, max: pond.phMax } :
     metric === "temperature" ? { min: pond.temperatureMin, max: pond.temperatureMax } :
     metric === "do" ? { min: pond.doMin, max: pond.doMax } : pond.qualityLimits?.[metric];
