@@ -14,6 +14,20 @@ export function formatNumber(value: number, decimals = 2): string {
   return value.toFixed(decimals);
 }
 
+export function formatMetricValue(
+  value: number | null | undefined,
+  metric: string,
+  decimals = 4,
+  locale = "id-ID",
+): string {
+  if (value === null || value === undefined) return "Belum tersedia";
+  const fixed = ["ammonia", "nitrite", "nitrate", "ph", "temperature"].includes(metric);
+  return value.toLocaleString(locale, {
+    minimumFractionDigits: fixed ? 2 : 0,
+    maximumFractionDigits: fixed ? 2 : decimals,
+  });
+}
+
 export function getStatusColor(status: StatusLevel): string {
   switch (status) {
     case "Normal":

@@ -230,4 +230,21 @@ const combinedRows = [reading(0, 125.5), reading(1, 125.6)].map((r) => ({ ...r, 
 close(energySummary(combinedRows, [combined], epoch, epoch + 3600000).kwh, 0.1, "A water logger with a real cumulative meter contributes to the report");
 equal(energySummary([combinedRows[0]], [combined], epoch, epoch + 3600000).coveredHours, 0, "A single meter reading is not consumption evidence");
 equal(energySummary(combinedRows.map((r) => ({ ...r, pondId: "other" })), [combined], epoch, epoch + 3600000).kwh, 0, "Meter readings never cross pond boundaries");
-console.log(`PASS ${checks} calculation assertions: energy, biomass, costs, dBm compatibility, and source-isolated dashboard status.`);
+const utils = ts.transpileModule(readFileSync(new URL("../lib/utils.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+});
+const { formatMetricValue } = await import(`data:text/javascript;base64,${Buffer.from(utils.outputText).toString("base64")}`);
+for (const metric of ["ammonia", "nitrite", "nitrate", "ph", "temperature"]) {
+  equal(formatMetricValue(0, metric), "0,00", `${metric} retains both zero decimals`);
+  equal(formatMetricValue(30, metric), "30,00", `${metric} pads whole readings`);
+  equal(formatMetricValue(6.937, metric), "6,94", `${metric} rounds display to two decimals`);
+}
+equal(formatMetricValue(0.1, "nitrite"), "0,10", "Nitrite pads the second decimal");
+equal(formatMetricValue(6.93, "ph"), "6,93", "pH preserves its second decimal");
+equal(formatMetricValue(6.93, "ph", 5, "en-GB"), "6.93", "Baseline retains its selected locale");
+equal(formatMetricValue(0.00321, "ammoniaUnionized", 5), "0,00321", "Derived NH3 retains its separate precision");
+equal(formatMetricValue(125.123456, "energy", 6), "125,123456", "Energy retains its requested precision");
+equal(formatMetricValue(-65, "signalDbm"), "-65", "RSSI retains its existing format");
+equal(formatMetricValue(undefined, "ph"), "Belum tersedia", "Missing readings stay unavailable");
+equal(formatMetricValue(null, "temperature"), "Belum tersedia", "Null readings stay unavailable");
+console.log(`PASS ${checks} calculation and display assertions: energy, biomass, costs, dBm compatibility, source-isolated dashboard status, and sensor decimal precision.`);

@@ -5,6 +5,7 @@ import { Download, ExternalLink } from "lucide-react";
 import ForecastChart from "./ForecastChart";
 import { Text, usePreferences } from "./PreferencesProvider";
 import type { BaselineMetric, BaselineReport } from "@/lib/ai-baseline";
+import { formatMetricValue } from "@/lib/utils";
 
 const panel = "rounded-xl border border-slate-200 bg-white p-4 sm:p-5";
 const control = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
@@ -22,13 +23,14 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
   const model = report.models[metric][horizon];
   const forecast = model.ponds[pond];
   const score = forecast.test;
-  const number = new Intl.NumberFormat(language === "en" ? "en-GB" : "id-ID", { maximumFractionDigits: 5 });
+  const locale = language === "en" ? "en-GB" : "id-ID";
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 5 });
   const percent = new Intl.NumberFormat(language === "en" ? "en-GB" : "id-ID", { maximumFractionDigits: 1 });
   const date = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "id-ID", {
     timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short",
   });
   const time = (timestamp: string) => `${date.format(new Date(timestamp))} WIB`;
-  const range = `${number.format(forecast.lower)} – ${number.format(forecast.upper)} ${descriptor.unit}`;
+  const range = `${formatMetricValue(forecast.lower, metric, 5, locale)} – ${formatMetricValue(forecast.upper, metric, 5, locale)} ${descriptor.unit}`;
   const history = view === "forecast" ? forecast.history : forecast.comparison.map((point) => ({ timestamp: point.timestamp, value: point.observed }));
   const points = view === "forecast" ? [
     { timestamp: forecast.origin, value: forecast.observed },
@@ -73,8 +75,8 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
         </label>
       </div>
       <div className="mt-4 grid gap-4 rounded-lg border border-teal-200 bg-teal-50 p-4 sm:grid-cols-3" aria-live="polite">
-        <div><p className="text-xs font-semibold text-teal-800"><Text>Ramalan model</Text></p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{number.format(forecast.value)} <span className="text-sm font-medium">{descriptor.unit}</span></p><p className="mt-1 text-xs text-slate-600">{time(forecast.at)}</p></div>
-        <div><p className="text-xs font-semibold text-teal-800"><Text>Observasi terakhir</Text></p><p className="mt-1 font-semibold text-slate-900">{number.format(forecast.observed)} {descriptor.unit}</p><p className="mt-1 text-xs text-slate-600">{time(forecast.origin)}</p></div>
+        <div><p className="text-xs font-semibold text-teal-800"><Text>Ramalan model</Text></p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{formatMetricValue(forecast.value, metric, 5, locale)} <span className="text-sm font-medium">{descriptor.unit}</span></p><p className="mt-1 text-xs text-slate-600">{time(forecast.at)}</p></div>
+        <div><p className="text-xs font-semibold text-teal-800"><Text>Observasi terakhir</Text></p><p className="mt-1 font-semibold text-slate-900">{formatMetricValue(forecast.observed, metric, 5, locale)} {descriptor.unit}</p><p className="mt-1 text-xs text-slate-600">{time(forecast.origin)}</p></div>
         <div><p className="text-xs font-semibold text-teal-800"><Text>Rentang galat validasi</Text></p><p className="mt-1 font-semibold text-slate-900">{range}</p><p className="mt-1 text-xs text-slate-600">{t("Cakupan pada data uji")} {percent.format(score.coverage)}%</p></div>
       </div>
       <p className="mt-3 text-sm text-slate-600">{model.algorithm} · {number.format(model.trainSamples)} {t("pasangan latih")} · {number.format(model.validationSamples)} {t("pasangan validasi")}</p>
@@ -101,7 +103,7 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
             const result = prediction.test;
             return <tr key={item.key} className={metric === item.key ? "bg-teal-50" : "bg-white"}>
               <th scope="row" className={cell}><button type="button" aria-pressed={metric === item.key} onClick={() => setMetric(item.key)} className="min-h-9 text-left font-semibold text-teal-800 underline underline-offset-2">{t(item.label)}{item.unit && <span className="ml-1 text-xs font-normal text-slate-600">({item.unit})</span>}</button></th>
-              <td className={`${cell} font-semibold`}>{number.format(prediction.value)}</td>
+              <td className={`${cell} font-semibold`}>{formatMetricValue(prediction.value, item.key, 5, locale)}</td>
               <td className={cell}>{number.format(result.mae)}</td>
               <td className={cell}>{number.format(result.rmse)}</td>
               <td className={cell}>{number.format(result.baselineMae)}</td>
@@ -137,7 +139,7 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
         <table className="w-full min-w-[710px] text-sm text-slate-800">
           <thead className="bg-slate-100 text-xs"><tr>{["Waktu", "Kolam simulasi", "Siklus", "Suhu (°C)", "pH", "DO (mg/L)", "Kualitas data", "Status"].map((name) => <th key={name} scope="col" className={heading}><Text>{name}</Text></th>)}</tr></thead>
           <tbody className="divide-y divide-slate-100">{report.preview.map((row) => <tr key={`${row.pond}:${row.timestamp}`}>
-            {[time(row.timestamp), row.pond, row.cycle, row.temperature, row.ph, row.do, row.quality, row.status].map((value, index) => <td key={index} className={cell}>{value ?? "—"}</td>)}
+            {[time(row.timestamp), row.pond, row.cycle, row.temperature ? formatMetricValue(Number(row.temperature), "temperature", 5, locale) : "—", row.ph ? formatMetricValue(Number(row.ph), "ph", 5, locale) : "—", row.do, row.quality, row.status].map((value, index) => <td key={index} className={cell}>{value ?? "—"}</td>)}
           </tr>)}</tbody>
         </table>
       </div>

@@ -46,6 +46,7 @@ import DateRangeFilter, { useDateRange } from "./DateRangeFilter";
 import { canAccessPond } from "@/lib/pond-access";
 import type { AppUser } from "@/data/mockUsers";
 import SensorCard from "./SensorCard";
+import { formatMetricValue } from "@/lib/utils";
 import BrushControls from "./BrushControls";
 import DeviceConnectionGuide from "./DeviceConnectionGuide";
 import ForecastChart from "./ForecastChart";
@@ -702,7 +703,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             </div>
             <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
               {cards.map(({ key, reading, value, status, label, range }) => (
-                <SensorCard key={key} label={label} value={value === undefined ? "—" : fmt(value, key === "ph" || key === "temperature" ? 1 : 3)}
+                <SensorCard key={key} label={label} value={value === undefined ? "—" : formatMetricValue(value, key, 3)}
                   unit={METRICS[key].unit} status={status}
                   icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : key === "signalDbm" ? <Wifi className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
                   subtitle={reading ? `${time(reading.timestamp)}${range ? ` · ${t("Batas")} ${range.min}–${range.max}` : ` · ${t("Batas belum diatur")}`}` : "Hubungkan sensor atau catat hasil ukur."} />
@@ -775,7 +776,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
           <BrushControls pondId={pondId} />
           <Card title="Peramalan Kualitas Air">
             <Brain className="mb-3 h-5 w-5 text-violet-500" />
-            {forecast ? <><p className="text-xs text-slate-500"><Text>{METRICS[forecast.metric].label}</Text><Text> · </Text>{sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{fmt(forecast.predicted, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500"><Text>Target </Text>{time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500"><Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${fmt(forecast.actual, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text></p></> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</Text></p>}
+            {forecast ? <><p className="text-xs text-slate-500"><Text>{METRICS[forecast.metric].label}</Text><Text> · </Text>{sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{formatMetricValue(forecast.predicted, forecast.metric, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500"><Text>Target </Text>{time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500"><Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${formatMetricValue(forecast.actual, forecast.metric, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text></p></> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</Text></p>}
             <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Buka peramalan →</Text></Link>
           </Card>
         </div>
@@ -1222,7 +1223,7 @@ function Sensors({
           {
             label: METRICS[metric].label,
             value: latest
-              ? `${fmt(latest.values[metric])} ${METRICS[metric].unit}`
+              ? `${formatMetricValue(latest.values[metric], metric, 2)} ${METRICS[metric].unit}`
               : "Belum terukur",
             note: latest
               ? time(latest.timestamp)
@@ -1303,7 +1304,7 @@ function Sensors({
       </Card>
       <Card title="Data Sensor Kolam/Tambak" description="Signal dBm tidak dikonversi dari data sinyal persen lama. Status mengikuti kesegaran, kelengkapan, dan batas kualitas air saat halaman dibuka.">
         <div className="mb-4"><DownloadReport title="Data-Sensor-Kolam/Tambak" head={sensorHead} rowCount={sensorRows.length} rows={() => sensorRows.map(sensorRow)} /></div>
-        <Table resetKey={range.key} head={sensorHead} rows={sensorRows} renderRow={(record) => sensorRow(record).map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? fmt(cell, 3) : cell || "—")} />
+        <Table resetKey={range.key} head={sensorHead} rows={sensorRows} renderRow={(record) => sensorRow(record).map((cell, index) => index === sensorHead.length - 1 ? <Text key="status">{String(cell)}</Text> : typeof cell === "number" ? formatMetricValue(cell, TELEMETRY_METRICS[index - 2], 3) : cell || "—")} />
       </Card>
       {manualOpen && <ManualReadingModal pond={pond!} execute={execute} onClose={() => setManualOpen(false)} />}
       <Card title="Riwayat & ekspor">
@@ -1340,7 +1341,7 @@ function Sensors({
           resetKey={`${range.key}:${source}:${metric}`}
           rows={rows} renderRow={(r) => [
             time(r.timestamp),
-            `${fmt(r.values[metric])} ${METRICS[metric].unit}`,
+            `${formatMetricValue(r.values[metric], metric, 2)} ${METRICS[metric].unit}`,
             r.source === "device"
               ? (data.devices.find((d) => d.id === r.deviceId)?.name ??
                 "Perangkat")
@@ -2332,7 +2333,10 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
         <DownloadReport title={`Pasangan-Evaluasi-AI-${METRICS[selected].label}`} head={["Dibuat dari riwayat sampai", "Target", "Waktu ukur", "Prediksi", "Terukur", "Galat absolut", "Hasil toleransi", "Satuan"]}
           rows={() => chosen.pairs.map(pairRow)} rowCount={chosen.pairs.length} />
         <Table resetKey={`${selected}:${actual}`} head={["Dibuat dari riwayat sampai", "Target", "Waktu ukur", "Prediksi", "Terukur", "Galat absolut", "Hasil toleransi", "Satuan"]}
-          rows={chosen.pairs} renderRow={(pair) => pairRow(pair).map((value) => typeof value === "number" ? fmt(value, 4) : value)} />
+          rows={chosen.pairs} renderRow={(pair) => pairRow(pair).map((value, index) => {
+            if (typeof value !== "number") return value;
+            return index === 3 || index === 4 ? formatMetricValue(value, selected) : fmt(value, 4);
+          })} />
       </div>
     </div>
   </Card>;
@@ -2387,9 +2391,9 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
   const showForecast = mode === "ai" || mode === "ai-forecast";
   const modelName = (kind?: string) => kind === "linear" ? t("Regresi lokal") : kind === "persistence" ? t("Nilai terakhir") : t("Belum cukup data");
   const archiveRows = runs.map((r) => [time(r.createdAt), METRICS[r.metric].label, time(r.targetAt),
-    `${fmt(r.predicted, 4)} ${METRICS[r.metric].unit}`, `${fmt(r.mae, 4)} / ${fmt(r.baselineMae, 4)}`,
+    `${formatMetricValue(r.predicted, r.metric)} ${METRICS[r.metric].unit}`, `${fmt(r.mae, 4)} / ${fmt(r.baselineMae, 4)}`,
     r.actual === undefined ? t("Menunggu pengukuran target") : r.actualAt && r.actualAt >= r.targetAt
-      ? `${fmt(r.actual, 4)} / ${fmt(r.error, 4)}` : t("Perlu tinjau evaluasi lama"), `${r.count} ${t("titik waktu")}`]);
+      ? `${formatMetricValue(r.actual, r.metric)} / ${fmt(r.error, 4)}` : t("Perlu tinjau evaluasi lama"), `${r.count} ${t("titik waktu")}`]);
   if (!pond) return null;
   return <div data-testid="ai-workspace" data-module={mode} data-source={source} className="space-y-5">
     <div className="flex flex-wrap gap-4 rounded-2xl border border-slate-200 bg-white p-4">
@@ -2425,7 +2429,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
             const alarm = data.alarms.find((a) => a.pondId === pondId && (a.deviceId ?? "manual") === source && a.code === key && a.active);
             return <div key={key} data-testid="recommendation-card" data-metric={key} className={`rounded-xl border p-4 ${key === "do" ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold"><Text>{METRICS[key].label}</Text> · <Text>{low ? "Di bawah batas" : "Di atas batas"}</Text></p><Badge danger={key === "do"}>{key === "do" ? "Prioritas segera" : "Perlu perhatian"}</Badge></div>
-              <p className="mt-3 text-lg font-bold">{fmt(latest!.value, 4)} {METRICS[key].unit}</p>
+              <p className="mt-3 text-lg font-bold">{formatMetricValue(latest!.value, key)} {METRICS[key].unit}</p>
               <p className="mt-1 text-xs text-slate-600"><Text>Batas</Text> {limits!.min}–{limits!.max} {METRICS[key].unit} · {time(latest!.timestamp)}</p>
               {estimate && <p className="mt-1 text-xs text-slate-600"><Text>Tren per jam:</Text> {fmt(estimate.slopePerHour, 4)} {METRICS[key].unit}</p>}
               <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-slate-700">
@@ -2443,9 +2447,9 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
     {mode === "ai-prediction" && <>
       <Card title="Estimasi pada sampel terbaru" description="Estimasi memakai riwayat sebelum sampel terbaru. Nilai terukur, estimasi, dan galat ditampilkan terpisah.">
         <Table head={["Parameter", "Terukur", "Status", "Estimasi saat ini", "Galat absolut", "Tren per jam", "Model terpilih", "Waktu ukur"]} rows={analyses.map((item) => [
-          METRICS[item.key].label, item.latest ? `${fmt(item.latest.value, 4)} ${METRICS[item.key].unit}` : "Belum ada data",
+          METRICS[item.key].label, item.latest ? `${formatMetricValue(item.latest.value, item.key)} ${METRICS[item.key].unit}` : "Belum ada data",
           <Badge key={item.key} danger={item.status === "Danger"} good={item.status === "Normal"}>{item.status}</Badge>,
-          item.estimate ? `${fmt(item.estimate.predicted, 4)} ${METRICS[item.key].unit}` : "Belum cukup data",
+          item.estimate ? `${formatMetricValue(item.estimate.predicted, item.key)} ${METRICS[item.key].unit}` : "Belum cukup data",
           item.estimate ? fmt(item.estimate.error, 4) : "—", item.estimate ? `${fmt(item.estimate.slopePerHour, 4)} ${METRICS[item.key].unit}` : "—",
           modelName(item.estimate?.modelKind), time(item.latest?.timestamp),
         ])} />
@@ -2454,8 +2458,8 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         <p className="text-sm font-semibold"><Text>{METRICS[metric].label}</Text> · {sourceName}</p>
         {chosen.estimate ? <>
           <Stats items={[
-            { label: "Terukur", value: `${fmt(chosen.estimate.actual, 4)} ${METRICS[metric].unit}` },
-            { label: "Estimasi saat ini", value: `${fmt(chosen.estimate.predicted, 4)} ${METRICS[metric].unit}` },
+            { label: "Terukur", value: `${formatMetricValue(chosen.estimate.actual, metric)} ${METRICS[metric].unit}` },
+            { label: "Estimasi saat ini", value: `${formatMetricValue(chosen.estimate.predicted, metric)} ${METRICS[metric].unit}` },
             { label: "Galat absolut", value: `${fmt(chosen.estimate.error, 4)} ${METRICS[metric].unit}` },
             { label: "Model terpilih", value: modelName(chosen.estimate.modelKind) },
           ]} />
@@ -2476,7 +2480,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         </label>
         {projection ? <>
           <Stats items={[
-            { label: "Proyeksi target", value: `${fmt(projection.predicted, 4)} ${METRICS[metric].unit}`, note: time(projection.targetAt) },
+            { label: "Proyeksi target", value: `${formatMetricValue(projection.predicted, metric)} ${METRICS[metric].unit}`, note: time(projection.targetAt) },
             { label: "Status proyeksi", value: rangeStatus(projection.predicted, chosen.limits) },
             { label: "Model terpilih", value: modelName(projection.modelKind) },
             { label: "MAE validasi", value: `${fmt(projection.mae, 4)} ${METRICS[metric].unit}`, note: `${projection.validationCount} ${t("uji kronologis")}` },
@@ -2486,7 +2490,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
           <p className="mt-2 text-xs text-slate-500"><Text>MAE regresi / pembanding:</Text> {fmt(projection.linearMae, 4)} / {fmt(projection.baselineMae, 4)} {METRICS[metric].unit}.</p>
           <p className="mt-2 text-xs text-slate-500">{chosen.series.rawCount} <Text>paket dalam 24 jam</Text> · {Math.min(60, chosen.series.points.length)} <Text>titik waktu terbaru</Text> · {chosen.series.sampleMinutes} <Text>menit per titik</Text>.</p>
           {projection.predicted !== projection.rawPredicted && <p className="mt-2 text-xs text-amber-700"><Text>Proyeksi melampaui rentang pengukuran dan telah dibatasi pada batas fisik parameter.</Text></p>}
-          <div className="mt-4"><Table head={["Waktu proyeksi", "Nilai", "Status"]} rows={projection.points.slice(1).map((point) => [time(point.timestamp), `${fmt(point.value, 4)} ${METRICS[metric].unit}`, rangeStatus(point.value, chosen.limits)])} /></div>
+          <div className="mt-4"><Table head={["Waktu proyeksi", "Nilai", "Status"]} rows={projection.points.slice(1).map((point) => [time(point.timestamp), `${formatMetricValue(point.value, metric)} ${METRICS[metric].unit}`, rangeStatus(point.value, chosen.limits)])} /></div>
           <p className="mt-3 text-xs text-slate-500"><Text>Pratinjau belum tersimpan. Hasil mengikuti data saat ini dan dapat berubah saat pengukuran baru masuk.</Text></p>
         </> : <Empty><Text>{connectionError ? "Koneksi terganggu. Perbarui data sebelum analisis." : ANALYSIS_REASONS[preview.reason ?? "validation"]}</Text></Empty>}
       </Card>
@@ -2534,8 +2538,8 @@ function AIDetail({ run, execute, onClose, readOnly }: { run: AIRun; execute: Ex
   const [pending, setPending] = useState(false);
   return <WorkspaceModal title={readOnly ? "Detail peramalan" : "Penjelasan dan umpan balik"} description={run.model} pending={pending} onClose={onClose}>
     <div className="grid gap-3 text-sm sm:grid-cols-2">
-      <p><Text>Nilai terakhir:</Text> <strong>{fmt(run.latest, 4)} {METRICS[run.metric].unit}</strong></p>
-      <p><Text>Proyeksi target</Text>: <strong>{fmt(run.predicted, 4)} {METRICS[run.metric].unit}</strong></p>
+      <p><Text>Nilai terakhir:</Text> <strong>{formatMetricValue(run.latest, run.metric)} {METRICS[run.metric].unit}</strong></p>
+      <p><Text>Proyeksi target</Text>: <strong>{formatMetricValue(run.predicted, run.metric)} {METRICS[run.metric].unit}</strong></p>
       <p><Text>Target</Text>: {time(run.targetAt)}</p>
       <p><Text>Tren per jam:</Text> {fmt(run.slopePerHour, 4)} {METRICS[run.metric].unit}</p>
       <p><Text>MAE validasi / pembanding:</Text> {fmt(run.mae, 4)} / {fmt(run.baselineMae, 4)} {METRICS[run.metric].unit}</p>
@@ -2545,7 +2549,7 @@ function AIDetail({ run, execute, onClose, readOnly }: { run: AIRun; execute: Ex
     {run.trainingFrom && <p className="mt-3 text-xs text-slate-500"><Text>Rentang pengukuran</Text>: {time(run.trainingFrom)} – {time(run.trainingTo)} · {run.rawCount} <Text>paket dalam 24 jam</Text></p>}
     {run.points && <div className="mt-4"><ForecastChart history={[]} points={run.points} metric={run.metric} limits={run.limits} resetKey={run.id} /></div>}
     <p className="mt-3 text-xs text-slate-600"><Text>{run.actual === undefined ? "Menunggu pengukuran setelah target." : run.actualAt && run.actualAt >= run.targetAt ? "Pengukuran setelah target telah tersedia." : "Perlu tinjau evaluasi lama"}</Text>
-      {run.actual !== undefined && <> {fmt(run.actual, 4)} {METRICS[run.metric].unit} · {time(run.actualAt)} · <Text>Galat absolut</Text> {fmt(run.error, 4)}</>}
+      {run.actual !== undefined && <> {formatMetricValue(run.actual, run.metric)} {METRICS[run.metric].unit} · {time(run.actualAt)} · <Text>Galat absolut</Text> {fmt(run.error, 4)}</>}
     </p>
     <p className="my-4 text-xs leading-relaxed text-slate-500"><Text>Model memperpanjang pola lokal. Perubahan pakan, cuaca, aerasi, atau kondisi biologis dapat mengubah hasil; evaluasi pengukuran target diperlukan.</Text></p>
     {readOnly && run.note && <p className="mt-3 text-sm text-slate-600">{run.note}</p>}

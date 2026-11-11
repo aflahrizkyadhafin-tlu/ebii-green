@@ -4,6 +4,7 @@ import { ComposedChart, Line, Area, Bar, LabelList, XAxis, YAxis, CartesianGrid,
 import { METRICS, type Metric, type Reading } from "@/lib/operations-types";
 import { chartSeries, metricChartRows } from "@/lib/chart-series";
 import { chartExtent, type ChartDomain } from "@/lib/chart-viewport";
+import { formatMetricValue } from "@/lib/utils";
 import InteractiveChart, { type ChartViewport } from "./InteractiveChart";
 import { Text, usePreferences } from "./PreferencesProvider";
 
@@ -39,15 +40,15 @@ function MetricPlot({ readings, pondId, sourceId, metrics, domain, showLabels, c
       <ComposedChart data={rows} margin={{ top: 25, right: 24, left: 0, bottom: 8 }}>
         <CartesianGrid stroke={dark ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
         <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={(at) => axis.format(at)} tick={{ fontSize: 10 }} minTickGap={50} />
-        <YAxis width={64} tick={{ fontSize: 11 }} domain={chartType === "bar" ? [(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)] : ["auto", "auto"]} />
+        <YAxis width={64} tick={{ fontSize: 11 }} tickFormatter={(value) => formatMetricValue(Number(value), metrics[0])} domain={chartType === "bar" ? [(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)] : ["auto", "auto"]} />
         <Tooltip labelFormatter={(at) => `${time.format(Number(at))} WIB`} formatter={(value, name) => {
           const metric = name as Metric;
-          return [`${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} ${METRICS[metric]?.unit ?? ""}`, t(METRICS[metric]?.label ?? String(name))];
+          return [`${formatMetricValue(Number(value), metric)} ${METRICS[metric]?.unit ?? ""}`, t(METRICS[metric]?.label ?? String(name))];
         }} />
         {metrics.length > 1 && <Legend formatter={(key) => t(METRICS[key as Metric].label)} wrapperStyle={{ fontSize: 11 }} />}
         {metrics.map((metric, index) => {
           const color = index === 0 && dark ? "#5eead4" : colors[index % colors.length];
-          const label = showLabels && rows.length <= 24 ? <LabelList dataKey={metric} position="top" fontSize={11} formatter={(value) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "" : Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} /> : undefined;
+          const label = showLabels && rows.length <= 24 ? <LabelList dataKey={metric} position="top" fontSize={11} formatter={(value) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "" : formatMetricValue(Number(value), metric)} /> : undefined;
           return chartType === "bar" ? <Bar key={metric} dataKey={metric} fill={color} maxBarSize={48} isAnimationActive={false}>{label}</Bar>
             : chartType === "area" ? <Area key={metric} type="linear" dataKey={metric} stroke={color} fill={color} fillOpacity={0.15} dot={rows.length < 25} connectNulls={false} isAnimationActive={false}>{label}</Area>
             : <Line key={metric} type="linear" dataKey={metric} stroke={color} strokeWidth={2} dot={rows.length < 25} connectNulls={false} isAnimationActive={false}>{label}</Line>;
