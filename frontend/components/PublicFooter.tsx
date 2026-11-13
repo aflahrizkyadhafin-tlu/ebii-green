@@ -19,7 +19,7 @@ export default function PublicFooter() {
             </p>
             <span className="public-footer-domain">
               <Globe size={14} aria-hidden="true" />
-              ebii.sivia.web.id
+              ebii.sivia.id
             </span>
           </div>
 

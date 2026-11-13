@@ -14,13 +14,13 @@ if [ ! -f "$configuration/ca.key" ]; then
 fi
 if [ -f "$configuration/tls/server.crt" ] && \
   openssl x509 -checkend 2592000 -noout -in "$configuration/tls/server.crt" && \
-  openssl x509 -checkhost ebii.sivia.web.id -noout -in "$configuration/tls/server.crt"; then
+  openssl x509 -checkhost ebii.sivia.id -noout -in "$configuration/tls/server.crt"; then
   exit 0
 fi
 certificate_work=$(mktemp -d "$configuration/issue.XXXXXX")
 openssl req -new -newkey rsa:2048 -nodes \
   -keyout "$certificate_work/server.key" -out "$certificate_work/server.csr" \
-  -subj "/CN=ebii.sivia.web.id"
+  -subj "/CN=ebii.sivia.id"
 openssl x509 -req -in "$certificate_work/server.csr" \
   -CA "$configuration/tls/ca.crt" -CAkey "$configuration/ca.key" \
   -CAcreateserial -CAserial "$configuration/ca.srl" -days 90 \

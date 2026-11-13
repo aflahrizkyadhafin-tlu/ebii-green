@@ -178,7 +178,7 @@ try {
   await page.keyboard.press("Escape");
   await page.getByRole("dialog").waitFor({ state: "detached" });
   await guide.getByText("4. Koneksi MQTT realtime", { exact: true }).click();
-  check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.web.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
+  check(await guide.locator("pre").filter({ hasText: "wss://ebii.sivia.id/mqtt" }).isVisible(), "MQTT guide uses the secure web domain");
   let startRequest, releaseRequest;
   const started = new Promise((resolve) => { startRequest = resolve; });
   const held = new Promise((resolve) => { releaseRequest = resolve; });

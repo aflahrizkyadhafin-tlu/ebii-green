@@ -4,7 +4,7 @@ import { readFile, mkdir } from "node:fs/promises";
 const base = process.env.EBII_RELEASE_URL || "http://127.0.0.1:3110";
 const destination = new URL(base);
 assert(["localhost", "127.0.0.1", "[::1]"].includes(destination.hostname) ||
-  (destination.protocol === "https:" && destination.hostname === "ebii.sivia.web.id"));
+  (destination.protocol === "https:" && destination.hostname === "ebii.sivia.id"));
 const { chromium } = await import(process.env.EBII_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ channel: process.env.EBII_BROWSER_CHANNEL || "msedge", headless: true });
 const context = await browser.newContext();

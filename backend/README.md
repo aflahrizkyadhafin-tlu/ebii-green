@@ -191,14 +191,14 @@ Uji `TestIntegrationThirtySecondTelemetry` memeriksa dua jalur pada jeda nyata
 
 ## Service dan alamat
 
-- MQTT publik: `wss://ebii.sivia.web.id/mqtt`, port 443, path `/mqtt`, subprotocol
+- MQTT publik: `wss://ebii.sivia.id/mqtt`, port 443, path `/mqtt`, subprotocol
   `mqtt`, MQTT 3.1.1 atau 5, QoS 1, `retain=false`. Client harus mendukung WSS.
   Logger tanpa WSS dapat memakai HTTPS. Seluruh alamat panduan memakai domain.
 - Listener WebSocket internal: `iot:8081`, diaktifkan oleh `EBII_MQTT_WS_ADDR`.
   Next.js me-rewrite `/mqtt` ke `EBII_MQTT_WS_URL` (default `http://iot:8081`).
   Port 8081 tidak dipublikasikan; TLS publik ditangani proxy web pada port 443.
   Listener MQTT TLS 8883 lama tetap tersedia untuk kompatibilitas instalasi lama.
-- HTTP perangkat: `POST https://ebii.sivia.web.id/api/iot/telemetry`.
+- HTTP perangkat: `POST https://ebii.sivia.id/api/iot/telemetry`.
 - API HTTP Go internal: `iot:8080/v1/telemetry`; tidak dibuka sebagai port publik.
 - Endpoint HTTPS lama `/api/telemetry` tetap didukung; memakai jalur tersebut
   tidak menerbitkan event Go, tetapi heartbeat snapshot MQTT/polling HTTPS
@@ -222,8 +222,8 @@ penonaktifan perangkat juga berlaku pada MQTT, termasuk koneksi yang sudah ada.
 Wildcard, topik milik perangkat lain, publish command, retained publish, dan
 Last Will ditolak. Maksimum payload 100 KB dan batch 100 pengukuran.
 
-WSS dan HTTPS memverifikasi domain `ebii.sivia.web.id` dengan CA publik HTTPS.
-Endpoint `https://ebii.sivia.web.id/api/iot/certificate` hanya menyediakan CA listener
+WSS dan HTTPS memverifikasi domain `ebii.sivia.id` dengan CA publik HTTPS.
+Endpoint `https://ebii.sivia.id/api/iot/certificate` hanya menyediakan CA listener
 TLS lama; bukan CA untuk WSS publik. Jangan memakai `InsecureSkipVerify`,
 MQTT plaintext, atau mengirim API key di URL. API key dan ACL sama pada kedua
 listener. Data, kredensial, dan volume SQLite lama tidak diganti.

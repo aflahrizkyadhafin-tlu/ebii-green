@@ -109,7 +109,7 @@ export default function KontakPage() {
             </div>
             <ul className="public-bullet-list">
               {[
-                "Endpoint telemetri: HTTPS POST /api/iot/telemetry dan wss://ebii.sivia.web.id/mqtt",
+                "Endpoint telemetri: HTTPS POST /api/iot/telemetry dan wss://ebii.sivia.id/mqtt",
                 "Rujukan awal threshold dapat disesuaikan dari Panduan Kualitas Air EBII",
                 "Akses operasional selalu menggunakan otentikasi nomor HP terdaftar dan password",
               ].map((line) => (

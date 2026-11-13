@@ -849,7 +849,7 @@ Migrasi awal mempertahankan akun yang telah tersedia di proyek. EBII_ADMIN_PASSW
 
 1. Admin mendaftarkan tambak dan perangkat pada /dashboard/devices. Simpan API key yang ditampilkan sekali pada konfigurasi firmware secara aman.
 2. Sinkronkan waktu perangkat (NTP), gunakan HTTPS dan verifikasi sertifikat server. Simpan paket lokal saat jaringan terputus lalu kirim batch dengan waktu ukur asli.
-3. Kirim POST https://ebii.sivia.web.id/api/telemetry:
+3. Kirim POST https://ebii.sivia.id/api/telemetry:
 
     Authorization: Bearer <API_KEY_PERANGKAT>
     Content-Type: application/json
@@ -871,8 +871,8 @@ Contoh angka di atas adalah contoh format, bukan data produksi. energy wajib ber
 
 Untuk batch gunakan { "deviceId": "...", "readings": [{ "timestamp": "...", "values": {...}, "running": true }] }, maksimal 100 pembacaan/100 KB. Batch invalid ditolak seluruhnya (transaksi), identitas key harus cocok perangkat, paket duplikat perangkat+waktu diabaikan. Respons sukses berisi accepted, inserted, duplicates. Pengukuran manual duplikat menampilkan konflik agar pengguna tidak mengira data baru tersimpan. Pembacaan lebih tua dari 366 hari atau lebih dari 2 menit ke depan ditolak. Paket buffer historis tetap tercatat tetapi tidak menggantikan bukti alarm terkini. Rotasi key langsung mencabut key sebelumnya; perangkat nonaktif ditolak.
 
-Gunakan endpoint realtime `POST https://ebii.sivia.web.id/api/iot/telemetry`.
-MQTT melalui domain tersedia pada `wss://ebii.sivia.web.id/mqtt` (443, subprotocol
+Gunakan endpoint realtime `POST https://ebii.sivia.id/api/iot/telemetry`.
+MQTT melalui domain tersedia pada `wss://ebii.sivia.id/mqtt` (443, subprotocol
 `mqtt`, client mendukung WSS), diproxy ke listener Go internal tanpa port baru
 yang dipublikasikan. Client ID = username = deviceId; password = API key.
 Payload mempertahankan deviceId, timestamp, delapan field sensor (termasuk DO

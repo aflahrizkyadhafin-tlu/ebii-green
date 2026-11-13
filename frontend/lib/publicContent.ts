@@ -211,7 +211,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "faq-iot",
     category: "iot",
     question: "Bagaimana perangkat logger terhubung ke server EBII?",
-    answer: "Perangkat dapat mengirim payload JSON setiap 30 detik melalui HTTPS POST (/api/iot/telemetry) atau broker MQTT over WSS (wss://ebii.sivia.web.id/mqtt) dengan verifikasi TLS dan token perangkat.",
+    answer: "Perangkat dapat mengirim payload JSON setiap 30 detik melalui HTTPS POST (/api/iot/telemetry) atau broker MQTT over WSS (wss://ebii.sivia.id/mqtt) dengan verifikasi TLS dan token perangkat.",
   },
   {
     id: "faq-missing",

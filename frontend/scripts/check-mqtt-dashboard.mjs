@@ -9,9 +9,9 @@ const broker = base.replace(/^http/, "ws") + "/mqtt";
 let checks = 0;
 const clients = [];
 const check = (value, message) => { assert(value, message); checks++; };
-function publicOrigin(protocol) {
+function publicOrigin(protocol, host = "ebii.sivia.id") {
   return new Promise((resolve, reject) => {
-    const request = httpRequest(base + "/api/health?probe=secure", { headers: { host: "ebii.sivia.web.id", "x-forwarded-proto": protocol } }, (response) => {
+    const request = httpRequest(base + "/api/health?probe=secure", { headers: { host, "x-forwarded-proto": protocol } }, (response) => {
       response.resume(); resolve({ status: response.statusCode, location: response.headers.location });
     });
     request.on("error", reject); request.end();
@@ -50,9 +50,11 @@ async function waitFor(predicate, label) {
 const tag = Date.now().toString();
 try {
   const redirect = await publicOrigin("http");
-  check(redirect.status === 308 && redirect.location === "https://ebii.sivia.web.id/api/health?probe=secure", "Public HTTP is redirected to HTTPS with path/query preserved");
+  check(redirect.status === 308 && redirect.location === "https://ebii.sivia.id/api/health?probe=secure", "Public HTTP is redirected to HTTPS with path/query preserved");
   const secureOrigin = await publicOrigin("https");
   check(secureOrigin.status === 200, "HTTPS tunnel traffic does not enter a redirect loop");
+  const legacyHttps = await publicOrigin("https", "ebii.sivia.web.id");
+  check(legacyHttps.status === 308 && legacyHttps.location === "https://ebii.sivia.id/api/health?probe=secure", "Legacy domain redirects permanently to ebii.sivia.id");
   await call("/api/iot/mqtt", { method: "POST", status: 401 });
   const admin = await session("081234560001", "Admin123!");
   const farmer = await session("081234560002", "Budi123!");

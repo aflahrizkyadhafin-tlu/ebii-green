@@ -3,6 +3,11 @@ credentials-file: /home/sivia/sivia-ebii/ebii-config/cloudflared/credentials.jso
 metrics: 127.0.0.1:20244
 
 ingress:
+  - hostname: ebii.sivia.id
+    service: http://127.0.0.1:8094
+    originRequest:
+      httpHostHeader: ebii.sivia.id
+      connectTimeout: 10s
   - hostname: ebii.sivia.web.id
     service: http://127.0.0.1:8094
     originRequest:

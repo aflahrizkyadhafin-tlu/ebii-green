@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 const base = process.env.EBII_TEST_URL || "http://127.0.0.1:3134";
-const production = base === "https://ebii.sivia.web.id" && process.env.EBII_READ_ONLY_PRODUCTION === "1";
+const production = base === "https://ebii.sivia.id" && process.env.EBII_READ_ONLY_PRODUCTION === "1";
 assert(production || ["127.0.0.1", "localhost", "[::1]"].includes(new URL(base).hostname), "Only isolated QA or explicitly enabled read-only production checks");
 let password = "Admin123!";
 if (production) {

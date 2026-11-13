@@ -133,7 +133,7 @@ try {
   for (const option of menu.BOT_MENU_OPTIONS.slice(0, 7)) {
     const response = await server.whatsappBot(selection("select-" + option.id, "ebii:" + option.id));
     check(response.replyType === "text" && response.model === "interactive-menu" && !/Rahasia|13,37/.test(response.reply.text), "Each click returns only authorized data or help");
-    const expected = { water: "7,25", nitrogen: "15 mg/L", electricity: "44,7 kWh", signal: "-65 dBm", alarms: "Oksigen rendah", dashboard: "https://ebii.sivia.web.id/dashboard", help: "Menu atau /Menu" };
+    const expected = { water: "7,25", nitrogen: "15 mg/L", electricity: "44,7 kWh", signal: "-65 dBm", alarms: "Oksigen rendah", dashboard: "https://ebii.sivia.id/dashboard", help: "Menu atau /Menu" };
     check(response.reply.text.includes(expected[option.id]), "Choice " + option.id + " returns its actual supported information");
     if (option.id === "electricity") check(response.reply.text.includes("50 Hz"), "Electrical menu includes the frequently field");
   }

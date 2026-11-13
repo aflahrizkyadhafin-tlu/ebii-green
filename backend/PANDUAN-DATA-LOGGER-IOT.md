@@ -6,10 +6,10 @@ Revisi 5 · 10 Oktober 2026 · BUMDes Amanah · Kolam 1
 
 | Item | Nilai |
 | --- | --- |
-| Dashboard | https://ebii.sivia.web.id |
-| HTTPS | POST https://ebii.sivia.web.id/api/iot/telemetry |
-| MQTT | wss://ebii.sivia.web.id/mqtt |
-| Host / port / path MQTT | ebii.sivia.web.id / 443 / /mqtt |
+| Dashboard | https://ebii.sivia.id |
+| HTTPS | POST https://ebii.sivia.id/api/iot/telemetry |
+| MQTT | wss://ebii.sivia.id/mqtt |
+| Host / port / path MQTT | ebii.sivia.id / 443 / /mqtt |
 | Transport MQTT | WebSocket aman (WSS), subprotocol mqtt |
 | Versi / QoS / retain | MQTT 3.1.1 atau 5 / QoS 1 / false |
 | Interval normal | 30 detik = 30000 ms |
@@ -143,7 +143,7 @@ pembacaan terbaru; Device ID berikut sesuai registrasi BUMDes Amanah, Kolam 1.
 Header:
 
 ```http
-POST https://ebii.sivia.web.id/api/iot/telemetry
+POST https://ebii.sivia.id/api/iot/telemetry
 Authorization: Bearer API_KEY_PERANGKAT
 Content-Type: application/json
 ```
@@ -158,7 +158,7 @@ atau argumen proses curl.
 read -r -s -p 'API key perangkat: ' EBII_DEVICE_API_KEY
 printf '\n'
 printf 'Authorization: Bearer %s\n' "$EBII_DEVICE_API_KEY" |
-  curl --request POST 'https://ebii.sivia.web.id/api/iot/telemetry' \
+  curl --request POST 'https://ebii.sivia.id/api/iot/telemetry' \
     --header @- --header 'Content-Type: application/json' \
     --data-binary @payload.json --connect-timeout 10 --max-time 25 \
     --silent --show-error --write-out '\nHTTP %{http_code}\n'
@@ -173,7 +173,7 @@ accepted=true, dan inserted+duplicates=1 untuk satu frame.
 ## 4. MQTT melalui domain
 
 ```text
-URL       : wss://ebii.sivia.web.id/mqtt
+URL       : wss://ebii.sivia.id/mqtt
 Client ID : ebii-amanah-kolam-01
 Username  : ebii-amanah-kolam-01
 Password  : PASSWORD_PERANGKAT
@@ -184,7 +184,7 @@ Retain    : false
 Last Will : off
 ```
 
-1. Sambungkan WSS, verifikasi sertifikat ebii.sivia.web.id dengan CA publik.
+1. Sambungkan WSS, verifikasi sertifikat ebii.sivia.id dengan CA publik.
 2. Subscribe ACK dan tunggu SUBACK sebelum publish; ulang setelah reconnect.
 3. Publish payload bagian 2, **termasuk deviceId yang cocok dengan koneksi**.
 4. Tunggu ACK aplikasi, bukan hanya PUBACK transport:
@@ -244,8 +244,8 @@ Aktifkan dari modal edit perangkat hanya saat kontrol brush digunakan.
 | Subscribe report ACK | ebii/v1/devices/ebii-amanah-kolam-01/brush/report-ack |
 
 HTTPS memakai Bearer token yang sama: ambil perintah melalui
-`GET https://ebii.sivia.web.id/api/iot/commands?deviceId=ebii-amanah-kolam-01`,
-laporkan state/ACK melalui `POST https://ebii.sivia.web.id/api/iot/brush`.
+`GET https://ebii.sivia.id/api/iot/commands?deviceId=ebii-amanah-kolam-01`,
+laporkan state/ACK melalui `POST https://ebii.sivia.id/api/iot/brush`.
 GET perintah menandai perintah sebagai terkirim; jalankan hanya pada logger pelaksana.
 
 - Relay OFF saat boot, koneksi putus, atau durasi ON selesai. Durasi ON 1–60 detik.
