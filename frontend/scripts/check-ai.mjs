@@ -87,6 +87,7 @@ console.log(`PASS ${checks} AI API checks before browser validation.`);
 const { chromium } = await import(process.env.EBII_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ channel: process.env.EBII_BROWSER_CHANNEL || "msedge", headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta", acceptDownloads: true });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 const errors = [];
 try {
   await context.request.post(base + "/api/auth", { data: { phoneNumber: "081234560002", password: "Budi123!" } });
@@ -188,7 +189,7 @@ try {
   await page.screenshot({ path: output + "/historical-after-gap.png", fullPage: true, animations: "disabled" });
   await go("ai-forecast"); await page.getByLabel("Sumber analisis", { exact: true }).selectOption(device.id);
   await page.getByRole("button", { name: "Lainnya", exact: true }).click();
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   await page.getByRole("button", { name: "Close menu", exact: true }).click();
   for (const width of [390, 1440]) {

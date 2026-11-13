@@ -12,6 +12,7 @@ const check = (value, label) => { assert(value, label); checks++; };
 const errors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta" });
+  await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (entry) => { if (entry.type() === "error" && !entry.text().includes("400 (Bad Request)")) errors.push(entry.text()); });
@@ -153,7 +154,7 @@ try {
   await page.getByLabel("Periode", { exact: true }).selectOption("168");
   check(await trend.getAttribute("data-view") === "history" && Date.parse(await trend.getAttribute("data-first-at")) < Date.parse(realtimeAt), "Changing the period selects its full history automatically");
   await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   check(await page.getByRole("combobox", { name: "Chart type", exact: true }).isVisible(), "Chart controls follow English language");
   await page.getByRole("button", { name: "Manual input", exact: true }).click();
   await page.getByRole("dialog", { name: "Record a Manual Measurement", exact: true }).waitFor();

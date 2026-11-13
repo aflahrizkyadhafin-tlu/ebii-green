@@ -36,6 +36,7 @@ async function auditStyles(page, label) {
 }
 try {
   const admin = await browser.newContext({ viewport: { width: 1600, height: 1100 }, timezoneId: "Asia/Jakarta" });
+  await admin.addCookies([{ name: "ebii_language", value: "id", url: base }]);
   await admin.addInitScript(() => localStorage.setItem("ebii_dashboard_view_v2", "detail"));
   await login(admin);
   const act = async data => { const r = await admin.request.post(base + "/api/operations", { headers: { Origin: base }, data }); assert(r.ok(), await r.text()); return (await r.json()).result; };
@@ -106,9 +107,9 @@ try {
   await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
   check(await page.locator("html").getAttribute("data-theme") === "dark", "Dark mode works with template palette");
   await page.screenshot({ path: output + "/dark.png" });
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   check(await page.getByRole("searchbox", { name: "Search menus", exact: true }).count() === 1, "Header labels follow selected language");
-  await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
+  await page.getByRole("button", { name: "Language", exact: true }).click();
   await page.getByRole("button", { name: "Mode terang", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: output + "/admin-phone.png" });
@@ -127,7 +128,9 @@ try {
   await modal.screenshot({ path: output + "/device-dialog.png" });
   await page.keyboard.press("Escape"); check(!await modal.count(), "Form dialog dismisses with Escape");
 
-  const farmer = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await login(farmer, true);
+  const farmer = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await farmer.addCookies([{ name: "ebii_language", value: "id", url: base }]);
+  await login(farmer, true);
   const phone = await farmer.newPage(); phone.on("pageerror", error => errors.push(error.message));
   await phone.goto(base + "/dashboard"); await phone.getByTestId("latest-dashboard").waitFor();
   check(await phone.getByTestId("petambak-layout").getAttribute("data-mode") === "simple", "Farmer defaults to phone layout");

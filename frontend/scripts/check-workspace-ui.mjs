@@ -9,6 +9,7 @@ await mkdir(output, { recursive: true });
 let checks = 0;
 const check = (value, label) => { assert(value, label); checks++; };
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "UTC" });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 const errors = [];
 try {
   await context.request.post(base + "/api/auth", { data: { phoneNumber: "081234560001", password: process.env.EBII_TEST_ADMIN_PASSWORD || "Admin123!" } });
@@ -206,7 +207,7 @@ try {
     await page.screenshot({ path: `${output}/users-modal-${width}.png`, animations: "disabled" });
     await page.keyboard.press("Escape"); await modal.waitFor({ state: "detached" });
   }
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   modal = await open("Add user");
   check(await modal.getByLabel("User partner *", { exact: true }).isVisible(), "User modal supports English");

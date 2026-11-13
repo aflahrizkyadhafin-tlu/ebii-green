@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "EBII Green System - Monitoring kolam/tambak cerdas berbasis IoT dan AI";
+export const alt = "EBII Green System by PT Sivia Teknologi Indonesia - IoT & AI Smart Aquaculture Monitoring";
 export const size = {
   width: 1200,
   height: 630,
@@ -42,26 +42,26 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "30px", fontWeight: 700 }}>EBII Green System</span>
             <span style={{ marginTop: "5px", color: "#99f6e4", fontSize: "18px" }}>
-              Smart Aquaculture Monitoring
+              Smart Aquaculture Monitoring · PT Sivia Teknologi Indonesia
             </span>
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", maxWidth: "970px" }}>
           <div style={{ color: "#5eead4", fontSize: "20px", fontWeight: 700, marginBottom: "20px" }}>
-            IOT + AI UNTUK TAMBAK BERKELANJUTAN
+            IOT + AI FOR SUSTAINABLE AQUACULTURE
           </div>
           <div style={{ fontSize: "58px", lineHeight: 1.12, fontWeight: 700 }}>
-            Monitoring kualitas air, energi, dan karbon dalam satu sistem.
+            Real-time water quality, energy, and carbon monitoring in one system.
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "18px", color: "#ccfbf1", fontSize: "18px" }}>
-          <span>8 Sensor Air</span>
+          <span>8 Water Quality Sensors</span>
           <span>|</span>
-          <span>AI Prediction & Forecasting</span>
+          <span>AI Prediction &amp; Forecasting</span>
           <span>|</span>
-          <span>Efisiensi Aerator</span>
+          <span>Aerator Efficiency</span>
         </div>
       </div>
     ),

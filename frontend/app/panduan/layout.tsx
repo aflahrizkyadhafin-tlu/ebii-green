@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Panduan Kualitas Air & Komoditas",
-  description: "Rujukan kualitas air EBII untuk Nila Tawar, Nila Salin, Lele, dan Vaname Payau lengkap dengan pita Ideal, Normal, Waspada, Kritis, serta sumber SRAC, KKP, FAO, BSIP, dan Permen KP 75/2016.",
+  title: "Water Quality & Commodity Guide",
+  description: "EBII water quality reference bands (Ideal, Normal, Caution, Critical) for Freshwater Tilapia, Saline Tilapia, Catfish, and Vannamei Shrimp based on SRAC, KKP, FAO, BSIP, and Permen KP 75/2016.",
   alternates: { canonical: "/panduan" },
 };
 

@@ -74,13 +74,21 @@ const STRUCTURED_DATA = {
   operatingSystem: "Web",
   description: SITE_CONFIG.description,
   url: SITE_CONFIG.url,
-  inLanguage: ["id-ID", "en"],
+  publisher: {
+    "@type": "Organization",
+    name: SITE_CONFIG.company,
+  },
+  provider: {
+    "@type": "Organization",
+    name: SITE_CONFIG.company,
+  },
+  inLanguage: ["en", "id-ID"],
   featureList: [
-    "Monitoring kualitas air berbasis sensor IoT",
-    "Rekomendasi, prediksi, dan peramalan",
-    "Analisis energi dan karbon",
-    "Peringatan WhatsApp",
-    "Manajemen threshold per kolam",
+    "IoT sensor-based water quality monitoring",
+    "AI recommendations, snapshot prediction, and forecasting",
+    "Aerator energy and carbon footprint analysis",
+    "WhatsApp operational alerts",
+    "Per-pond threshold management",
   ],
 };
 

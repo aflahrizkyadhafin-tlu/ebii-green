@@ -1,28 +1,28 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Demo Monitoring Tambak Cerdas",
-  description: "Jelajahi demo EBII Green System untuk monitoring sensor kualitas air, insight AI, efisiensi energi, dan dampak karbon tambak.",
+  title: "Smart Aquaculture Monitoring Demo",
+  description: "Explore the EBII Green System demo by PT Sivia Teknologi Indonesia for water quality IoT sensor monitoring, AI insights, aerator energy efficiency, and carbon tracking.",
   alternates: {
     canonical: "/guest",
   },
   openGraph: {
-    title: "Demo Monitoring Tambak Cerdas | EBII Green System",
-    description: "Lihat demo publik sensor IoT, insight AI, energi, dan karbon pada platform tambak cerdas EBII.",
+    title: "Smart Aquaculture Monitoring Demo | EBII Green System",
+    description: "Explore the public demo of IoT sensors, AI insights, energy efficiency, and carbon impact on EBII Green System.",
     url: "/guest",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "EBII Green System - Demo monitoring tambak cerdas",
+        alt: "EBII Green System - Smart aquaculture monitoring demo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Demo Monitoring Tambak Cerdas | EBII Green System",
-    description: "Lihat demo publik sensor IoT, insight AI, energi, dan karbon pada platform tambak cerdas EBII.",
+    title: "Smart Aquaculture Monitoring Demo | EBII Green System",
+    description: "Explore the public demo of IoT sensors, AI insights, energy efficiency, and carbon impact on EBII Green System.",
     images: ["/opengraph-image"],
   },
 };

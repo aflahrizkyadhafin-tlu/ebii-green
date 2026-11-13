@@ -25,6 +25,7 @@ try {
     viewport: { width: 1440, height: 1000 },
     timezoneId: "Asia/Jakarta",
   });
+  await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
   const page = await context.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -256,6 +257,7 @@ try {
   check(!(await mobileNav.isVisible()), "Mobile menu closes after opening a dashboard page");
 
   const farmer = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: "Asia/Jakarta" });
+  await farmer.addCookies([{ name: "ebii_language", value: "id", url: base }]);
   const farmerPage = await farmer.newPage();
   farmerPage.on("pageerror", (error) => errors.push(error.message));
   await farmerPage.goto(base + "/login");

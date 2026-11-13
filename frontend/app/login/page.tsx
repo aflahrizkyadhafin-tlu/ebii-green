@@ -53,7 +53,7 @@ export default function LoginPage() {
           </span>
         </p>
         <p>
-          <Text>Kualitas air, penggunaan energi, dan informasi operasional terhubung dalam dashboard EBII Green System.</Text>
+          <Text>Kualitas air, penggunaan energi, dan informasi operasional terhubung dalam dashboard EBII Green System dari PT Sivia Teknologi Indonesia.</Text>
         </p>
         <figure className="public-login-photo">
           <Image

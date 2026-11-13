@@ -9,6 +9,7 @@ await mkdir(directory, { recursive: true });
 let checks = 0;
 const check = (value, label) => { assert(value, label); checks++; };
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 const errors = [];
 try {
   await context.request.post(base + "/api/auth", { data: { phoneNumber: "081234560001", password: "Admin123!" } });
@@ -60,7 +61,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: directory + "/partners-mobile.png", fullPage: true, animations: "disabled" });
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Partner and pond forms fit mobile viewport");
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   await page.getByRole("heading", { name: "Partner & Pond Management", exact: true }).waitFor();
   check(await page.getByRole("button", { name: "Add partner", exact: true }).isVisible(), "Partner controls support English");
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();

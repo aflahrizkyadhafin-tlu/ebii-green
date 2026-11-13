@@ -62,7 +62,8 @@ try {
       }
     }
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+    check(await page.locator('[data-testid="preference-controls"] select').count() === 0, `${theme} uses direct language toggle button without dropdown`);
+    await page.getByRole("button", { name: "Bahasa", exact: true }).click();
     await page.getByRole("heading", { name: "Sign in to your dashboard", exact: true }).waitFor();
     await page.reload();
     check(await page.locator("html").getAttribute("lang") === "en", `${theme} language persists on reload`);
@@ -95,11 +96,17 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message));
   await page.goto(base + "/");
+  check(await page.locator("html").getAttribute("lang") === "en", "Default visitor language is English");
+  check(await page.locator('[data-testid="preference-controls"] select').count() === 0, "Language toggle has no dropdown menu");
+  check((await page.locator("footer").innerText()).includes("PT Sivia Teknologi Indonesia"), "Footer attributes EBII Green System to PT Sivia Teknologi Indonesia");
   check(await page.locator(".public-hero-copy").evaluate(element => getComputedStyle(element).animationName === "none" && getComputedStyle(element).opacity === "1"), "Reduced motion leaves the hero visible and static");
-  await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
+  await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   check(await page.locator("html").getAttribute("data-theme") === "dark", "Theme button changes the public palette");
-  await page.getByRole("button", { name: "Mode terang", exact: true }).click();
+  await page.getByRole("button", { name: "Light mode", exact: true }).click();
+  await page.getByRole("button", { name: "Language", exact: true }).click();
+  check(await page.locator("html").getAttribute("lang") === "id", "Single click switches default English to Indonesian");
   await page.goto(base + "/login");
+  check(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1), "Login fits single viewport without vertical scroll");
   const phone = page.getByLabel("Nomor HP", { exact: true }), password = page.getByLabel("Password", { exact: true }), submit = page.locator('form button[type="submit"]');
   await submit.click(); check(await phone.evaluate(element => !element.validity.valid), "Empty login uses required field validation");
   await phone.fill("081234560001"); await password.fill("Admin123!");

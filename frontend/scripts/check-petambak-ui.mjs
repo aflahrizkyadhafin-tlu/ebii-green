@@ -12,6 +12,8 @@ const check = (value, label) => { assert(value, label); checks++; };
 const errors = [];
 const admin = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: "America/Los_Angeles" });
+await admin.addCookies([{ name: "ebii_language", value: "id", url: base }]);
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 const login = async (session, farmer) => {
   const response = await session.request.post(base + "/api/auth", { data: { phoneNumber: farmer ? "081234560002" : "081234560001", password: farmer ? "Budi123!" : "Admin123!" } });
   check(response.ok(), "QA role signs in");
@@ -127,7 +129,7 @@ try {
   check(await menu.getByRole("link", { name: /Manajemen User|Mitra & Kolam/ }).count() === 0, "Admin menus are absent");
   await menu.getByRole("button", { name: "Mode gelap", exact: true }).click();
   check(await page.locator("html").getAttribute("data-theme") === "dark", "Farmer preferences can switch to dark mode");
-  await menu.getByLabel("Bahasa", { exact: true }).selectOption("en");
+  await menu.getByRole("button", { name: "Bahasa", exact: true }).click();
   check(await menu.getByRole("heading", { name: "More options", exact: true }).isVisible(), "Farmer menu follows the selected language");
   await menu.getByRole("link", { name: "Farmer Guide", exact: true }).click(); await page.waitForURL("**/dashboard/guide");
   check(await page.getByRole("button", { name: "Start interactive guide", exact: true }).isVisible(), "Farmer action guide is translated");
@@ -139,7 +141,7 @@ try {
   await page.screenshot({ path: output + "/petambak-walkthrough-dark-en.png", fullPage: false });
   await page.getByRole("button", { name: "Close and try it yourself", exact: true }).click();
   await page.getByRole("button", { name: "More", exact: true }).click();
-  await menu.getByLabel("Language", { exact: true }).selectOption("id");
+  await menu.getByRole("button", { name: "Language", exact: true }).click();
   await menu.getByRole("button", { name: "Mode terang", exact: true }).click();
   await menu.getByRole("link", { name: "Panduan Petambak", exact: true }).click(); await page.waitForURL("**/dashboard/guide");
   check(await page.locator("main ol > li").count() === 10, "Guide includes action and expected-result documentation");
@@ -223,7 +225,7 @@ try {
   await go("/dashboard");
   check(await page.getByRole("button", { name: "Mulai panduan", exact: true }).isVisible(), "Corrupt saved guide falls back safely");
   check(await scope.locator("select").last().inputValue() !== foreign.id, "A saved pond from another account falls back to an authorized pond");
-  const blocked = await browser.newContext(); await login(blocked, true);
+  const blocked = await browser.newContext(); await blocked.addCookies([{ name: "ebii_language", value: "id", url: base }]); await login(blocked, true);
   await blocked.addInitScript(() => {
     const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
     Storage.prototype.getItem = function(key) { if (key.startsWith("ebii_petambak_") || key === "ebii_dashboard_view_v2") throw new DOMException("Storage disabled", "SecurityError"); return get.call(this, key); };

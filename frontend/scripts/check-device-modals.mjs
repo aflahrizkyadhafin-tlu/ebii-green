@@ -10,6 +10,7 @@ await mkdir(output, { recursive: true });
 let checks = 0;
 const check = (value, message) => { assert(value, message); checks++; };
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 try {
   check((await context.request.post(base + "/api/auth", { data: { phoneNumber: "081234560001", password: "Admin123!" } })).ok(), "Admin login");
   const snapshot = async () => (await context.request.get(base + "/api/operations")).json();
@@ -137,7 +138,7 @@ try {
   const unified = (await snapshot()).devices.find((entry) => entry.id === legacyId);
   check(unified.mqttClientId === legacyId + "-client" && unified.mqttUsername === unified.mqttClientId, "Explicit legacy edit unifies identities as the warning describes");
   await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   await row.getByRole("button", { name: "Change Password", exact: true }).click();
   check(await page.getByRole("dialog", { name: "Change device password", exact: true }).isVisible(), "Password modal supports English and dark mode");
   await page.screenshot({ path: output + "/password-dark-en.png", animations: "disabled" });

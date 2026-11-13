@@ -33,13 +33,16 @@ try {
   check((await publicPage.goto(base + "/")).status() === 200, "Public website is reachable");
   await logo(publicPage.locator("nav"), "Light");
   check(await publicPage.locator("html").getAttribute("data-theme") === "light", "New visitors use light mode by default");
-  await publicPage.getByRole("button", { name: "Mode gelap", exact: true }).click();
+  check(await publicPage.locator("html").getAttribute("lang") === "en", "New visitors use English by default");
+  check((await publicPage.locator("footer").innerText()).includes("PT Sivia Teknologi Indonesia"), "Footer mentions PT Sivia Teknologi Indonesia");
+  await publicPage.getByRole("button", { name: "Dark mode", exact: true }).click();
   await logo(publicPage.locator("nav"), "Dark");
-  await publicPage.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
-  check(await publicPage.locator("html").getAttribute("lang") === "en", "Language selector updates the document");
+  await publicPage.getByRole("button", { name: "Language", exact: true }).click();
+  check(await publicPage.locator("html").getAttribute("lang") === "id", "Language toggle updates the document");
   await publicPage.reload();
-  await publicPage.getByRole("button", { name: "Light mode", exact: true }).waitFor();
+  await publicPage.getByRole("button", { name: "Mode terang", exact: true }).waitFor();
   check(await publicPage.locator("html").getAttribute("data-theme") === "dark", "Saved dark preference is initialized on reload");
+  await publicPage.getByRole("button", { name: "Bahasa", exact: true }).click();
   await publicPage.screenshot({ path: output + "/landing-dark-en.png", fullPage: false, animations: "disabled" });
   for (const width of [320, 390, 768]) {
     await publicPage.setViewportSize({ width, height: 844 });
@@ -51,7 +54,7 @@ try {
   await publicPage.screenshot({ path: output + "/landing-mobile-dark-en.png", fullPage: false, animations: "disabled" });
   await publicPage.setViewportSize({ width: 1440, height: 1000 });
   await publicPage.getByRole("button", { name: "Light mode", exact: true }).click();
-  await publicPage.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
+  await publicPage.getByRole("button", { name: "Language", exact: true }).click();
   await logo(publicPage.locator("nav"), "Light");
   await publicPage.screenshot({ path: output + "/landing.png", fullPage: false, animations: "disabled" });
   check((await publicPage.goto(base + "/guest")).status() === 200, "Guest demonstration remains separate");
@@ -64,6 +67,7 @@ try {
 
   for (const [role, phoneNumber, password] of accounts) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta" });
+    await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
     const page = await context.newPage();
     let mqttSnapshots = 0;
     page.on("websocket", (socket) => { if (new URL(socket.url()).pathname === "/mqtt") socket.on("framereceived", ({ payload }) => {
@@ -280,7 +284,7 @@ try {
     await page.goto(base + "/dashboard");
     await page.getByTestId("latest-dashboard").waitFor();
     await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
-    await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+    await page.getByRole("button", { name: "Bahasa", exact: true }).click();
     await page.getByRole("heading", { name: "Pond Water Quality", exact: true }).waitFor();
     await page.reload();
     await page.getByRole("heading", { name: "Pond Water Quality", exact: true }).waitFor();
@@ -298,7 +302,7 @@ try {
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Device guide fits viewport " + width);
     }
     await page.getByRole("button", { name: "Light mode", exact: true }).click();
-    await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("id");
+    await page.getByRole("button", { name: "Language", exact: true }).click();
     await page.getByRole("button", { name: "Keluar", exact: true }).click();
     await page.waitForURL(base + "/");
     check((await context.request.get(base + "/api/operations")).status() === 401, "Logout ends server authorization");

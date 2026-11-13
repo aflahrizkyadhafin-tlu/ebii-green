@@ -17,6 +17,9 @@ export default function PublicFooter() {
                 Ekosistem budidaya ikan dan udang berbasis pemantauan kualitas air real-time, analitik AI, serta efisiensi energi aerator.
               </Text>
             </p>
+            <p className="public-footer-company">
+              <Text>EBII Green System adalah bagian dari PT Sivia Teknologi Indonesia.</Text>
+            </p>
             <span className="public-footer-domain">
               <Globe size={14} aria-hidden="true" />
               ebii.sivia.id
@@ -85,7 +88,7 @@ export default function PublicFooter() {
 
         <div className="public-footer-bottom">
           <p>
-            © {new Date().getFullYear()} EBII Green System ·{" "}
+            © {new Date().getFullYear()} EBII Green System · PT Sivia Teknologi Indonesia ·{" "}
             <Text>Pemantauan kualitas air dan efisiensi energi budidaya perairan.</Text>
           </p>
           <p>

@@ -189,28 +189,25 @@ html[data-theme="dark"] .ebii-public {
 .public-back:hover { background: var(--public-hover); color: var(--public-primary); }
 .public-header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
-.ebii-public [data-testid="preference-controls"] > :is(button, label) {
+.ebii-public [data-testid="preference-controls"] > button {
   height: 44px;
   border-color: var(--public-control);
   background: var(--public-surface);
-  color: var(--public-muted);
+  color: var(--public-ink);
   border-radius: 9999px;
 }
-.ebii-public [data-testid="preference-controls"] > button { width: 44px; }
-.ebii-public [data-testid="preference-controls"] > label { border: 0; background: transparent; }
-.ebii-public [data-testid="preference-controls"] > label svg { left: 15px; }
-.ebii-public [data-testid="preference-controls"] select {
-  width: 68px;
-  height: 44px;
-  padding: 0 10px 0 34px;
-  border: 1px solid var(--public-control);
-  border-radius: 9999px;
-  background: var(--public-surface);
+.ebii-public [data-testid="preference-controls"] > button:first-child { width: 44px; }
+.ebii-public [data-testid="preference-controls"] > button:last-child {
+  min-width: 68px;
+  padding: 0 12px;
+  gap: 6px;
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
-  text-align: center;
-  text-align-last: center;
+}
+.ebii-public [data-testid="preference-controls"] > button:hover {
+  border-color: var(--public-accent);
+  background: var(--public-card);
   color: var(--public-ink);
 }
 
@@ -1209,6 +1206,7 @@ html[data-theme="dark"] .public-radial-glow {
 }
 .public-footer .public-logo { width: 152px; height: 76px; }
 .public-footer-desc { max-width: 310px; margin-top: 12px; font-size: 14px; color: var(--public-muted); }
+.public-footer-company { max-width: 310px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--public-ink); }
 .public-footer-domain {
   display: inline-flex;
   align-items: center;

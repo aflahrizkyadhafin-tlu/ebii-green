@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Tentang EBII Green System",
-  description: "Mengenal arsitektur, nilai keterukuran data, serta tata kelola akses EBII Green System untuk budidaya ikan dan udang berkelanjutan.",
+  title: "About EBII Green System | PT Sivia Teknologi Indonesia",
+  description: "EBII Green System is part of PT Sivia Teknologi Indonesia, delivering real-data IoT aquaculture water quality monitoring, AI insights, and aerator energy analytics.",
   alternates: { canonical: "/tentang" },
 };
 

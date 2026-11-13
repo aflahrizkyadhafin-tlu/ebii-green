@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Masuk Dashboard",
-  description: "Masuk ke dashboard EBII Green System menggunakan nomor HP dan password terdaftar.",
+  title: "Dashboard Sign In",
+  description: "Sign in to EBII Green System (part of PT Sivia Teknologi Indonesia) using your registered phone number and password.",
   alternates: {
     canonical: "/login",
   },

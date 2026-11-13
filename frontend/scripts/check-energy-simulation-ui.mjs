@@ -15,6 +15,7 @@ await mkdir(output, { recursive: true });
 const { chromium } = await import(process.env.EBII_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta", acceptDownloads: true });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 let checks = 0;
 const check = (value, label) => { assert(value, label); checks++; };
 try {
@@ -62,7 +63,7 @@ try {
   check(rawCsv.split("\r\n").length === 674 && rawCsv.includes("Frekuensi listrik (Hz)"), "Export includes all 673 records and six measurements");
   check(rawCsv.split("\r\n").slice(1).every((line) => line.includes("SIMULASI / SYNTHETIC")), "Every raw exported record is marked synthetic");
   await page.screenshot({ path: output + "/energy-simulation-desktop.png", fullPage: true, animations: "disabled" });
-  await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+  await page.getByRole("button", { name: "Bahasa", exact: true }).click();
   await page.getByRole("button", { name: "Dark mode", exact: true }).click();
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });

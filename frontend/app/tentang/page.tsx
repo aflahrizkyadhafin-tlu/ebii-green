@@ -27,7 +27,7 @@ export default function TentangPage() {
             </h1>
             <p>
               <Text>
-                EBII Green System dikembangkan untuk menghadirkan pemantauan kualitas air dan kelistrikan aerator yang jujur terhadap data nyata—tanpa angka sintetis—agar mitra dan petambak mengambil tindakan lebih dini.
+                EBII Green System adalah bagian dari PT Sivia Teknologi Indonesia yang menghadirkan pemantauan kualitas air dan kelistrikan aerator berbasis data nyata—tanpa angka sintetis—agar mitra dan petambak mengambil tindakan lebih dini.
               </Text>
             </p>
             <div className="public-actions">

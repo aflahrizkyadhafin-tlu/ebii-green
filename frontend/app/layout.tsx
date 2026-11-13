@@ -34,9 +34,9 @@ export const metadata: Metadata = {
     "efisiensi energi aerator",
     "reduksi emisi karbon",
   ],
-  authors: [{ name: SITE_CONFIG.name }],
-  creator: SITE_CONFIG.name,
-  publisher: SITE_CONFIG.name,
+  authors: [{ name: SITE_CONFIG.company }],
+  creator: SITE_CONFIG.company,
+  publisher: SITE_CONFIG.company,
   category: "Aquaculture Technology",
   alternates: {
     canonical: "/",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "EBII Green System - Monitoring kolam/tambak cerdas berbasis IoT dan AI",
+        alt: "EBII Green System by PT Sivia Teknologi Indonesia - IoT and AI smart aquaculture monitoring",
       },
     ],
   },
@@ -84,7 +84,7 @@ export default async function RootLayout({
 }>) {
   const preferences = await cookies();
   const theme = preferences.get("ebii_theme")?.value === "dark" ? "dark" : "light";
-  const language = preferences.get("ebii_language")?.value === "en" ? "en" : "id";
+  const language = preferences.get("ebii_language")?.value === "id" ? "id" : "en";
   return (
     <html
       lang={language}

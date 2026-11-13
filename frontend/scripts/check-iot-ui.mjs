@@ -10,6 +10,7 @@ let checks = 0;
 const check = (condition, message) => { assert(condition, message); checks++; };
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Jakarta" });
+  await page.context().addCookies([{ name: "ebii_language", value: "id", url: base }]);
   await page.clock.install();
   let operationsGets = 0, mqttSnapshots = 0;
   page.on("request", (request) => { if (new URL(request.url()).pathname === "/api/operations" && request.method() === "GET") operationsGets++; });

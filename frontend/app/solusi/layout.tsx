@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Solusi Petambak & Admin Mitra",
-  description: "Peran Petambak dan Admin Mitra dalam EBII Green System: tampilan sederhana ramah ponsel, manajemen multi-kolam, notifikasi WhatsApp, dan logbook operasional.",
+  title: "Farmer & Partner Admin Solutions",
+  description: "Farmer and Partner Admin roles in EBII Green System by PT Sivia Teknologi Indonesia: mobile-friendly pond monitoring, multi-pond operations, WhatsApp alerts, and digital logbooks.",
   alternates: { canonical: "/solusi" },
 };
 

@@ -10,6 +10,7 @@ let checks = 0;
 const check = (value, message) => { assert(value, message); checks++; };
 const errors = [];
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: "America/Los_Angeles" });
+await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
 async function login(context, farmer = false) {
   const response = await context.request.post(base + "/api/auth", { data: { phoneNumber: farmer ? "081234560002" : "081234560001", password: farmer ? "Budi123!" : "Admin123!" } });
   check(response.ok(), "QA authentication succeeds");
@@ -136,6 +137,7 @@ try {
   await detail.getByRole("button", { name: "Tutup", exact: true }).last().click();
   for (const route of ["ai-recommendation", "ai-prediction"]) { await go(route); check(await page.locator('main input[type="number"], main textarea').count() === 0, route + " has no validation input fields"); }
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  await mobile.addCookies([{ name: "ebii_language", value: "id", url: base }]);
   await login(mobile); const mobilePage = await mobile.newPage(); mobilePage.on("pageerror", (error) => errors.push(error.message));
   await mobilePage.goto(base + "/dashboard/sensors"); await scope(mobilePage); await mobilePage.getByLabel("Sumber data", { exact: true }).selectOption(water.id);
   const mobileChart = mobilePage.getByTestId("interactive-chart"), canvas = mobileChart.getByRole("region");
@@ -160,13 +162,15 @@ try {
   check(await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Touch fullscreen fits the mobile viewport");
   await mobilePage.screenshot({ path: output + "/sensor-fullscreen-mobile.png", animations: "disabled" });
   await mobileDialog.getByRole("button", { name: "Tutup layar penuh", exact: true }).click();
-  await mobilePage.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en"); await mobilePage.getByRole("button", { name: "Dark mode", exact: true }).click();
+  await mobilePage.getByRole("button", { name: "Bahasa", exact: true }).click(); await mobilePage.getByRole("button", { name: "Dark mode", exact: true }).click();
   check(await mobilePage.getByRole("button", { name: "Zoom in", exact: true }).count() === 1, "Chart controls support English and dark mode");
   await mobilePage.goto(base + "/dashboard/graphs"); await scope(mobilePage); await mobilePage.getByLabel("Electrical source", { exact: true }).selectOption("simulation");
   check(await mobilePage.getByRole("heading", { name: "Combined Charts", exact: true }).count() === 1, "New menu supports English");
   await mobilePage.screenshot({ path: output + "/graphs-mobile-en-dark.png", fullPage: true, animations: "disabled" });
   await mobile.request.delete(base + "/api/auth"); await mobile.close();
-  const farmer = await browser.newContext({ viewport: { width: 390, height: 844 } }); await login(farmer, true);
+  const farmer = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await farmer.addCookies([{ name: "ebii_language", value: "id", url: base }]);
+  await login(farmer, true);
   const farmerPage = await farmer.newPage(); await farmerPage.goto(base + "/dashboard/graphs"); await scope(farmerPage);
   check(await farmerPage.getByTestId("graph-analytics").count() === 1, "Petambak can access the combined graph menu within their assigned scope");
   await farmer.request.delete(base + "/api/auth"); await farmer.close();

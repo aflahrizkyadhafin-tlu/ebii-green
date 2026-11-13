@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Teknologi Sensor IoT, AI & Energi",
-  description: "Spesifikasi sensor kualitas air, meter listrik aerator, protokol MQTT WSS & HTTPS 30 detik, kalibrasi, evaluasi MAE AI, dan estimasi karbon CO₂e EBII.",
+  title: "IoT Sensors, AI & Energy Technology",
+  description: "Water quality sensors, aerator electricity meters, 30-second MQTT WSS & HTTPS telemetry, calibration audit, AI MAE validation, and CO₂e estimation on EBII Green System.",
   alternates: { canonical: "/teknologi" },
 };
 

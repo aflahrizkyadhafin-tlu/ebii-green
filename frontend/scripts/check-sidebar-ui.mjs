@@ -12,6 +12,7 @@ function check(value, label) { assert(value, label); results.push(label); }
 try {
   for (const [role, phoneNumber, password, count] of [["admin", "081234560001", "Admin123!", 20], ["petambak", "081234560002", "Budi123!", 18]]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await context.addCookies([{ name: "ebii_language", value: "id", url: base }]);
     await context.addInitScript(() => localStorage.setItem("ebii_dashboard_view_v2", "detail"));
     const auth = await context.request.post(base + "/api/auth", { headers: { Origin: base }, data: { phoneNumber, password } });
     check(auth.ok(), role + " authenticates");
@@ -57,7 +58,7 @@ try {
     await page.getByRole("button", { name: "Mode gelap", exact: true }).click();
     await page.screenshot({ path: `${output}/${role}-compact-dark.png` });
     check(await menu.locator('a[aria-current="page"]').isVisible(), role + " retains the active icon in dark mode");
-    await page.getByRole("combobox", { name: "Bahasa", exact: true }).selectOption("en");
+    await page.getByRole("button", { name: "Bahasa", exact: true }).click();
     check(await menu.getByRole("link", { name: "Sensor Monitoring", exact: true }).getAttribute("title") === "Sensor Monitoring", role + " hover labels follow the selected language");
     await page.locator(".dashboard-collapse").click();
     check((await sidebar.boundingBox()).width === 320 && await sidebar.locator(".dashboard-navigation").isVisible(), role + " expands back to the full sidebar");

@@ -96,6 +96,7 @@ for (const page of ["app/page.tsx", "app/guest/page.tsx", "app/login/page.tsx"])
     check(html.includes("Logo - " + (theme === "light" ? "Light" : "Dark") + ".png"), page + " uses the original theme-specific logo");
     check(html.includes('data-testid="preference-controls"'), page + " includes shared preference controls");
     check(html.includes('aria-label="' + (language === "id" ? "Bahasa" : "Language") + '"'), page + " language selector is localized");
+    check(!html.includes("<select") && html.includes('data-language="' + language + '"'), page + " language control toggles directly without dropdown");
     check(!deprecated.test(text(html)), page + " exposes no removed water parameters");
     if (page === "app/login/page.tsx") check(html.includes(language === "id" ? "Selamat datang kembali" : "Welcome back"), "Login heading follows language");
   }
@@ -189,10 +190,10 @@ check(empty.includes('value="0"') && empty.includes('max="7"'), "The new coverag
 view = "detail";
 check(render(Workspace, { mode: "overview" }, "en", "dark").includes("Water Quality Trend"), "Detailed dashboard renders in English and dark mode");
 const Layout = load(resolve(root, "app/layout.tsx")).default;
-for (const [cookies, language, theme] of [[{}, "id", "light"], [{ ebii_theme: "dark", ebii_language: "en" }, "en", "dark"], [{ ebii_theme: "unexpected", ebii_language: "unexpected" }, "id", "light"]]) {
+for (const [cookies, language, theme] of [[{}, "en", "light"], [{ ebii_theme: "dark", ebii_language: "id" }, "id", "dark"], [{ ebii_theme: "dark", ebii_language: "en" }, "en", "dark"], [{ ebii_theme: "unexpected", ebii_language: "unexpected" }, "en", "light"]]) {
   cookieValues = cookies;
   const html = renderToStaticMarkup(await Layout({ children: React.createElement("div") }));
-  check(html.includes(`lang="${language}"`) && html.includes(`data-theme="${theme}"`), "Server initialization validates saved preferences and defaults to light/Indonesian");
+  check(html.includes(`lang="${language}"`) && html.includes(`data-theme="${theme}"`), "Server initialization validates saved preferences and defaults to light/English");
 }
 
 // Exercise the provider's event callbacks with only useState stubbed: no browser or persistence outside this object.
@@ -200,16 +201,16 @@ const values = [];
 const states = [];
 const callbackLoad = loader({ react: { ...React, useState: (initial) => [initial, (next) => states.push(next)] } });
 const Callbacks = callbackLoad(resolve(root, "components/PreferencesProvider.tsx")).default;
-globalThis.document = { documentElement: { dataset: {}, lang: "id" }, set cookie(value) { values.push(value); } };
+globalThis.document = { documentElement: { dataset: {}, lang: "en" }, set cookie(value) { values.push(value); } };
 globalThis.location = { protocol: "https:" };
 try {
-  const element = Callbacks({ children: null, initialTheme: "light", initialLanguage: "id" });
+  const element = Callbacks({ children: null, initialTheme: "light", initialLanguage: "en" });
   element.props.value.setTheme("dark");
-  element.props.value.setLanguage("en");
-  check(document.documentElement.dataset.theme === "dark" && document.documentElement.lang === "en", "Callbacks immediately update theme and language");
+  element.props.value.setLanguage("id");
+  check(document.documentElement.dataset.theme === "dark" && document.documentElement.lang === "id", "Callbacks immediately update theme and language");
   check(values.some((value) => value.startsWith("ebii_theme=dark;") && value.includes("SameSite=Lax; Secure")), "HTTPS theme preference is persisted securely");
-  check(values.some((value) => value.startsWith("ebii_language=en;")), "Language preference is persisted independently");
-  check(states.join(",") === "dark,en", "Both preferences update React state");
+  check(values.some((value) => value.startsWith("ebii_language=id;")), "Language preference is persisted independently");
+  check(states.join(",") === "dark,id", "Both preferences update React state");
   location.protocol = "http:";
   element.props.value.setTheme("light");
   check(!values.at(-1).includes("Secure"), "Loopback HTTP can save preferences without a Secure-cookie mismatch");

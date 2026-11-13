@@ -18,6 +18,7 @@ try {
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const stranger = await browser.newContext();
+  await Promise.all([admin, desktop, mobile].map((session) => session.addCookies([{ name: "ebii_language", value: "id", url: base }])));
   await desktop.addInitScript(() => localStorage.setItem("ebii_dashboard_view_v2", "detail"));
   await mobile.addInitScript(() => localStorage.setItem("ebii_dashboard_view_v2", "simple"));
   const api = async (context, path, method = "GET", data, headers) => {

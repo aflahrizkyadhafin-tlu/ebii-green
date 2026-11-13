@@ -91,7 +91,7 @@ const WORKFLOW = [
 
 const TELEMETRY_LIST = [
   { icon: Thermometer, name: "Temp (°C)", desc: "Kondisi termal air kolam" },
-  { icon: Gauge, name: "pH", desc: "Keseimbangan asam-basa air" },
+  { icon: Gauge, name: "pH", desc: "Keseimbangan pH air" },
   { icon: Waves, name: "DO (mg/L)", desc: "Kadar oksigen terlarut" },
   { icon: Droplets, name: "Salinitas (ppt)", desc: "Kadar garam sesuai komoditas" },
   { icon: Droplets, name: "Amonia (mg/L)", desc: "Pemantauan amonia bebas NH₃" },
