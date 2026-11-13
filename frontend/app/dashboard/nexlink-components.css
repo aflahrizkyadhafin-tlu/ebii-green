@@ -77,7 +77,8 @@
 .dashboard-farmer-nav-item:hover, .dashboard-farmer-nav-item[aria-current="page"], .dashboard-farmer-nav-item[data-active="true"] { background: var(--dashboard-primary-soft); color: var(--dashboard-primary); }
 .dashboard-guide-highlight { border-radius: 8px; outline: 3px solid var(--dashboard-primary); outline-offset: 3px; }
 .dashboard-preference-language { position: relative; display: flex; height: 40px; align-items: center; border: 1px solid var(--dashboard-border); border-radius: 8px; background: var(--dashboard-surface); color: var(--dashboard-heading); }
-.dashboard-language-select { height: 100%; width: 64px; appearance: none; padding: 4px 6px 4px 28px; border: 0; border-radius: inherit; background: transparent; color: inherit; font-size: 12px; font-weight: 600; }
+.dashboard-preference-language svg { left: 15px; }
+.dashboard-language-select { height: 100%; width: 70px; appearance: none; padding: 0 10px 0 34px; border: 0; border-radius: inherit; background: transparent; color: inherit; font-size: 12px; font-weight: 600; line-height: 1; text-align: center; text-align-last: center; }
 @media (max-width: 767px) {
   .dashboard-card { padding: 16px; }
   .dashboard-card-layout { padding: 0; }
