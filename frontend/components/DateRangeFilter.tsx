@@ -4,7 +4,7 @@ import { Text, usePreferences } from "./PreferencesProvider";
 import { resolveDateRange } from "@/lib/date-range";
 import type { DateRangeSelection } from "@/lib/date-range";
 
-const style = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-teal-500";
+const style = "dashboard-field mt-1";
 export function useDateRange(now: string, initial = "24", includeTime = false) {
   const today = new Date(Date.parse(now) + 7 * 3600000).toISOString().slice(0, 10);
   const [selection, setSelection] = useState<DateRangeSelection>({ period: initial, start: today, end: today,

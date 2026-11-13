@@ -2,7 +2,6 @@
 
 import { Text } from "@/components/PreferencesProvider";
 import { StatusLevel } from "@/lib/thresholds";
-import { getStatusBg } from "@/lib/utils";
 
 interface StatusBadgeProps {
   status: StatusLevel | string;
@@ -10,8 +9,8 @@ interface StatusBadgeProps {
 }
 
 export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
-  const colorClass = getStatusBg(status as StatusLevel);
-  const sizeClass = size === "sm" ? "text-xs px-2 py-0.5" : "text-sm px-3 py-1";
+  const tone = status === "Normal" || status === "Good" ? "success" : status === "Warning" || status === "Medium" ? "warning" : status === "Danger" || status === "Poor" ? "danger" : "neutral";
+  const sizeClass = size === "sm" ? "" : "text-sm";
 
   const label =
     status === "Normal" ? "Normal" :
@@ -23,13 +22,8 @@ export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
     status;
 
   return (
-    <span data-status-badge className={`inline-flex items-center gap-1 rounded-full border font-semibold ${colorClass} ${sizeClass}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${
-        status === "Normal" || status === "Good" ? "bg-emerald-500" :
-        status === "Warning" || status === "Medium" ? "bg-amber-500" :
-        status === "Danger" || status === "Poor" ? "bg-red-500" :
-        "bg-gray-400"
-      }`} />
+    <span data-status-badge className={`dashboard-badge dashboard-tone-${tone} ${sizeClass}`}>
+      <span className="dashboard-status-dot" />
       <Text>{label}</Text>
     </span>
   );

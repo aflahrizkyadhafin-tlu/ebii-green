@@ -17,23 +17,14 @@ interface SensorCardProps {
 
 export default function SensorCard({ label, value, unit, status, icon, trend, subtitle }: SensorCardProps) {
   const neutral = status === "Belum ada data" || status === "Data lama" || status === "Belum ada batas" || status === "Nilai sementara";
-  const borderColor =
+  const tone =
     neutral
-      ? "border-gray-200 bg-white"
+      ? "dashboard-tone-neutral"
       : status === "Normal" || status === "Good"
-      ? "border-emerald-200 bg-gradient-to-br from-white to-emerald-50"
+      ? "dashboard-tone-success"
       : status === "Warning" || status === "Medium"
-      ? "border-amber-200 bg-gradient-to-br from-white to-amber-50"
-      : "border-red-200 bg-gradient-to-br from-white to-red-50";
-
-  const iconBg =
-    neutral
-      ? "bg-gray-100 text-gray-500"
-      : status === "Normal" || status === "Good"
-      ? "bg-emerald-100 text-emerald-600"
-      : status === "Warning" || status === "Medium"
-      ? "bg-amber-100 text-amber-600"
-      : "bg-red-100 text-red-600";
+      ? "dashboard-tone-warning"
+      : "dashboard-tone-danger";
 
   const trendIcon =
     trend === "up" ? "↑" : trend === "down" ? "↓" : "→";
@@ -41,15 +32,15 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
     trend === "up" ? "text-red-400" : trend === "down" ? "text-blue-400" : "text-gray-400";
 
   return (
-    <div data-testid="sensor-card" className={`rounded-xl border-2 p-4 shadow-sm hover:shadow-md transition-shadow ${borderColor}`}>
+    <div data-testid="sensor-card" className="dashboard-card dashboard-sensor">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-        <div className={`p-2 rounded-lg ${iconBg}`}>
+        <div className={`dashboard-icon-tile ${tone}`}>
           {icon}
         </div>
         <StatusBadge status={status} size="sm" />
       </div>
       <div className="space-y-1">
-        <p className="sensor-label text-xs text-gray-500 font-medium uppercase tracking-wide"><Text>{label}</Text></p>
+        <p className="sensor-label"><Text>{label}</Text></p>
         <div className="flex items-baseline gap-1">
           <span className="sensor-value text-2xl font-bold text-gray-800">{value}</span>
           <span className="text-sm text-gray-500">{unit}</span>

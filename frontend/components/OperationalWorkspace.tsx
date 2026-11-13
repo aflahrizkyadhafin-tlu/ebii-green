@@ -158,9 +158,9 @@ const localNow = () =>
     .toISOString()
     .slice(0, 16);
 const inputStyle =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100";
+  "dashboard-field";
 const buttonStyle =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60";
+  "dashboard-button dashboard-button-primary";
 type Option = { value: string; label: string };
 type Field = {
   name: string;
@@ -197,20 +197,22 @@ function Card({
   description?: string;
 }) {
   return (
-    <section data-dashboard-card className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section data-dashboard-card className="dashboard-card dashboard-card-layout">
+      <header className="dashboard-card-heading">
       <h2 className="text-base font-bold text-slate-900"><Text>{title}</Text></h2>
       {description && (
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
           <Text>{description}</Text>
         </p>
       )}
-      <div className="mt-4"><Text>{children}</Text></div>
+      </header>
+      <div className="dashboard-card-body"><Text>{children}</Text></div>
     </section>
   );
 }
 function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm leading-relaxed text-slate-500">
+    <div className="dashboard-empty">
       <Text>{children}</Text>
     </div>
   );
@@ -221,7 +223,7 @@ function IconAction({ label, onClick, children, disabled = false, dialog = false
   const { t } = usePreferences();
   return <button type="button" onClick={onClick} disabled={disabled} aria-label={t(label)} title={t(label)}
     aria-haspopup={dialog ? "dialog" : undefined}
-    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-teal-700 transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-wait disabled:opacity-50">
+    className="dashboard-button dashboard-button-icon">
     {children}
   </button>;
 }
@@ -241,14 +243,14 @@ function WorkspaceModal({ title, description, pending = false, onClose, children
   // Strict Mode can queue a cleanup close before reopening the same dialog.
   return <dialog ref={dialog} data-workspace-modal onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
     aria-labelledby="workspace-modal-title" aria-describedby={description ? "workspace-modal-description" : undefined}
-    className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/60">
-    <div className="mb-4 flex items-start justify-between gap-4">
+    className="dashboard-modal fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
+    <div className="dashboard-modal-heading">
       <h2 id="workspace-modal-title" className="text-lg font-bold"><Text>{title}</Text></h2>
-      <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="h-5 w-5" aria-hidden="true" /></button>
+      <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="dashboard-button dashboard-button-icon"><X className="h-5 w-5" aria-hidden="true" /></button>
     </div>
     {description && <p id="workspace-modal-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>{description}</Text></p>}
     {children}
-    <button type="button" onClick={close} disabled={pending} className="mt-4 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"><Text>Tutup</Text></button>
+    <button type="button" onClick={close} disabled={pending} className="dashboard-button mt-4"><Text>Tutup</Text></button>
   </dialog>;
 }
 function Badge({
@@ -262,7 +264,7 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${danger ? "bg-red-100 text-red-700" : good ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}
+      className={`dashboard-badge ${danger ? "dashboard-tone-danger" : good ? "dashboard-tone-success" : "dashboard-tone-warning"}`}
     >
       <Text>{children}</Text>
     </span>
@@ -278,11 +280,11 @@ function Stats({
       {items.map((item) => (
         <section
           key={item.label}
-          className="dashboard-stat rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="dashboard-stat dashboard-card"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <Text>{item.label}</Text>
-            <span className="dashboard-stat-icon text-teal-600">
+            <span className="dashboard-stat-icon">
               {item.icon ?? <Activity className="h-4 w-4" />}
             </span>
           </div>
@@ -398,7 +400,7 @@ function Form({
                   type="checkbox"
                   name={field.name}
                   defaultChecked={Boolean(field.value)}
-                  className="h-4 w-4 accent-teal-700"
+                  className="h-4 w-4"
                 />
                 <span className="text-sm text-slate-500"><Text>Aktif</Text></span>
               </span>
@@ -434,7 +436,7 @@ function Form({
       {error && (
         <p
           role="alert"
-          className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
+          className="dashboard-alert dashboard-tone-danger"
         >
           <Text>{error}</Text>
         </p>
@@ -442,7 +444,7 @@ function Form({
       {success && (
         <p
           role="status"
-          className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700"
+          className="dashboard-alert dashboard-tone-success"
         >
           <Text>{success}</Text>
         </p>
@@ -595,7 +597,7 @@ function DownloadReport({
             type="button"
             disabled={!(typeof rows === "function" ? rowCount : rows.length) || Boolean(pending)}
             onClick={() => void download(format)}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            className="dashboard-button dashboard-button-small"
           >
             <Download className="h-3.5 w-3.5" />
             <Text>{pending === format ? "Membuat…" : format}</Text>
@@ -612,7 +614,7 @@ function DownloadReport({
 }
 function SecondaryOverview({ compact, children }: { compact: boolean; children: ReactNode }) {
   if (!compact) return <>{children}</>;
-  return <details className="rounded-2xl border border-slate-200 bg-white p-4"><summary className="flex cursor-pointer items-center text-sm font-bold text-slate-700"><Text>Lihat energi dan listrik</Text></summary><div className="mt-4 space-y-4">{children}</div></details>;
+  return <details className="dashboard-disclosure"><summary><Text>Lihat energi dan listrik</Text></summary><div className="mt-4 space-y-4">{children}</div></details>;
 }
 function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: string; connectionError: boolean }) {
   const time = formatDashboardTimestamp;
@@ -670,7 +672,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const measuredCount = normalCount + dangerCount;
   return (
     <div data-testid="latest-dashboard" className="space-y-5">
-      {data.user.role === "petambak" && <section className="rounded-2xl border border-slate-200 bg-white p-3"><h2 className="sr-only"><Text>Pemeriksaan harian</Text></h2><div className="flex flex-wrap gap-2"><Link href="/dashboard/alerts" className={`inline-flex items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold ${active.length ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-600"}`}>{active.length} <Text>peringatan aktif</Text> →</Link><Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2 py-2 text-xs font-semibold text-teal-700"><Text>Saran tindakan</Text> →</Link></div></section>}
+      {data.user.role === "petambak" && <section className="dashboard-card"><h2 className="sr-only"><Text>Pemeriksaan harian</Text></h2><div className="flex flex-wrap gap-2"><Link href="/dashboard/alerts" className={`dashboard-button ${active.length ? "dashboard-tone-warning" : ""}`}>{active.length} <Text>peringatan aktif</Text></Link><Link href="/dashboard/ai-recommendation" className="dashboard-button dashboard-button-primary"><Text>Saran tindakan</Text></Link></div></section>}
       {data.user.role === "admin" && <Stats
         items={[
           {
@@ -716,14 +718,14 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                   subtitle={reading ? `${time(reading.timestamp)}${range ? ` · ${t("Batas")} ${range.min}–${range.max}` : ` · ${t("Batas belum diatur")}`}` : "Hubungkan sensor atau catat hasil ukur."} />
               ))}
             </div>
-            <div data-testid="sensor-status" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
+            <div data-testid="sensor-status" className="dashboard-panel mt-3 flex flex-wrap items-center justify-between gap-3">
               <div><p className="text-xs font-semibold text-slate-500"><Text>Status</Text></p><p className="mt-1 text-sm font-bold text-slate-800"><Text>{overall}</Text></p></div>
               <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
               <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti tujuh parameter terukur, kesegaran data, dan batas kolam/tambak; bukan status kendali aerator.</Text></p>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan kolam/tambak.</Text></p>
-              <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
+              <Link href="/dashboard/sensors" className="dashboard-link text-xs"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
           {mode === "detail" && <Card title="Tren Kualitas Air">
@@ -746,7 +748,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 const reading = meterId ? latestMetricReading(data.readings, pondId, meterId, key) : undefined;
                 const device = meters.find((d) => d.id === meterId);
                 const fresh = !connectionError && reading && device && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
-                return <div key={key} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{reading ? fmt(reading.values[key], 3) : "—"} {METRICS[key].unit}</p><p className="mt-1 text-xs text-slate-500"><Text>{!reading ? "Belum ada data" : fresh ? "Terbaru" : "Data lama"}</Text>{reading ? ` · ${time(reading.timestamp)}` : ""}</p></div>;
+                return <div key={key} className="dashboard-panel"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{reading ? fmt(reading.values[key], 3) : "—"} {METRICS[key].unit}</p><p className="mt-1 text-xs text-slate-500"><Text>{!reading ? "Belum ada data" : fresh ? "Terbaru" : "Data lama"}</Text>{reading ? ` · ${time(reading.timestamp)}` : ""}</p></div>;
               })}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Meter kWh adalah angka kumulatif, bukan konsumsi per kiriman. Data logger gabungan dapat mengirim sensor air dan meter dalam satu payload.</Text></p>
@@ -759,11 +761,11 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
                 ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
                 ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
-              ].map(([label, value]) => <div key={label} className="rounded-xl bg-gray-50 p-3"><p className="text-xs text-slate-500"><Text>{label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
+              ].map(([label, value]) => <div key={label} className="dashboard-panel"><p className="text-xs text-slate-500"><Text>{label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Dihitung dari interval meter terukur pada kolam/tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</Text></p>
             {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets}<Text> interval reset meter tidak dihitung.</Text></p>}
-            <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat laporan energi →</Text></Link>
+            <Link href="/dashboard/energy" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat laporan energi →</Text></Link>
           </Card>
           </SecondaryOverview>
           </div>
@@ -779,24 +781,24 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <p className="mt-4 text-xs"><Text>Ringkasan mengikuti sumber terpilih, kesegaran data, dan threshold kolam.</Text></p>
           </section>
           <Card title="Peringatan Kolam/Tambak">
-            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
-            <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat semua peringatan →</Text></Link>
+            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`dashboard-alert ${a.severity === "critical" ? "dashboard-tone-danger" : "dashboard-tone-warning"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
+            <Link href="/dashboard/alerts" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat semua peringatan →</Text></Link>
           </Card>
           <Card title="Status Aerator">
             {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
               const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
               const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
               const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
-              return <div key={device.id} className="rounded-xl bg-gray-50 p-3"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text></p></div>;
+              return <div key={device.id} className="dashboard-panel"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text></p></div>;
             })}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada aerator terdaftar pada kolam/tambak ini.</Text></p>}
             <p className="mt-3 text-xs text-slate-400"><Text>Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</Text></p>
-            <Link href="/dashboard/aerators" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat detail aerator →</Text></Link>
+            <Link href="/dashboard/aerators" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat detail aerator →</Text></Link>
           </Card>
           <BrushControls pondId={pondId} />
           <Card title="Peramalan Kualitas Air">
             <Brain className="mb-3 h-5 w-5 text-violet-500" />
             {forecast ? <><p className="text-xs text-slate-500"><Text>{METRICS[forecast.metric].label}</Text><Text> · </Text>{sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{formatMetricValue(forecast.predicted, forecast.metric, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500"><Text>Target </Text>{time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500"><Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${formatMetricValue(forecast.actual, forecast.metric, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text></p></> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</Text></p>}
-            <Link href="/dashboard/ai-forecast" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Buka peramalan →</Text></Link>
+            <Link href="/dashboard/ai-forecast" className="dashboard-link mt-3 inline-block text-xs"><Text>Buka peramalan →</Text></Link>
           </Card>
         </div>
       </div>
@@ -973,7 +975,7 @@ function Devices({
         pending={pending} onClose={() => { setModal(null); setSecret(null); setShowPassword(false); }}>
         {editing && <p className="mb-4 break-words text-sm font-semibold">{editing.name}</p>}
         {!secret && (modal.mode === "create" || modal.mode === "edit") && <>
-          {editing && (editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p role="status" className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><Text>Identitas lama berbeda. Menyimpan formulir ini menyamakan username MQTT dengan Client ID; perbarui konfigurasi logger.</Text></p>}
+          {editing && (editing.mqttClientId ?? editing.id) !== (editing.mqttUsername ?? editing.id) && <p role="status" className="dashboard-alert dashboard-tone-warning mb-4"><Text>Identitas lama berbeda. Menyimpan formulir ini menyamakan username MQTT dengan Client ID; perbarui konfigurasi logger.</Text></p>}
           <Form
             key={modal.mode + (editing?.id ?? "new")}
             fields={fields}
@@ -1028,7 +1030,7 @@ function Devices({
               readOnly
               value={secret.key}
             />
-            <button type="button" className="text-sm font-semibold text-teal-700" onClick={() => setShowPassword(!showPassword)}><Text>{showPassword ? "Sembunyikan password" : "Tampilkan password"}</Text></button>
+            <button type="button" className="dashboard-link-button" onClick={() => setShowPassword(!showPassword)}><Text>{showPassword ? "Sembunyikan password" : "Tampilkan password"}</Text></button>
             <button type="button" className={buttonStyle} onClick={() => { setSecret(null); setModal(null); setShowPassword(false); }}><Text>
               Saya sudah menyimpan kredensial
             </Text></button>
@@ -1292,7 +1294,7 @@ function Sensors({
       <Card title="Grafik riwayat sensor" description="Pilih sensor, jenis grafik, sumber data, dan periode. Ringkasan serta riwayat parameter mengikuti sumber yang dipilih.">
         <div className="mb-4 flex flex-wrap gap-2" aria-label={t("Tampilan grafik sensor")}>
           {(["history", "realtime"] as const).map((view) => <button key={view} type="button" aria-pressed={chartView === view}
-            className={chartView === view ? buttonStyle : "rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"} onClick={() => setChartView(view)}>
+            className={chartView === view ? buttonStyle : "dashboard-button"} onClick={() => setChartView(view)}>
             <Text>{view === "history" ? "Riwayat periode" : "Realtime terbaru"}</Text>
           </button>)}
         </div>
@@ -1517,7 +1519,7 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
         </Text></p>
         <Link
           href="/dashboard/alerts"
-          className="mt-3 inline-flex text-sm font-semibold text-teal-700"
+          className="dashboard-link mt-3 inline-flex text-sm"
         ><Text>
           Periksa riwayat alarm →
         </Text></Link>
@@ -1775,7 +1777,7 @@ function Costs({ data, execute, pondId }: { data: Snapshot; execute: Execute; po
   const { t } = usePreferences();
   const [source, setSource] = useState("operational");
   return <>
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="dashboard-card">
       <label className="block max-w-md text-xs font-semibold text-slate-500"><Text>Sumber laporan energi</Text>
         <select aria-label={t("Sumber laporan energi")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSource(event.target.value)}>
           <option value="operational"><Text>Data operasional perangkat</Text></option>
@@ -1806,7 +1808,7 @@ function EnergySimulationView({ data, pondId }: { data: Snapshot; pondId: string
   const meterRows = readings.map((reading) => ["SIMULASI / SYNTHETIC", pond.name, time(reading.timestamp), ...ENERGY_METRICS.map((key) => reading.values[key]!) ]);
   const exportDescription = "SIMULASI / SYNTHETIC - Data buatan untuk demonstrasi; bukan pengukuran alat atau penghematan terverifikasi.";
   return <div data-testid="energy-simulation" data-pond={pondId} className="space-y-5">
-    <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
+    <div role="status" className="dashboard-alert dashboard-tone-warning">
       <h2 className="font-bold text-amber-900"><Text>SIMULASI — Skenario energi efisien</Text></h2>
       <p className="mt-2 text-sm leading-relaxed text-amber-900"><Text>Seluruh angka pada tampilan ini adalah data buatan untuk demonstrasi. Selisih terhadap baseline merupakan hasil skenario, bukan penghematan alat yang telah diverifikasi.</Text></p>
       <p className="mt-2 text-xs text-amber-900">{pond.name} · {time(new Date(scenario.start).toISOString())} – {time(new Date(scenario.end).toISOString())}</p>
@@ -1820,12 +1822,12 @@ function EnergySimulationView({ data, pondId }: { data: Snapshot; pondId: string
     <Card title="Asumsi dan konsistensi simulasi">
       <p className="text-sm leading-relaxed text-slate-600"><Text>Baseline konstan 180 W dibandingkan dengan beban simulasi sekitar 107–133 W. Daya aktif = tegangan × arus × faktor daya; kenaikan meter kWh mengikuti integral trapezoidal daya pada interval 15 menit.</Text></p>
       <p className="mt-2 text-xs leading-relaxed text-slate-500"><Text>Tarif Rp1.500/kWh dan faktor emisi 0,8 kg CO₂e/kWh adalah asumsi demonstrasi, bukan tarif tagihan atau faktor emisi resmi wilayah. Skenario tidak menyimpulkan kecukupan aerasi untuk ikan nila.</Text></p>
-      <p className="mt-3 text-sm font-semibold text-teal-700"><Text>Selisih biaya simulasi</Text>: {money(summary.savingKwh * assumptions.tariffPerKwh)} · <Text>Selisih emisi simulasi</Text>: {fmt(carbonSaving, 4)} kg CO₂e</p>
+      <p className="dashboard-text-primary mt-3 text-sm font-semibold"><Text>Selisih biaya simulasi</Text>: {money(summary.savingKwh * assumptions.tariffPerKwh)} · <Text>Selisih emisi simulasi</Text>: {fmt(carbonSaving, 4)} kg CO₂e</p>
       <p className="mt-2 text-xs text-slate-500"><Text>Meter awal dan akhir simulasi</Text>: {fmt(readings[0].values.energy, 6)} – {fmt(latest.values.energy, 6)} kWh · {readings.length} <Text>titik simulasi</Text></p>
     </Card>
     <Card title="Pembacaan meter akhir simulasi">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {ENERGY_METRICS.map((key) => <div key={key} className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-2 font-bold">{fmt(latest.values[key], 4)} {METRICS[key].unit}</p><p className="mt-1 text-xs text-amber-700">SIMULASI</p></div>)}
+        {ENERGY_METRICS.map((key) => <div key={key} className="dashboard-panel"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-2 font-bold">{fmt(latest.values[key], 4)} {METRICS[key].unit}</p><p className="mt-1 text-xs text-amber-700">SIMULASI</p></div>)}
       </div>
     </Card>
     <Card title="Konsumsi harian — simulasi">
@@ -2344,9 +2346,9 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
   return <Card title="Akurasi dan error per parameter" description="Evaluasi memakai pasangan prediksi dan pengukuran yang dapat diperiksa. Klik parameter untuk melihat setiap hasil uji.">
     <div data-testid="ai-accuracy" data-evaluation={actual ? "actual" : "historical"}>
       {kind === "forecast" && <div className="mb-4 flex flex-wrap gap-2">{(["historical", "actual"] as const).map((value) => <button key={value} type="button"
-        aria-pressed={display === value} className={display === value ? buttonStyle : "rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600"}
+        aria-pressed={display === value} className={display === value ? buttonStyle : "dashboard-button"}
         onClick={() => setDisplay(value)}><Text>{value === "actual" ? "Hasil aktual peramalan" : "Validasi historis model"}</Text></button>)}</div>}
-      <details className="mb-4 rounded-xl bg-slate-50 p-3"><summary className="cursor-pointer text-xs font-semibold text-slate-600"><Text>Metode evaluasi otomatis</Text></summary><div className="mt-3">
+      <details className="dashboard-disclosure mb-4"><summary><Text>Metode evaluasi otomatis</Text></summary><div className="mt-3">
       <p className="mb-3 text-xs leading-relaxed text-slate-500"><Text>Akurasi dalam toleransi = jumlah error absolut yang tidak melebihi toleransi ÷ jumlah pasangan uji × 100%. Persentase ditampilkan setelah sedikitnya 3 pasangan uji; ini bukan probabilitas keberhasilan prediksi berikutnya.</Text></p>
       <p className="mb-4 text-xs leading-relaxed text-slate-500"><Text>Toleransi evaluasi dihitung otomatis dengan asumsi 10% dari lebar threshold kolam. Tidak perlu mengisi nilai validasi. Persentase bukan jaminan hasil ramalan berikutnya.</Text></p>
       <p className="mb-4 text-xs text-slate-500"><Text>{actual ? "Hasil aktual mengikuti periode dan horizon terpilih; hanya pengukuran setelah target yang memenuhi toleransi waktu pencocokan dihitung." : "Validasi historis dipakai untuk membandingkan model pada riwayat sumber yang sama; data lama tetap dapat dievaluasi secara historis."}</Text> · {kind === "current" ? t("Prediksi satu langkah") : `${horizon} ${t("menit")}`}</p>
@@ -2354,7 +2356,7 @@ function AIAccuracy({ analyses, runs, kind, horizon, selected, onSelect }: {
       </div></details>
       <DownloadReport title={`Evaluasi-AI-${actual ? "Aktual" : "Historis"}`} head={[...head, "Satuan", "Horizon"]} rows={report} />
       <Table head={["Parameter", "Model terpilih", "Pasangan uji", "MAE", "RMSE", "Toleransi galat", "Dalam toleransi", "Akurasi dalam toleransi"]} rows={entries}
-        renderRow={(item) => [<button key="parameter" type="button" className="font-semibold text-teal-700 underline" onClick={() => onSelect(item.key)}>{t(METRICS[item.key].label)}</button>,
+        renderRow={(item) => [<button key="parameter" type="button" className="dashboard-link-button underline" onClick={() => onSelect(item.key)}>{t(METRICS[item.key].label)}</button>,
           actual ? t("Peramalan tersimpan") : item.model ? t(item.model.modelKind === "linear" ? "Regresi lokal" : "Nilai terakhir") : "—",
           item.evaluation.count, item.evaluation.mae === undefined ? "—" : `${fmt(item.evaluation.mae, 4)} ${METRICS[item.key].unit}`,
           item.evaluation.rmse === undefined ? "—" : `${fmt(item.evaluation.rmse, 4)} ${METRICS[item.key].unit}`,
@@ -2429,7 +2431,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
       ? `${formatMetricValue(r.actual, r.metric)} / ${fmt(r.error, 4)}` : t("Perlu tinjau evaluasi lama"), `${r.count} ${t("titik waktu")}`]);
   if (!pond) return null;
   return <div data-testid="ai-workspace" data-module={mode} data-source={source} className="space-y-5">
-    <div className="flex flex-wrap gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="dashboard-card flex flex-wrap gap-4">
       <label className="min-w-48 flex-1 text-xs font-semibold text-slate-500"><Text>Sumber analisis</Text>
         <select aria-label={t("Sumber analisis")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSelectedSource(event.target.value)}>
           {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : devices.find((d) => d.id === id)?.name ?? id}</option>)}
@@ -2450,17 +2452,17 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
         { label: "Sumber pengukuran", value: sourceName },
       ]} />
       <Card title="Rekomendasi berbasis kondisi terukur" description="Prioritas mengikuti pembacaan terbaru yang segar. Tindakan lapangan perlu dikonfirmasi dengan alat pembanding dan SOP kolam.">
-        {incomplete.length > 0 && <div data-testid="recommendation-data-quality" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        {incomplete.length > 0 && <div data-testid="recommendation-data-quality" className="dashboard-alert dashboard-tone-warning mb-4">
           <p className="text-sm font-bold text-amber-900"><Text>Verifikasi data sebelum penanganan</Text></p>
           <p className="mt-2 text-xs text-amber-900">{incomplete.map((item) => `${t(METRICS[item.key].label)}: ${t(item.status)}`).join(" · ")}</p>
           <p className="mt-2 text-xs text-amber-900"><Text>Periksa catu daya, jaringan, waktu logger, kalibrasi, dan pengaturan batas untuk parameter yang belum dapat dinilai.</Text></p>
-          <Link href="/dashboard/devices" className="mt-3 inline-block text-xs font-bold text-teal-800"><Text>Periksa perangkat →</Text></Link>
+          <Link href="/dashboard/devices" className="dashboard-link mt-3 inline-block text-xs"><Text>Periksa perangkat →</Text></Link>
         </div>}
         <div className="grid gap-4 md:grid-cols-2">
           {bad.map(({ key, latest, limits, estimate }) => {
             const low = latest!.value < limits!.min, advice = METRIC_ADVICE[key]!;
             const alarm = data.alarms.find((a) => a.pondId === pondId && (a.deviceId ?? "manual") === source && a.code === key && a.active);
-            return <div key={key} data-testid="recommendation-card" data-metric={key} className={`rounded-xl border p-4 ${key === "do" ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50"}`}>
+            return <div key={key} data-testid="recommendation-card" data-metric={key} className={`dashboard-alert ${key === "do" ? "dashboard-tone-danger" : "dashboard-tone-warning"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold"><Text>{METRICS[key].label}</Text> · <Text>{low ? "Di bawah batas" : "Di atas batas"}</Text></p><Badge danger={key === "do"}>{key === "do" ? "Prioritas segera" : "Perlu perhatian"}</Badge></div>
               <p className="mt-3 text-lg font-bold">{formatMetricValue(latest!.value, key)} {METRICS[key].unit}</p>
               <p className="mt-1 text-xs text-slate-600"><Text>Batas</Text> {limits!.min}–{limits!.max} {METRICS[key].unit} · {time(latest!.timestamp)}</p>
@@ -2470,7 +2472,7 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
                 <li><Text>Catat hasil verifikasi, penanggung jawab, dan tindak lanjut; periksa kembali setelah tindakan.</Text></li>
               </ol>
               <p className="mt-3 text-xs text-slate-500"><Text>{alarm?.acknowledgedAt ? "Alarm sudah diterima petugas" : "Kondisi memerlukan tindak lanjut"}</Text></p>
-              <Link href="/dashboard/alerts" className="mt-3 inline-flex text-xs font-bold text-teal-800"><Text>Catat tindak lanjut →</Text></Link>
+              <Link href="/dashboard/alerts" className="dashboard-link mt-3 inline-flex text-xs"><Text>Catat tindak lanjut →</Text></Link>
             </div>;
           })}
         </div>
@@ -2797,7 +2799,7 @@ function Thresholds({
       /></div>
       <Link
         href="/dashboard/devices"
-        className="mt-5 inline-flex text-sm font-semibold text-teal-700"
+        className="dashboard-link mt-5 inline-flex text-sm"
       ><Text>
         Atur batas daya dan kesehatan perangkat →
       </Text></Link>
@@ -2897,7 +2899,7 @@ export default function OperationalWorkspace({
     return (
       <div
         role="status"
-        className="flex items-center gap-3 rounded-2xl bg-white p-8 text-slate-600"
+        className="dashboard-card dashboard-loading"
       >
         <RefreshCw className="h-5 w-5 animate-spin" /><Text>
         Memuat data operasional dari server…
@@ -2933,7 +2935,7 @@ export default function OperationalWorkspace({
           <button
             type="button"
             onClick={() => void refresh()}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            className="dashboard-button dashboard-button-small"
           >
             <RefreshCw className="h-4 w-4" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
           </button>
@@ -2945,17 +2947,17 @@ export default function OperationalWorkspace({
       {error && (
         <p
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="dashboard-alert dashboard-tone-danger"
         >
           <Text>{error}</Text><Text> Data yang masih tampil adalah snapshot terakhir; kesegarannya
           perlu diperiksa.
         </Text></p>
       )}
       {scoped && data.ponds.length > 0 && (
-        <div data-guide="pond-select" className="flex flex-wrap justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <div data-guide="pond-select" className="dashboard-card flex flex-wrap justify-between gap-4">
           <PondSelect data={data} value={pondId} onChange={farmer?.selectPond ?? setSelectedPond} />
           {!simpleFarmer && <div className="self-end text-xs text-slate-500">
-            <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-teal-600" /><Text>
+            <CheckCircle2 className="dashboard-text-primary mr-1 inline h-3.5 w-3.5" /><Text>
             Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "kolam/tambak Anda"}</Text>
           </div>}
         </div>

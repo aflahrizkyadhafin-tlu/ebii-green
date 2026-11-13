@@ -118,7 +118,7 @@ for (const language of ["id", "en"]) {
   check(html.includes("API_KEY_PERANGKAT") && !html.includes("Admin123"), "Guide has placeholders, not account secrets");
   check(html.includes("wss://ebii.sivia.web.id/mqtt") && html.includes("443 (WSS)"), "Guide uses domain-only secure MQTT WebSocket endpoint");
   check(!/\b(?:\d{1,3}\.){3}\d{1,3}\b/.test(html), "Guide never exposes a numeric IP");
-  check(html.includes("Times New Roman") && html.includes("font-[inherit]"), "Guide and code examples use the requested document font");
+  check(!html.includes("Times New Roman") && html.includes("dashboard-card") && html.includes("dashboard-code"), "Connection guide follows the dashboard font with readable code blocks");
   check(html.includes("&quot;deviceId&quot;:") && html.includes("device-example-123"), "Sensor payload keeps explicit deviceId");
   check(html.includes('data-testid="json-example"') && html.includes("JSON · UTF-8"), "Pretty JSON has its own readable block");
   check(html.includes("30000") && html.includes("30"), "Guide states a thirty-second sending interval");

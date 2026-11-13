@@ -2,6 +2,7 @@ export type Language = "id" | "en";
 export type Theme = "light" | "dark";
 
 export const ENGLISH: Record<string, string> = {
+  "Tabel data": "Data table",
   "Pemantauan budidaya": "Aquaculture monitoring",
   "Akses cepat": "Quick access",
   "Menu dashboard": "Dashboard menu",

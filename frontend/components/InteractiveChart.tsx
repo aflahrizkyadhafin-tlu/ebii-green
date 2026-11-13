@@ -6,7 +6,7 @@ import { chartExtent, clampDomain, panDomain, zoomDomain, type ChartDomain } fro
 
 export type ChartViewport = { range?: ChartDomain; onRangeChange: (range?: ChartDomain) => void };
 const clock = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" });
-const button = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40";
+const button = "dashboard-button dashboard-button-small";
 
 export default function InteractiveChart({ title, subtitle, extent: inputExtent, resetKey = "", viewport, height = 280, children }: {
   title: string; subtitle?: string; extent: ChartDomain; resetKey?: string; viewport?: ChartViewport; height?: number;
@@ -73,7 +73,7 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
   const content = <div className="min-w-0" data-testid="interactive-chart" data-fullscreen={fullscreen} data-from={domain[0]} data-to={domain[1]} data-labels={labels}>
     <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0"><p className="text-sm font-bold text-slate-800"><Text>{title}</Text></p>{subtitle && <p className="mt-1 text-xs text-slate-500"><Text>{subtitle}</Text></p>}</div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Kontrol grafik")}>
+      <div className="dashboard-chart-toolbar" role="group" aria-label={t("Kontrol grafik")}>
         <button type="button" className={button} aria-label={t("Perbesar grafik")} title={t("Perbesar grafik")} onClick={() => setDomain(zoomDomain(domain, extent, 0.5))}><ZoomIn className="h-4 w-4" /></button>
         <button type="button" className={button} aria-label={t("Perkecil grafik")} title={t("Perkecil grafik")} disabled={domain[1] - domain[0] >= extent[1] - extent[0]} onClick={() => setDomain(zoomDomain(domain, extent, 2))}><ZoomOut className="h-4 w-4" /></button>
         <button type="button" className={button} aria-label={t("Geser grafik ke kiri")} disabled={domain[0] <= extent[0]} onClick={() => setDomain(panDomain(domain, extent, -0.25))}><ChevronLeft className="h-4 w-4" /></button>
@@ -87,7 +87,7 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
       </div>
     </div>
     <div ref={plot} tabIndex={0} role="region" aria-label={`${t("Grafik interaktif")} · ${t(title)}`}
-      className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+      className="min-w-0"
       style={{ height: fullscreen ? "max(250px, calc(100dvh - 220px))" : height, touchAction: touchMode || fullscreen ? "none" : "pan-y", cursor: "grab" }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -113,7 +113,7 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
   return <>
     {fullscreen ? <div style={{ height }} /> : content}
     {fullscreen && <dialog ref={dialog} aria-label={`${t("Layar penuh")} · ${t(title)}`} onCancel={(event) => { event.stopPropagation(); setFullscreen(false); }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto border-0 bg-white p-4 text-slate-800 backdrop:bg-black/60 sm:p-6">
+      className="dashboard-modal dashboard-chart-fullscreen fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto p-4 sm:p-6">
       {content}
     </dialog>}
   </>;

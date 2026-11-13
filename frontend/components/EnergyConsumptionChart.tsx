@@ -13,7 +13,7 @@ export default function EnergyConsumptionChart({ buckets, period, extent, viewpo
   const { t, theme } = usePreferences();
   const step = period === "hour" ? 3600000 : 86400000;
   const rows = buckets.map((bucket) => ({ ...bucket, x: (Math.max(bucket.at, extent[0]) + Math.min(bucket.at + step, extent[1])) / 2 }));
-  if (!rows.length) return <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500"><Text>Perlu sedikitnya dua pembacaan meter dalam periode ini untuk menghitung pemakaian.</Text></p>;
+  if (!rows.length) return <p className="dashboard-empty"><Text>Perlu sedikitnya dua pembacaan meter dalam periode ini untuk menghitung pemakaian.</Text></p>;
   return <InteractiveChart title={period === "hour" ? "Pemakaian energi per jam" : "Pemakaian energi per hari"} subtitle={subtitle} extent={extent} viewport={viewport} resetKey={period}>
     {({ domain, showLabels }) => <ResponsiveContainer width="100%" height="100%" minWidth={0}>
       <BarChart data={rows.filter((row) => row.x >= domain[0] && row.x <= domain[1])} margin={{ top: 25, right: 24, left: 0, bottom: 8 }}>

@@ -21,7 +21,7 @@ export default function MetricChart({ readings, pondId, sourceId, metrics, title
   const base = useMemo(() => activeMetrics.flatMap((metric) => chartSeries(readings, pondId, sourceId, metric, view).rows), [readings, pondId, sourceId, activeMetrics, view]);
   const timestamps = base.map((row) => Date.parse(row.timestamp));
   const extent = sharedExtent ?? chartExtent(Math.min(...timestamps), Math.max(...timestamps));
-  if (!base.length) return <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-500"><Text>Belum ada pengukuran</Text> · <Text>{title}</Text></div>;
+  if (!base.length) return <div className="dashboard-empty"><Text>Belum ada pengukuran</Text> · <Text>{title}</Text></div>;
   return <InteractiveChart title={title} subtitle={subtitle} extent={extent} viewport={viewport} resetKey={`${pondId}:${sourceId}:${metrics.join(",")}:${view}:${resetKey}`}>
     {({ domain, showLabels }) => <MetricPlot readings={readings} pondId={pondId} sourceId={sourceId} metrics={activeMetrics}
       domain={domain} showLabels={showLabels} chartType={chartType} view={view} dark={theme === "dark"} t={t} />}

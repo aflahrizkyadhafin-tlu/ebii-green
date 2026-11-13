@@ -13,6 +13,27 @@ const login = async (context, farmer = false) => {
   const response = await context.request.post(base + "/api/auth", { headers: { Origin: base }, data: { phoneNumber: farmer ? "081234560002" : "081234560001", password: farmer ? "Budi123!" : "Admin123!" } });
   check(response.ok(), "QA authentication: " + (farmer ? "farmer" : "admin"));
 };
+async function auditStyles(page, label) {
+  const issues = await page.locator(".ebii-dashboard").evaluate(root => {
+    const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !(el.closest("details:not([open])") && !el.closest("summary"));
+    const failures = [];
+    for (const el of root.querySelectorAll("button, select, input, textarea")) {
+      if (!visible(el) || el.closest('[data-testid="preference-controls"]')) continue;
+      if (el.matches('input[type="checkbox"],input[type="radio"],input[type="hidden"],#dashboard-menu-search')) continue;
+      if (el.tagName === "BUTTON" && !/dashboard-(button|link-button|icon-button|mode-toggle|live|farmer-nav-item|switch|nav-link)/.test(el.className)) failures.push("button: " + el.textContent.trim().slice(0, 40));
+      if (el.matches("select,input,textarea") && !el.classList.contains("dashboard-field")) failures.push("field: " + (el.getAttribute("aria-label") || el.name));
+    }
+    for (const el of root.querySelectorAll(".dashboard-card,.dashboard-modal,.dashboard-disclosure")) {
+      if (!visible(el)) continue;
+      if (!getComputedStyle(el).fontFamily.includes("Instrument")) failures.push("font: " + el.tagName);
+      const radius = el.classList.contains("dashboard-chart-fullscreen") ? "0px" : el.classList.contains("dashboard-disclosure") ? "8px" : "10px";
+      if (getComputedStyle(el).borderRadius !== radius) failures.push("radius: " + el.className);
+    }
+    if (root.querySelector('[style*="Times New Roman"]')) failures.push("serif override");
+    return failures;
+  });
+  check(!issues.length, label + " uses shared Nexlink controls, panels and typography: " + issues.join("; "));
+}
 try {
   const admin = await browser.newContext({ viewport: { width: 1600, height: 1100 }, timezoneId: "Asia/Jakarta" });
   await admin.addInitScript(() => localStorage.setItem("ebii_dashboard_view_v2", "detail"));
@@ -67,11 +88,18 @@ try {
   const routes = ["", "sensors", "graphs", "energy", "settings", "water-quality-guide", "devices", "alerts", "aerators", "logbook", "costs", "maintenance", "ai-evaluation", "account", "ai-recommendation", "ai-prediction", "ai-forecast", "ai-baseline", "ponds", "users"];
   for (const width of [1600, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const route of routes) {
+    for (const theme of ["light", "dark"]) {
+      await admin.addCookies([{ name: "ebii_theme", value: theme, url: base }]);
+      for (const route of routes) {
       await page.goto(base + "/dashboard/" + route); await page.getByRole("heading", { level: 1 }).first().waitFor();
-      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route || "overview"} fits viewport ${width}`);
+      await page.locator("main details").evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route || "overview"} fits viewport ${width}/${theme}`);
+      await auditStyles(page, `${route || "overview"}/${width}/${theme}`);
+      }
+      console.log(`Reviewed ${routes.length} administrator pages at ${width}px/${theme}`);
     }
   }
+  await admin.addCookies([{ name: "ebii_theme", value: "light", url: base }]);
   await page.goto(base + "/dashboard"); await page.getByTestId("latest-dashboard").waitFor();
   for (const width of [320, 768, 1280, 1920]) { await page.setViewportSize({ width, height: 1000 }); check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Dashboard reflows at ${width}`); }
   await page.setViewportSize({ width: 1600, height: 1100 });
@@ -95,12 +123,15 @@ try {
   await page.getByRole("button", { name: "Daftarkan perangkat", exact: true }).click();
   const modal = page.getByRole("dialog"); await modal.waitFor();
   check(await modal.getByRole("textbox").count() > 0 && (await modal.boundingBox()).width < 390, "Form dialog fits phone and retains fields");
+  await auditStyles(page, "Open device registration dialog");
+  await modal.screenshot({ path: output + "/device-dialog.png" });
   await page.keyboard.press("Escape"); check(!await modal.count(), "Form dialog dismisses with Escape");
 
   const farmer = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await login(farmer, true);
   const phone = await farmer.newPage(); phone.on("pageerror", error => errors.push(error.message));
   await phone.goto(base + "/dashboard"); await phone.getByTestId("latest-dashboard").waitFor();
   check(await phone.getByTestId("petambak-layout").getAttribute("data-mode") === "simple", "Farmer defaults to phone layout");
+  await auditStyles(phone, "Farmer simple overview");
   await phone.getByRole("button", { name: "Lainnya", exact: true }).click();
   check(!await phone.getByRole("dialog").getByRole("link", { name: "Manajemen User", exact: true }).count(), "Farmer menu excludes administrator tools");
   await phone.getByRole("dialog").getByRole("link", { name: "Panduan Kualitas Air", exact: true }).click(); await phone.getByTestId("water-quality-guide").waitFor();
@@ -110,6 +141,25 @@ try {
   check(await phone.getByTestId("petambak-layout").getAttribute("data-mode") === "detail" && await phone.locator(".dashboard-sidebar").isVisible(), "Farmer detail mode uses full website template");
   await phone.getByRole("button", { name: "Tampilan Sederhana", exact: true }).click();
   check((await phone.getByTestId("petambak-layout").boundingBox()).width <= 480, "Simple mode remains phone-sized on wide screens");
+  const farmerRoutes = routes.filter(route => !["users", "ponds", "ai-baseline"].includes(route)).concat("guide");
+  for (const [mode, width] of [["simple", 390], ["detail", 1600]]) {
+    await phone.evaluate(mode => localStorage.setItem("ebii_dashboard_view_v2", mode), mode);
+    await phone.setViewportSize({ width, height: 1000 });
+    for (const route of farmerRoutes) {
+      await phone.goto(base + "/dashboard/" + route); await phone.getByRole("heading", { level: 1 }).first().waitFor();
+      await phone.waitForFunction(mode => document.querySelector('[data-testid="petambak-layout"]')?.dataset.mode === mode, mode);
+      await phone.locator("main details").evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+      check(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Farmer ${mode}/${route || "overview"} fits ${width}`);
+      await auditStyles(phone, `Farmer ${mode}/${route || "overview"}`);
+    }
+  }
+  await phone.evaluate(() => localStorage.setItem("ebii_dashboard_view_v2", "simple"));
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.goto(base + "/dashboard/guide");
+  await phone.getByRole("button", { name: "Mulai panduan interaktif", exact: true }).click();
+  await phone.getByRole("dialog").waitFor();
+  await auditStyles(phone, "Farmer walkthrough dialog");
+  await phone.getByRole("button", { name: "Tutup panduan", exact: true }).click();
   await farmer.close();
   await page.route("**/api/operations", route => route.fulfill({ status: 503, json: { error: "Server QA tidak tersedia" } }));
   await page.goto(base + "/dashboard"); await page.getByRole("button", { name: "Coba lagi", exact: true }).waitFor();

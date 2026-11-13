@@ -26,7 +26,7 @@ export default function ForecastChart({ history, points, metric, limits, resetKe
   const clock = (at: number) => new Date(at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
   return <div data-testid="forecast-chart" data-metric={metric}>
     <p className="mb-3 flex flex-wrap gap-4 text-xs font-semibold">
-      <span className="text-teal-700"><Text>{observedLabel}</Text></span>
+      <span className="dashboard-text-primary"><Text>{observedLabel}</Text></span>
       <span className="text-amber-700"><Text>{projectedLabel}</Text></span>
       {limits && <span className="text-slate-500"><Text>Batas</Text> {limits.min}–{limits.max} {details.unit}</span>}
     </p>

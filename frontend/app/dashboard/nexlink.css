@@ -1,3 +1,5 @@
+@import "./nexlink-components.css";
+
 .ebii-dashboard {
   --dashboard-bg: #fdfdff;
   --dashboard-surface: #fff;
@@ -9,19 +11,22 @@
   --dashboard-primary-hover: #4744a7;
   --dashboard-primary-soft: #f0effb;
   --dashboard-control-border: #8d8da2;
+  --dashboard-primary-border: #d6d5f4;
+  --dashboard-button-primary: #5955d1;
+  --dashboard-button-primary-hover: #4744a7;
+  --dashboard-success: #00734d;
+  --dashboard-success-soft: #f0f9f6;
+  --dashboard-success-border: #bfe6d9;
+  --dashboard-warning: #825400;
+  --dashboard-warning-soft: #fefaf0;
+  --dashboard-warning-border: #e5c57a;
+  --dashboard-danger: #b52525;
+  --dashboard-danger-soft: #fff3f3;
+  --dashboard-danger-border: #fdcdcd;
   --surface: var(--dashboard-surface);
   --surface-muted: var(--dashboard-muted);
   --border: var(--dashboard-border);
   --foreground: var(--dashboard-heading);
-  --color-teal-50: #f5f5fc;
-  --color-teal-100: #e8e7f8;
-  --color-teal-200: #d6d5f4;
-  --color-teal-300: #b4b1ea;
-  --color-teal-500: #716de0;
-  --color-teal-600: #5955d1;
-  --color-teal-700: #504bbb;
-  --color-teal-800: #403b9e;
-  --color-teal-900: #29265f;
   --color-gray-50: #f8f8fb;
   --color-slate-50: #f8f8fb;
   --color-gray-100: #f2f2f6;
@@ -59,13 +64,18 @@ html[data-theme="dark"] .ebii-dashboard {
   --dashboard-primary-hover: #cbc8ff;
   --dashboard-primary-soft: #34304f;
   --dashboard-control-border: #8b8b9f;
-  --color-teal-50: #302b47;
-  --color-teal-100: #393253;
-  --color-teal-200: #625d90;
-  --color-teal-500: #b1adff;
-  --color-teal-600: #716ad6;
-  --color-teal-700: #655dc8;
-  --color-teal-800: #554db3;
+  --dashboard-primary-border: #625d90;
+  --dashboard-button-primary: #655dc8;
+  --dashboard-button-primary-hover: #554db3;
+  --dashboard-success: #6ce1b9;
+  --dashboard-success-soft: #17392f;
+  --dashboard-success-border: #396b58;
+  --dashboard-warning: #f8cf79;
+  --dashboard-warning-soft: #3c3021;
+  --dashboard-warning-border: #806435;
+  --dashboard-danger: #ffb3bd;
+  --dashboard-danger-soft: #3c232d;
+  --dashboard-danger-border: #82424e;
 }
 .dashboard-shell { display: flex; min-height: 100vh; background: var(--dashboard-bg); }
 .dashboard-column { display: flex; min-width: 0; flex: 1; flex-direction: column; }
@@ -79,25 +89,12 @@ html[data-theme="dark"] .ebii-dashboard {
 .ebii-dashboard :where(button, summary)[class*="rounded"] { border-radius: 8px; }
 .ebii-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 6px; border-color: var(--dashboard-control-border); accent-color: var(--dashboard-primary); }
 .ebii-dashboard input:is([type="checkbox"], [type="radio"]) { accent-color: var(--dashboard-primary); }
-.ebii-dashboard :where(section, div).bg-white:is(.rounded-2xl, .rounded-xl), .ebii-card {
-  border-width: 1px;
-  border-color: var(--dashboard-border);
-  border-radius: 10px;
-  background: var(--dashboard-surface);
-  box-shadow: 0 5px 10px rgb(2 2 76 / 2%);
-}
-.ebii-dashboard [data-dashboard-card] > h2 { font-size: 16px; line-height: 1.4; }
-.ebii-dashboard [data-dashboard-card] { padding: 18px 20px; }
-.ebii-dashboard [data-workspace-modal] { border-radius: 10px; border-color: var(--dashboard-border); background: var(--dashboard-surface); box-shadow: 0 12px 48px rgb(12 12 45 / 20%); }
 .ebii-dashboard dialog::backdrop { background: rgb(12 12 35 / 55%); }
 .ebii-dashboard :is(table, [data-pagination]) { font-size: 13px; }
 .ebii-dashboard table thead { background: var(--dashboard-muted); }
 .ebii-dashboard table th { font-weight: 600; color: var(--dashboard-heading); }
 .ebii-dashboard table tbody tr { border-color: var(--dashboard-border); }
 .ebii-dashboard table tbody tr:hover { background: var(--dashboard-primary-soft); }
-.ebii-dashboard [data-pagination] button { min-width: 34px; min-height: 34px; border: 1px solid var(--dashboard-border); border-radius: 6px; }
-.ebii-dashboard [data-status-badge] { border-radius: 4px; font-weight: 500; }
-.ebii-dashboard [data-testid="sensor-card"] { background-image: none; border: 1px solid var(--dashboard-border); border-radius: 10px; box-shadow: none; }
 .ebii-dashboard [data-testid="sensor-card"] .sensor-value { font-size: clamp(24px, 2vw, 30px); font-weight: 600; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .ebii-dashboard [data-testid="sensor-card"] .sensor-label { text-transform: none; letter-spacing: normal; color: var(--dashboard-heading); font-size: 13px; }
 .dashboard-stats { gap: 20px; }
@@ -182,8 +179,6 @@ html[data-theme="dark"] .ebii-dashboard :is(.bg-slate-50, .bg-gray-50, .bg-slate
 html[data-theme="dark"] .ebii-dashboard :is(.text-slate-700, .text-slate-800, .text-slate-900, .text-gray-700, .text-gray-800, .text-gray-900) { color: var(--dashboard-heading); }
 html[data-theme="dark"] .ebii-dashboard :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-gray-400, .text-gray-500, .text-gray-600) { color: var(--dashboard-text); }
 html[data-theme="dark"] .ebii-dashboard :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300) { border-color: var(--dashboard-border); }
-html[data-theme="dark"] .ebii-dashboard :is(.text-teal-500, .text-teal-600, .text-teal-700, .text-teal-800, .text-teal-900) { color: var(--dashboard-primary); }
-html[data-theme="dark"] .ebii-dashboard :is(.bg-teal-50, .bg-teal-100) { background-color: var(--dashboard-primary-soft); }
 .ebii-dashboard .petambak-app { background: var(--dashboard-bg); }
 .ebii-dashboard .petambak-main { padding-inline: 12px; }
 .ebii-dashboard .petambak-app .dashboard-overview-grid { grid-template-columns: minmax(0, 1fr); }
@@ -225,7 +220,6 @@ html[data-theme="dark"] .ebii-dashboard :is(.bg-teal-50, .bg-teal-100) { backgro
   .dashboard-stats { gap: 12px; }
   .dashboard-stat { min-height: 140px; }
   .dashboard-footer { padding-inline: 16px; }
-  .ebii-dashboard [data-pagination] button { min-width: 40px; min-height: 44px; }
   .ebii-dashboard .dashboard-workspace-head h1 { font-size: 22px; }
   .ebii-dashboard :is(button, summary, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 44px; }
   .ebii-dashboard :is(input, select, textarea) { font-size: 16px; }

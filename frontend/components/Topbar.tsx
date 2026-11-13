@@ -60,10 +60,10 @@ export default function Topbar({ role, userName, pageTitle, petambakMode, onMode
     </div>
 
     <div className="dashboard-topbar-actions">
-      <div className="dashboard-desktop-preferences"><PreferenceControls /></div>
+      <div className="dashboard-desktop-preferences"><PreferenceControls variant="dashboard" /></div>
       <details key={pageTitle} className="dashboard-mobile-menu" data-guide={role === "petambak" ? "farmer-navigation" : undefined}>
         <summary aria-label={t("Menu")}><Menu className="h-4 w-4" /><span className="dashboard-menu-label"><Text>Menu</Text></span></summary>
-        <nav aria-label={t("Menu dashboard")}><div className="dashboard-mobile-preferences"><PreferenceControls /></div>{menu.map(item => <Link key={item.href} href={item.href} className="dashboard-nav-link" aria-current={item.href === pathname ? "page" : undefined}
+        <nav aria-label={t("Menu dashboard")}><div className="dashboard-mobile-preferences"><PreferenceControls variant="dashboard" /></div>{menu.map(item => <Link key={item.href} href={item.href} className="dashboard-nav-link" aria-current={item.href === pathname ? "page" : undefined}
           onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>{item.icon}<Text>{item.label}</Text></Link>)}
           <button type="button" className="dashboard-mobile-logout dashboard-nav-link w-full" onClick={() => void logout()}><LogOut className="h-4 w-4" /><Text>Keluar</Text></button>
         </nav>

@@ -5,7 +5,7 @@ import MetricChart from "./MetricChart";
 import { METRICS } from "@/lib/operations-types";
 import type { Snapshot, Metric } from "@/lib/operations-types";
 import { chartSeries } from "@/lib/chart-series";
-const inputStyle = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100";
+const inputStyle = "dashboard-field";
 export type MeasuredChartType = "line" | "area" | "bar";
 export default function MeasuredTrend({
   data,
@@ -60,7 +60,7 @@ export default function MeasuredTrend({
       <p className="mt-2 text-xs text-slate-500"><Text>
         {view === "history" ? "Grafik mencakup seluruh periode dengan maksimal 400 titik asli yang mempertahankan minimum dan maksimum. Tabel dan ekspor tetap memuat semua pembacaan." : "Mode realtime menampilkan maksimal 200 pembacaan terbaru dari sumber yang dipilih."}
       </Text> <Text>Jumlah pembacaan</Text>: {series.rawCount}.</p></> : (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 text-center text-sm text-gray-500"><Text>
+        <div className="dashboard-empty"><Text>
           Belum ada pengukuran </Text><Text>{METRICS[metric].label}</Text><Text>. Hubungkan perangkat atau
           masukkan hasil ukur manual.
         </Text></div>

@@ -11,11 +11,11 @@ import EnergyConsumptionChart from "./EnergyConsumptionChart";
 import DataTable from "./DataTable";
 import { Text, usePreferences } from "./PreferencesProvider";
 
-const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800";
+const input = "dashboard-field mt-1";
 const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" });
 const number = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 function Panel({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
-  return <section data-testid={`graph-panel-${id}`} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+  return <section data-testid={`graph-panel-${id}`} className="dashboard-card">
     <h2 className="text-base font-bold text-slate-900"><Text>{title}</Text></h2>
     <p className="mb-5 mt-1 text-xs leading-relaxed text-slate-500"><Text>{description}</Text></p>{children}
   </section>;
@@ -58,7 +58,7 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
     const reading = rows.filter((row) => Number.isFinite(row.values[metric])).reduce<Reading | undefined>((last, row) => !last || row.timestamp > last.timestamp ? row : last, undefined);
     const device = devices.find((item) => item.id === (electric ? electricalSource : waterSource));
     const stale = reading && Date.parse(data.now) - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000;
-    return <div key={metric} data-testid={`graph-latest-${metric}`} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+    return <div key={metric} data-testid={`graph-latest-${metric}`} className="dashboard-panel">
       <p className="text-xs font-semibold text-slate-500"><Text>{METRICS[metric].label}</Text></p>
       <p className="mt-2 text-xl font-bold text-slate-900">{reading ? `${number(reading.values[metric]!)} ${METRICS[metric].unit}` : t("Belum terukur")}</p>
       <p className="mt-1 text-xs text-slate-500">{reading ? `${time.format(Date.parse(reading.timestamp))} WIB` : "—"}</p>
@@ -66,7 +66,7 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
     </div>;
   };
   return <div data-testid="graph-analytics" className="space-y-5" data-water-source={waterSource} data-meter-source={electricalSource}>
-    <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+    <section className="dashboard-card grid gap-4 md:grid-cols-2">
       <label className="text-xs font-semibold text-slate-500"><Text>Sumber kualitas air dan sinyal</Text><select aria-label={t("Sumber kualitas air dan sinyal")} className={input} value={waterSource} onChange={(event) => setWaterChoice(event.target.value)}>
         {waterSources.map((id) => <option key={id} value={id}>{sourceName(id)}</option>)}
       </select></label>
@@ -76,7 +76,7 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
       <div className="md:col-span-2"><DateRangeFilter range={range} /></div>
       <p className="text-xs text-slate-500 md:col-span-2"><Text>Semua grafik memakai sumbu waktu yang sama. Zoom atau geser satu grafik untuk membandingkan panel lain pada rentang yang sama.</Text></p>
     </section>
-    {simulated && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><Text>Panel listrik memakai simulasi efisien yang diberi label. Panel air dan sinyal tetap memakai pengukuran sumber terpilih.</Text></p>}
+    {simulated && <p role="status" className="dashboard-alert dashboard-tone-warning"><Text>Panel listrik memakai simulasi efisien yang diberi label. Panel air dan sinyal tetap memakai pengukuran sumber terpilih.</Text></p>}
     <Panel id="nitrogen" title="1. Senyawa nitrogen" description="Bandingkan Ammonia, Nitrate, dan Nitrite dalam mg/L untuk memantau perubahan senyawa nitrogen.">
       {splitNitrogen ? <><p className="mb-4 text-xs text-slate-500"><Text>Nitrat dipisahkan karena skala nilainya lebih dari 10 kali amonia/nitrit, atau keduanya nol. Perubahan konsentrasi kecil tetap terlihat.</Text></p>
         <div className="grid gap-6 xl:grid-cols-2">{chart(["ammonia", "nitrite"])}{chart(["nitrate"])}</div></> : chart(NITROGEN)}
@@ -95,7 +95,7 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{latestCard("energy", electricRows, true)}
         {[{ label: "Pemakaian tercatat", value: consumption.coveredHours ? `${number(consumption.total)} kWh` : "—" },
           { label: "Pemakaian terbesar", value: peak ? `${number(peak.kwh)} kWh` : "—", note: peak ? `${time.format(peak.at)} WIB` : "" },
-          { label: "Cakupan interval meter", value: `${number(consumption.coveredHours)} ${t("jam")}` }].map((item) => <div key={item.label} className="rounded-xl border border-slate-200 p-4"><p className="text-xs font-semibold text-slate-500"><Text>{item.label}</Text></p><p className="mt-2 text-xl font-bold">{item.value}</p>{"note" in item && <p className="mt-1 text-xs text-slate-500">{item.note}</p>}</div>)}
+          { label: "Cakupan interval meter", value: `${number(consumption.coveredHours)} ${t("jam")}` }].map((item) => <div key={item.label} className="dashboard-panel"><p className="text-xs font-semibold text-slate-500"><Text>{item.label}</Text></p><p className="mt-2 text-xl font-bold">{item.value}</p>{"note" in item && <p className="mt-1 text-xs text-slate-500">{item.note}</p>}</div>)}
       </div>
       <label className="mb-5 block max-w-xs text-xs font-semibold text-slate-500"><Text>Agregasi pemakaian</Text><select className={input} aria-label={t("Agregasi pemakaian")} value={period} onChange={(event) => setAggregation(event.target.value as "hour" | "day")}>
         <option value="hour" disabled={extent[1] - extent[0] > 31 * 86400000}><Text>Per jam</Text></option><option value="day"><Text>Per hari</Text></option>

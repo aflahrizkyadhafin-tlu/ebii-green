@@ -4,12 +4,12 @@ import { Text } from "./PreferencesProvider";
 import { TELEMETRY_METRICS, METRICS } from "@/lib/operations-types";
 import DataTable from "./DataTable";
 
-const codeStyle = "mt-3 overflow-x-auto rounded-lg bg-slate-950 p-4 font-[inherit] text-sm leading-relaxed text-teal-100";
+const codeStyle = "dashboard-code";
 
 function JsonExample({ value }: { value: object }) {
-  return <div className="mt-3 min-w-0 overflow-hidden rounded-xl border border-slate-200">
-    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-teal-700">JSON · UTF-8</div>
-    <pre data-testid="json-example" className="overflow-x-auto bg-white p-4 font-[inherit] text-sm leading-6 text-slate-800"><code>{JSON.stringify(value, null, 2).split("\n").map((line, i) => <span key={i}>{line.split(/("(?:[^"\\]|\\.)*"\s*:)/g).map((part, j) => <span key={j} className={part.endsWith(":") ? "font-bold text-teal-700" : undefined}>{part}</span>)}{"\n"}</span>)}</code></pre>
+  return <div className="dashboard-panel mt-3">
+    <div className="dashboard-text-primary text-xs font-semibold">JSON · UTF-8</div>
+    <pre data-testid="json-example" className="dashboard-code"><code>{JSON.stringify(value, null, 2).split("\n").map((line, i) => <span key={i}>{line.split(/("(?:[^"\\]|\\.)*"\s*:)/g).map((part, j) => <span key={j} className={part.endsWith(":") ? "dashboard-text-primary font-semibold" : undefined}>{part}</span>)}{"\n"}</span>)}</code></pre>
   </div>;
 }
 
@@ -23,9 +23,9 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
     signalDbm: -65, temperature: 28.5, ph: 7.4, ammonia: 0.12, nitrate: 15, nitrite: 0.08,
     do: 6.2, salinity: 15, voltage: 220, current: 0.5, power: 99, energy: 125.5, powerFactor: 0.9, frequently: 50,
   } };
-  const sectionStyle = "rounded-lg border border-slate-200 p-4";
+  const sectionStyle = "dashboard-disclosure";
   return (
-    <section data-testid="device-connection-guide" style={{ fontFamily: '"Times New Roman", Times, serif' }} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm [&_code]:font-[inherit]">
+    <section data-testid="device-connection-guide" className="dashboard-card">
       <div data-testid="device-guide-cover" className="border-b border-slate-200 pb-5 text-center">
         <h2 className="text-lg font-bold text-slate-900"><Text>Panduan koneksi alat ke EBII</Text></h2>
         {deviceName && <p className="mt-2 break-words text-sm font-semibold text-slate-700">{deviceName}</p>}
@@ -37,7 +37,7 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
-          <p className="mt-3"><Text>Admin: Lanjutan → Perangkat & IoT → pilih kolam/tambak → Daftarkan perangkat. Isi Device ID, satu field Client ID / Username MQTT, dan password perangkat pada modal. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
+          <p className="mt-3"><Text>Admin: Operasional → Perangkat & IoT → pilih kolam/tambak → Daftarkan perangkat. Isi Device ID, satu field Client ID / Username MQTT, dan password perangkat pada modal. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
           <p className="mt-2"><Text>Ikon pensil membuka modal edit; Device ID tetap terkunci. Password kosong saat edit mempertahankan kredensial lama. Ikon kunci membuka modal ganti password; isi password baru atau kosongkan untuk membuat password acak. Setelah disimpan, perbarui konfigurasi logger.</Text></p>
           <p className="mt-2"><Text>Password perangkat tersimpan pada konfigurasi logger atau dokumen kredensial privat. Password hanya ditampilkan saat dibuat atau diganti.</Text></p>
           <pre className={codeStyle}>{`Interval: 30 detik (30000 ms)\nWaktu ukur: ISO 8601 UTC, jam sinkron NTP\nStale / offline: ${staleAfterSeconds} / ${offlineAfterSeconds} detik\nSatu koneksi MQTT per Client ID`}</pre>

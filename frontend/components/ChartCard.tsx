@@ -12,7 +12,7 @@ interface ChartCardProps {
 
 export default function ChartCard({ title, subtitle, children, className = "", action }: ChartCardProps) {
   return (
-    <div className={`ebii-card bg-white rounded-xl border border-gray-100 shadow-sm p-5 ${className}`}>
+    <div className={`dashboard-card ${className}`}>
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-sm font-semibold text-gray-700">{title}</h3>
