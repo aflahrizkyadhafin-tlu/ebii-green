@@ -1253,38 +1253,52 @@ html[data-theme="dark"] .public-radial-glow {
 }
 
 /* Login Split Layout (Modeled on app.jala.tech/login) */
+.ebii-public-login {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.ebii-public-login .public-header-nav { min-height: clamp(58px, 7.2svh, 68px); }
+.ebii-public-login .public-logo { width: clamp(96px, 12svh, 116px); height: clamp(48px, 6svh, 58px); }
 .public-login-main {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
-  min-height: calc(100svh - 77px);
 }
 .public-login-story {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 52px clamp(28px, 5vw, 84px);
+  padding: clamp(18px, 2.8svh, 44px) clamp(28px, 4.5vw, 76px);
 }
 .ebii-public .public-login-story-title {
   max-width: 560px;
+  margin-top: clamp(10px, 1.4svh, 16px);
   color: var(--public-ink);
   font-family: "Poppins", var(--font-geist-sans), sans-serif;
-  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-size: clamp(1.45rem, min(2.9vw, 3.8svh), 2.55rem);
   font-weight: 600;
   letter-spacing: -0.025em;
-  line-height: 1.2;
+  line-height: 1.18;
 }
-.public-login-story > p:not(.public-login-story-title) { max-width: 520px; margin-top: 16px; }
+.public-login-story > p:not(.public-login-story-title) {
+  max-width: 520px;
+  margin-top: clamp(8px, 1.3svh, 14px);
+  font-size: clamp(0.875rem, 1.35vw, 0.975rem);
+  line-height: 1.5;
+}
 .public-login-photo {
-  margin-top: 28px;
+  margin-top: clamp(14px, 2.2svh, 24px);
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 20px;
   border: 1px solid var(--public-line);
   background: var(--public-surface);
   box-shadow: var(--public-shadow-blue);
 }
-.public-login-photo > img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.public-login-photo figcaption { padding: 12px 18px; color: var(--public-muted); font-size: 12px; display: flex; justify-content: space-between; }
-.public-login-points { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 22px; }
+.public-login-photo > img { display: block; width: 100%; height: clamp(150px, 30svh, 310px); object-fit: cover; }
+.public-login-photo figcaption { padding: clamp(8px, 1.1svh, 12px) 16px; color: var(--public-muted); font-size: 12px; display: flex; justify-content: space-between; }
+.public-login-points { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: clamp(12px, 2svh, 20px); }
 .public-login-points span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--public-muted); font-weight: 500; }
 .public-login-points svg { color: var(--public-teal); }
 
@@ -1292,22 +1306,22 @@ html[data-theme="dark"] .public-radial-glow {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 36px;
+  padding: clamp(14px, 2.6svh, 40px) clamp(20px, 3vw, 36px);
   background: var(--public-surface);
   border-left: 1px solid var(--public-line);
 }
 .public-login-form-wrap { width: 100%; max-width: 400px; }
-.public-login-form-wrap h1 { margin-top: 8px; font-size: clamp(1.75rem, 2.8vw, 2.25rem); }
-.public-login-form-wrap > p { margin-top: 12px; font-size: 15px; }
-.public-login-welcome { color: var(--public-primary); font-family: "Poppins", var(--font-geist-sans), sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-.public-login-form { display: grid; gap: 20px; margin-top: 28px; }
-.public-login-form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--public-ink); }
+.public-login-form-wrap h1 { margin-top: clamp(4px, 0.7svh, 8px); font-size: clamp(1.375rem, min(2.6vw, 3.6svh), 2.15rem); line-height: 1.18; }
+.public-login-form-wrap > p { margin-top: clamp(6px, 1svh, 10px); font-size: clamp(13px, 1.45vw, 15px); line-height: 1.45; }
+.public-login-welcome { color: var(--public-primary); font-family: "Poppins", var(--font-geist-sans), sans-serif; font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.public-login-form { display: grid; gap: clamp(10px, 1.8svh, 18px); margin-top: clamp(12px, 2.2svh, 24px); }
+.public-login-form label { display: block; margin-bottom: clamp(4px, 0.7svh, 7px); font-size: 13.5px; font-weight: 600; color: var(--public-ink); }
 .public-input-wrap { position: relative; }
-.public-input-wrap > svg { position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; pointer-events: none; color: var(--public-muted); }
+.public-input-wrap > svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; pointer-events: none; color: var(--public-muted); }
 .ebii-public .public-input {
   width: 100%;
-  min-height: 52px;
-  padding: 13px 52px 13px 46px;
+  min-height: clamp(46px, 6.4svh, 52px);
+  padding: 10px 50px 10px 44px;
   border: 1px solid var(--public-control);
   border-radius: 12px;
   background: var(--public-bg);
@@ -1318,8 +1332,9 @@ html[data-theme="dark"] .public-radial-glow {
 .public-input::placeholder { color: var(--public-muted); opacity: 0.85; }
 .public-password-toggle {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
   display: grid;
   place-items: center;
   width: 44px;
@@ -1329,28 +1344,28 @@ html[data-theme="dark"] .public-radial-glow {
 }
 .public-password-toggle:hover { background: var(--public-soft); color: var(--public-primary); }
 .public-login-error {
-  padding: 12px 16px;
+  padding: 10px 14px;
   border: 1px solid var(--public-danger);
   border-radius: 12px;
   background: var(--public-danger-bg);
   color: var(--public-danger) !important;
-  font-size: 14px;
+  font-size: 13px;
 }
-.public-login-submit { width: 100%; min-height: 52px; }
-.public-login-help { margin-top: 22px !important; padding-top: 20px; border-top: 1px solid var(--public-line); font-size: 14px !important; }
+.public-login-submit { width: 100%; min-height: clamp(46px, 6.6svh, 52px); }
+.public-login-help { margin-top: clamp(10px, 2svh, 20px) !important; padding-top: clamp(10px, 1.8svh, 18px); border-top: 1px solid var(--public-line); font-size: clamp(12.5px, 1.35vw, 14px) !important; line-height: 1.45; }
 .public-login-guest {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-top: 14px;
+  margin-top: clamp(2px, 1svh, 10px);
   color: var(--public-primary);
   font-size: 14px;
   font-weight: 600;
 }
 .public-login-guest:hover { text-decoration: underline; }
-.public-login-security { display: flex; justify-content: center; align-items: flex-start; gap: 8px; margin-top: 18px !important; font-size: 12px !important; text-align: center; }
+.public-login-security { display: flex; justify-content: center; align-items: flex-start; gap: 8px; margin-top: clamp(4px, 1.2svh, 12px) !important; font-size: 12px !important; line-height: 1.4; text-align: center; }
 .public-login-security svg { flex-shrink: 0; margin-top: 2px; color: var(--public-teal); }
 
 /* Responsive Breakpoints */
@@ -1373,8 +1388,8 @@ html[data-theme="dark"] .public-radial-glow {
   .public-stage-grid, .public-insight-grid, .public-values-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .public-parameter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .public-login-main { grid-template-columns: 0.95fr 1.05fr; }
-  .public-login-story { padding: 36px 26px; }
-  .public-login-form-section { padding: 36px 26px; }
+  .public-login-story { padding: clamp(18px, 2.5svh, 32px) 24px; }
+  .public-login-form-section { padding: clamp(14px, 2.5svh, 32px) 24px; }
   .public-footer-grid { grid-template-columns: 1fr 1fr 1fr; }
   .public-footer-grid > div:first-child { grid-column: 1 / -1; }
 }
@@ -1383,6 +1398,8 @@ html[data-theme="dark"] .public-radial-glow {
   .public-container { width: calc(100% - 32px); }
   .public-header-nav { min-height: 70px; gap: 10px; }
   .ebii-public .public-logo { width: 118px; height: 58px; }
+  .ebii-public-login .public-header-nav { min-height: 56px; }
+  .ebii-public-login .public-logo { width: 96px; height: 48px; }
   .public-header-actions { gap: 8px; }
   .public-back span { display: none; }
   .public-hero-dark { min-height: auto; padding-block: 52px 48px; }
@@ -1399,13 +1416,19 @@ html[data-theme="dark"] .public-radial-glow {
   .public-tech-strip { grid-template-columns: 1fr; }
   .public-footer-grid { grid-template-columns: 1fr 1fr; gap: 24px; }
   .public-footer-grid > div:first-child { grid-column: 1 / -1; }
-  .public-login-main { display: block; min-height: calc(100svh - 71px); background: var(--public-surface); }
+  .public-login-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; background: var(--public-surface); }
   .public-login-story { display: none; }
-  .public-login-form-section { border-left: 0; padding: 36px 20px max(36px, env(safe-area-inset-bottom)); }
+  .public-login-form-section { flex: 1 1 auto; border-left: 0; padding: clamp(10px, 2svh, 24px) 18px max(12px, env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 359px) {
   .ebii-public .public-logo { width: 108px; height: 54px; }
+  .ebii-public-login .public-logo { width: 92px; height: 46px; }
+  .public-login-form-section { padding: 10px 14px max(10px, env(safe-area-inset-bottom)); }
+  .public-login-form-wrap h1 { font-size: 1.25rem; }
+  .public-login-form-wrap > p { font-size: 12.5px; }
+  .public-login-form { gap: 10px; margin-top: 10px; }
+  .public-login-help { font-size: 12px !important; }
   .public-parameter-grid, .public-banner-stats { grid-template-columns: 1fr; }
 }
 

@@ -17,7 +17,7 @@ export default function PublicShell({
   mainClassName?: string;
 }) {
   return (
-    <div className="ebii-public">
+    <div className={login && hideFooter ? "ebii-public ebii-public-login" : "ebii-public"}>
       <PublicHeader login={login} />
       <main id="konten" tabIndex={-1} className={mainClassName}>
         {children}
