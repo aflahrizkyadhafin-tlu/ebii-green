@@ -35,7 +35,7 @@ try {
     .getByRole("textbox", { name: "Nomor HP", exact: true })
     .fill("081234560001");
   await page
-    .getByRole("textbox", { name: "Password Tampilkan password", exact: true })
+    .getByLabel("Password", { exact: true })
     .fill(process.env.EBII_TEST_ADMIN_PASSWORD || "Admin123!");
   await page
     .getByRole("button", { name: "Masuk Dashboard", exact: true })
@@ -260,7 +260,7 @@ try {
   farmerPage.on("pageerror", (error) => errors.push(error.message));
   await farmerPage.goto(base + "/login");
   await farmerPage.getByRole("textbox", { name: "Nomor HP", exact: true }).fill("081234560002");
-  await farmerPage.getByRole("textbox", { name: "Password Tampilkan password", exact: true }).fill("Budi123!");
+  await farmerPage.getByLabel("Password", { exact: true }).fill("Budi123!");
   await farmerPage.getByRole("button", { name: "Masuk Dashboard", exact: true }).click();
   await farmerPage.getByTestId("latest-dashboard").waitFor();
   check(await farmerPage.getByRole("button", { name: "Tampilan Detail", exact: true }).isVisible(), "Petambak defaults to the latest simple view");
