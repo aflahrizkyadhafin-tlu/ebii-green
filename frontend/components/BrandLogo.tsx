@@ -14,6 +14,7 @@ export default function BrandLogo({
       width={1774}
       height={887}
       unoptimized
+      loading="eager"
       className={`h-auto object-contain ${className}`}
     />
   );

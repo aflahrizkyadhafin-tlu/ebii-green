@@ -1,10 +1,7 @@
 "use client";
 
-import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useState } from "react";
 import Link from "next/link";
-import BrandLogo from "@/components/BrandLogo";
-import PreferenceControls from "@/components/PreferenceControls";
 import {
   Activity,
   ArrowRight,
@@ -15,452 +12,518 @@ import {
   Gauge,
   Leaf,
   Lock,
+  Radio,
   ShieldCheck,
   Sparkles,
   Thermometer,
+  Waves,
   Wifi,
   Zap,
 } from "lucide-react";
+import { Text, usePreferences } from "@/components/PreferencesProvider";
+import PublicShell from "@/components/PublicShell";
 
 type PreviewKey = "monitoring" | "ai" | "energy";
 
-const QUICK_STATS = [
-  { value: "6", label: "Parameter terukur", icon: <Droplets className="h-4 w-4" /> },
-  { value: "24/7", label: "Pemantauan", icon: <Activity className="h-4 w-4" /> },
-  { value: "40%", label: "Potensi hemat energi", icon: <Zap className="h-4 w-4" /> },
-];
+const DEMO_SCENARIOS = [
+  {
+    id: "nila-pagi",
+    label: "Kolam Nila · Data Demo",
+    temp: 28.5,
+    ph: 7.4,
+    do: 6.2,
+    salinity: 0.5,
+    ammonia: 0.002,
+    nitrate: 15,
+    nitrite: 0.01,
+    signal: -65,
+    energy: 125.5,
+    power: 750,
+    insight: "Contoh kondisi stabil pada seluruh pembacaan demonstrasi; teruskan pemantauan berkala.",
+  },
+  {
+    id: "vaname-sore",
+    label: "Tambak Vaname · Data Demo",
+    temp: 29.8,
+    ph: 7.9,
+    do: 5.4,
+    salinity: 18,
+    ammonia: 0.018,
+    nitrate: 22,
+    nitrite: 0.04,
+    signal: -71,
+    energy: 312.8,
+    power: 1480,
+    insight: "Simulasi beban sore: pastikan durasi aerator seimbang dan perhatikan pembacaan nitrit.",
+  },
+] as const;
 
-const DEMO_SENSORS = [
-  { label: "Signal", value: "-65", unit: "dBm", icon: <Wifi className="h-3.5 w-3.5" />, status: "Contoh RSSI" },
-  { label: "Temp", value: "29.4", unit: "°C", icon: <Thermometer className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "pH", value: "7.6", unit: "", icon: <Gauge className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "Ammonia", value: "0.42", unit: "mg/L", icon: <Droplets className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "Nitrate", value: "12.5", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "Nitrite", value: "0.18", unit: "mg/L", icon: <Activity className="h-3.5 w-3.5" />, status: "Normal" },
-  { label: "DO", value: "6.2", unit: "mg/L", icon: <Droplets className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
-  { label: "Salinitas", value: "15", unit: "ppt", icon: <Droplets className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
-  { label: "Meter kumulatif", value: "125.5", unit: "kWh", icon: <Zap className="h-3.5 w-3.5" />, status: "Contoh pengukuran" },
-];
-
-const TOUR_ITEMS: {
-  key: PreviewKey;
-  title: string;
-  eyebrow: string;
-  desc: string;
-  icon: React.ReactNode;
-  benefit: string;
-}[] = [
+const TOUR_ITEMS: { key: PreviewKey; title: string; eyebrow: string; desc: string; benefit: string }[] = [
   {
     key: "monitoring",
     eyebrow: "Sensor IoT",
     title: "Monitoring kualitas air",
-    desc: "Pantau parameter penting secara ringkas dengan status yang mudah dibaca petambak.",
-    icon: <Activity className="h-5 w-5" />,
-    benefit: "Data sensor dan indikator kondisi terkini",
+    desc: "Pantau delapan parameter kualitas air, sinyal dBm, dan status kolam yang dihitung otomatis dari threshold.",
+    benefit: "Pembacaan sensor beserta waktu ukur tanpa nilai buatan",
   },
   {
     key: "ai",
     eyebrow: "AI Insight",
-    title: "Prediksi dan peramalan",
-    desc: "Prediksi menjelaskan nilai saat ini, sementara forecast membantu melihat arah kondisi ke depan.",
-    icon: <Brain className="h-5 w-5" />,
-    benefit: "Rekomendasi tindakan lebih cepat dipahami",
+    title: "Rekomendasi, prediksi & peramalan",
+    desc: "Pisahkan rekomendasi berbasis aturan, estimasi snapshot saat ini, dan proyeksi tren dengan evaluasi MAE.",
+    benefit: "Penjelasan transparan untuk keputusan operasional lebih cepat",
   },
   {
     key: "energy",
-    eyebrow: "Green Impact",
-    title: "Energi dan karbon",
-    desc: "Lihat penggunaan aerator, penghematan energi, dan estimasi karbon yang berhasil dicegah.",
-    icon: <Leaf className="h-5 w-5" />,
-    benefit: "Operasi efisien dan lebih berkelanjutan",
+    eyebrow: "Green System",
+    title: "Energi aerator & jejak karbon",
+    desc: "Baca daya aktif, tegangan, arus, kWh kumulatif aerator, serta estimasi emisi CO₂e dari meter terpasang.",
+    benefit: "Audit pemakaian listrik aerator lebih terarah",
   },
 ];
 
 const WORKFLOW = [
-  { title: "Sensor membaca air", desc: "Tujuh parameter air, Signal, dan meter energi dicatat; status air dihitung sistem.", icon: <Droplets className="h-5 w-5" /> },
-  { title: "Data terkirim aman", desc: "Gateway IoT menghubungkan kolam/tambak ke platform.", icon: <Wifi className="h-5 w-5" /> },
-  { title: "AI memberi insight", desc: "Prediction dan forecast mendukung keputusan.", icon: <Brain className="h-5 w-5" /> },
-  { title: "Tindakan lebih tepat", desc: "Aerasi dan energi dapat dioptimalkan.", icon: <Zap className="h-5 w-5" /> },
+  { icon: Droplets, title: "Sensor membaca air", desc: "Tujuh parameter air, sinyal dBm, dan enam metrik meter listrik dicatat secara berkala." },
+  { icon: Wifi, title: "Data terkirim aman", desc: "Gateway IoT mengirim telemetri lewat MQTT over WSS atau HTTPS dengan proteksi duplikasi." },
+  { icon: Brain, title: "AI memberi insight", desc: "Rekomendasi, prediksi snapshot, dan peramalan deret waktu mendukung evaluasi kondisi." },
+  { icon: Zap, title: "Tindakan lebih tepat", desc: "Operator menindaklanjuti aerasi, jadwal brush, atau peringatan WhatsApp sesuai threshold." },
 ];
 
-const PARAMETERS = [
-  { name: "Signal (dBm)", desc: "RSSI perangkat", icon: <Wifi className="h-4 w-4" /> },
-  { name: "Temp (°C)", desc: "Kondisi termal", icon: <Thermometer className="h-4 w-4" /> },
-  { name: "pH", desc: "Keseimbangan air", icon: <Gauge className="h-4 w-4" /> },
-  { name: "Ammonia (mg/L)", desc: "Limbah organik", icon: <Droplets className="h-4 w-4" /> },
-  { name: "Nitrate (mg/L)", desc: "Hasil nitrifikasi", icon: <Activity className="h-4 w-4" /> },
-  { name: "Nitrite (mg/L)", desc: "Risiko toksisitas", icon: <Activity className="h-4 w-4" /> },
-  { name: "DO (mg/L)", desc: "Oksigen terlarut", icon: <Droplets className="h-4 w-4" /> },
-  { name: "Salinitas (ppt)", desc: "Kadar garam", icon: <Droplets className="h-4 w-4" /> },
-  { name: "Meter kumulatif (kWh)", desc: "Energi listrik terukur", icon: <Zap className="h-4 w-4" /> },
-  { name: "Status", desc: "Kondisi berdasarkan data dan batas", icon: <ShieldCheck className="h-4 w-4" /> },
+const TELEMETRY_LIST = [
+  { icon: Thermometer, name: "Temp (°C)", desc: "Kondisi termal air kolam" },
+  { icon: Gauge, name: "pH", desc: "Keseimbangan asam-basa air" },
+  { icon: Waves, name: "DO (mg/L)", desc: "Kadar oksigen terlarut" },
+  { icon: Droplets, name: "Salinitas (ppt)", desc: "Kadar garam sesuai komoditas" },
+  { icon: Droplets, name: "Amonia (mg/L)", desc: "Pemantauan amonia bebas NH₃" },
+  { icon: Activity, name: "Nitrit (mg/L)", desc: "Indikator risiko toksisitas" },
+  { icon: Activity, name: "Nitrat (mg/L)", desc: "Akumulasi senyawa nitrifikasi" },
+  { icon: Wifi, name: "Signal (dBm)", desc: "Kekuatan RSSI perangkat" },
+  { icon: Zap, name: "Meter kumulatif (kWh)", desc: "Total konsumsi listrik aerator" },
+  { icon: ShieldCheck, name: "Status & Tegangan", desc: "Evaluasi threshold & kelistrikan" },
 ];
 
 const ACCESS_INFO = [
   {
+    icon: Eye,
     title: "Yang dapat dilihat",
-    desc: "Alur sistem, contoh sensor, insight AI, dan dampak energi dalam bentuk data demo.",
-    icon: <Eye className="h-5 w-5" />,
-    style: "bg-teal-50 border-teal-100 text-teal-700",
+    desc: "Alur sistem, contoh delapan sensor air, meter listrik simulasi, tur fitur AI, dan pratinjau energi.",
   },
   {
-    title: "Data tetap aman",
-    desc: "Mode tamu tidak menampilkan data kolam/tambak nyata atau informasi operasional pengguna.",
-    icon: <ShieldCheck className="h-5 w-5" />,
-    style: "bg-emerald-50 border-emerald-100 text-emerald-700",
+    icon: ShieldCheck,
+    title: "Data mitra tetap terlindungi",
+    desc: "Mode tamu terisolasi sepenuhnya dan tidak membuka data kolam nyata atau log pengguna terdaftar.",
   },
   {
-    title: "Aksi memerlukan akun",
-    desc: "Kontrol aerator, report detail, dan dashboard penuh tersedia setelah masuk.",
-    icon: <Lock className="h-5 w-5" />,
-    style: "bg-indigo-50 border-indigo-100 text-indigo-700",
+    icon: Lock,
+    title: "Aksi operasional perlu akun",
+    desc: "Pengubahan threshold, kontrol brush pengaman, logbook budidaya, dan laporan lengkap memerlukan login.",
   },
 ];
 
-function LivePreview() {
-  return (
-    <div className="relative rounded-[28px] border border-white/70 bg-white p-4 shadow-2xl shadow-teal-900/10 sm:p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400"><Text>Demo Kolam/Tambak · data ilustrasi</Text></p>
-          <p className="mt-1 text-sm font-semibold text-gray-800"><Text>Ringkasan Kondisi Air</Text></p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dot-pulse" /><Text>
-          Demo Aktif
-        </Text></span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        {DEMO_SENSORS.map((sensor) => (
-          <div key={sensor.label} className="rounded-xl border border-gray-100 bg-gray-50/80 p-3">
-            <div className="flex items-center gap-1.5 text-gray-400">
-              {sensor.icon}
-              <span className="text-[10px] font-semibold"><Text>{sensor.label}</Text></span>
-            </div>
-            <div className="mt-2 flex items-baseline gap-1">
-              <p className="text-lg font-bold text-gray-900">{sensor.value}</p>
-              <span className="text-[10px] text-gray-400">{sensor.unit}</span>
-            </div>
-            <span className="mt-1 inline-block text-[10px] font-semibold text-emerald-600"><Text>{sensor.status}</Text></span>
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700"><Text>Status: Normal · Data demo</Text></p>
-      <div className="mt-3 rounded-xl bg-teal-950 p-3 text-white">
-        <div className="flex items-center justify-between text-[10px]">
-          <span className="font-semibold text-teal-200"><Text>Tren Ammonia - 12 jam</Text></span>
-          <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 font-semibold text-emerald-300"><Text>Stabil</Text></span>
-        </div>
-        <div className="mt-4 flex h-12 items-end gap-1.5">
-          {[34, 40, 48, 54, 62, 70, 59, 50, 43, 37].map((height, index) => (
-            <div key={index} className="flex-1 rounded-t bg-teal-400/70" style={{ height: `${height}%` }} />
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-3 flex items-center gap-2 rounded-xl border border-purple-100 bg-purple-50 p-3">
-        <Brain className="h-4 w-4 shrink-0 text-purple-600" />
-        <p className="text-[11px] text-purple-800">
-          <span className="font-bold"><Text>AI Insight:</Text></span><Text> kondisi saat ini normal, lanjutkan pemantauan rutin.
-        </Text></p>
-      </div>
-    </div>
-  );
-}
-
-function PreviewPanel({ selected }: { selected: PreviewKey }) {
-  if (selected === "ai") {
-    return (
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-teal-100 bg-teal-50/60 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-teal-600"><Text>Prediction - Sekarang</Text></p>
-          <p className="mt-3 text-3xl font-bold text-gray-900"><Text>0.42 </Text><span className="text-sm font-medium text-gray-400"><Text>mg/L</Text></span></p>
-          <p className="mt-1 text-xs text-gray-500"><Text>Estimasi Ammonia pada snapshot aktif</Text></p>
-          <span className="mt-4 inline-flex rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold text-emerald-700"><Text>
-            Status Normal
-          </Text></span>
-        </div>
-        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-indigo-600"><Text>Forecast - 12 Jam</Text></p>
-          <div className="mt-4 flex h-14 items-end gap-2">
-            {[30, 40, 45, 54, 66, 72].map((height, index) => (
-              <div key={index} className="flex-1 rounded-t-md bg-indigo-400/70" style={{ height: `${height}%` }} />
-            ))}
-          </div>
-          <div className="mt-3 flex justify-between text-[10px] text-gray-400">
-            <span><Text>Saat ini</Text></span>
-            <span><Text>+12 jam</Text></span>
-          </div>
-          <p className="mt-3 text-xs text-indigo-800"><span className="font-bold"><Text>Waspada:</Text></span><Text> tren meningkat, pantau jadwal pakan.</Text></p>
-        </div>
-      </div>
-    );
-  }
-
-  if (selected === "energy") {
-    return (
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { label: "Energi Dihemat", value: "37%", detail: "vs baseline", color: "text-teal-700 bg-teal-50" },
-          { label: "CO2 Dicegah", value: "456 kg", detail: "per bulan", color: "text-emerald-700 bg-emerald-50" },
-          { label: "Jam Aerator", value: "18 jam", detail: "hari ini", color: "text-amber-700 bg-amber-50" },
-        ].map((metric) => (
-          <div key={metric.label} className={`rounded-2xl p-5 ${metric.color}`}>
-            <p className="text-[10px] font-bold uppercase tracking-wide opacity-70"><Text>{metric.label}</Text></p>
-            <p className="mt-3 text-2xl font-bold">{metric.value}</p>
-            <p className="mt-1 text-xs opacity-70"><Text>{metric.detail}</Text></p>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-4">
-      {DEMO_SENSORS.map((sensor) => (
-        <div key={sensor.label} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600">{sensor.icon}</div>
-          <p className="mt-3 text-xs font-semibold text-gray-500"><Text>{sensor.label}</Text></p>
-          <p className="mt-1 text-xl font-bold text-gray-900">{sensor.value}<span className="ml-1 text-xs font-medium text-gray-400">{sensor.unit}</span></p>
-          <p className="mt-2 text-[11px] font-semibold text-emerald-600"><Text>{sensor.status}</Text></p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function GuestPage() {
-  const { t } = usePreferences();
+  const { t, language } = usePreferences();
+  const [scenarioId, setScenarioId] = useState<string>(DEMO_SCENARIOS[0].id);
   const [selectedPreview, setSelectedPreview] = useState<PreviewKey>("monitoring");
+
+  const scenario = DEMO_SCENARIOS.find((item) => item.id === scenarioId) ?? DEMO_SCENARIOS[0];
   const activeTour = TOUR_ITEMS.find((item) => item.key === selectedPreview) ?? TOUR_ITEMS[0];
 
-  return (
-    <main className="min-h-screen overflow-x-hidden bg-background text-gray-900">
-      <nav className="fixed inset-x-0 top-0 z-50 border-b border-teal-100/80 bg-white/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3.5 sm:px-6">
-          <Link href="/" aria-label={t("EBII Green System · Beranda")} className="shrink-0">
-            <BrandLogo className="w-20 sm:w-48" />
-          </Link>
-          <div className="hidden items-center gap-7 text-sm font-medium text-gray-500 md:flex">
-            <a href="#fitur" className="transition-colors hover:text-teal-700"><Text>Fitur</Text></a>
-            <a href="#alur" className="transition-colors hover:text-teal-700"><Text>Cara Kerja</Text></a>
-            <a href="#akses" className="transition-colors hover:text-teal-700"><Text>Akses Tamu</Text></a>
-          </div>
-          <div className="flex shrink-0 items-center gap-2"><PreferenceControls /><Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-teal-700 sm:text-sm"
-          ><Text>
-            Masuk
-            </Text><ArrowRight className="h-3.5 w-3.5" />
-          </Link></div>
-        </div>
-      </nav>
+  const fmt = (value: number, decimals = 2) =>
+    new Intl.NumberFormat(language === "id" ? "id-ID" : "en-US", {
+      minimumFractionDigits: Number.isInteger(value) ? 0 : Math.min(decimals, 2),
+      maximumFractionDigits: decimals,
+    }).format(value);
 
-      <section className="relative overflow-hidden pb-14 pt-28 sm:pb-20 sm:pt-32">
-        <div className="absolute -left-24 top-20 h-80 w-80 rounded-full bg-teal-200/35 blur-3xl" />
-        <div className="absolute right-0 top-0 h-96 w-96 rounded-full bg-emerald-200/25 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-5 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
-          <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-3.5 py-2 text-xs font-semibold text-teal-700 shadow-sm">
-              <Eye className="h-3.5 w-3.5" /><Text>
-              Mode Tamu - jelajahi demo dengan nyaman
-            </Text></div>
-            <h1 className="max-w-xl text-4xl font-bold leading-[1.12] tracking-tight text-gray-950 sm:text-5xl"><Text>
-              Kenali kolam/tambak cerdas dengan cara yang lebih
-              </Text><span className="bg-linear-to-r from-teal-600 to-emerald-500 bg-clip-text text-transparent"><Text> sederhana dan hijau.</Text></span>
+  const previewSensors = [
+    { label: "Temp", value: fmt(scenario.temp, 1), unit: "°C" },
+    { label: "pH", value: fmt(scenario.ph, 1), unit: "" },
+    { label: "DO", value: fmt(scenario.do, 1), unit: "mg/L" },
+    { label: "Salinitas", value: fmt(scenario.salinity, 1), unit: "ppt" },
+    { label: "Amonia (NH₃)", value: fmt(scenario.ammonia, 3), unit: "mg/L" },
+    { label: "Nitrit (NO₂)", value: fmt(scenario.nitrite, 2), unit: "mg/L" },
+    { label: "Signal", value: fmt(scenario.signal, 0), unit: "dBm" },
+    { label: "Meter kumulatif", value: fmt(scenario.energy, 1), unit: "kWh" },
+  ];
+
+  return (
+    <PublicShell>
+      {/* Subhero Mode Tamu */}
+      <section className="public-subhero public-wave-bg" aria-labelledby="guest-title">
+        <div className="public-container public-subhero-inner">
+          <div className="public-subhero-copy">
+            <span className="public-eyebrow">
+              <Eye size={16} aria-hidden="true" />
+              <Text>Mode Tamu · Data Demo</Text>
+            </span>
+            <h1 id="guest-title">
+              <Text>Jelajahi sistem pemantauan kolam dalam</Text>{" "}
+              <span className="public-accent">
+                <Text>simulasi interaktif yang aman.</Text>
+              </span>
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-gray-600 sm:text-base"><Text>
-              Lihat bagaimana EBII membantu memantau kualitas air, membaca insight AI, dan mengurangi penggunaan energi. Semua yang tampil pada mode ini adalah data demo yang aman untuk dieksplorasi.
-            </Text></p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a
-                href="#fitur"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition-all hover:-translate-y-0.5 hover:bg-teal-700"
-              ><Text>
-                Mulai Jelajahi Demo
-                </Text><ArrowRight className="h-4 w-4" />
-              </a>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 transition-colors hover:border-teal-200 hover:bg-teal-50"
-              ><Text>
-                Masuk ke Dashboard
-              </Text></Link>
-            </div>
-            <div className="mt-9 grid grid-cols-3 gap-2.5 sm:max-w-lg sm:gap-3">
-              {QUICK_STATS.map((stat) => (
-                <div key={stat.label} className="rounded-xl border border-white bg-white/80 p-3 shadow-sm">
-                  <div className="flex items-center gap-1.5 text-teal-600">
-                    {stat.icon}
-                    <p className="text-lg font-bold text-gray-900">{stat.value}</p>
-                  </div>
-                  <p className="mt-1 text-[10px] font-medium text-gray-500 sm:text-[11px]"><Text>{stat.label}</Text></p>
-                </div>
+            <p>
+              <Text>
+                Lihat bagaimana EBII menampilkan parameter kualitas air, evaluasi AI, serta pelacakan energi aerator. Seluruh nilai di halaman ini berlabel Data Demo tanpa menghubungkan data tambak nyata.
+              </Text>
+            </p>
+
+            <div className="public-pond-switcher" role="group" aria-label={t("Pilih skenario demo")}>
+              {DEMO_SCENARIOS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={scenario.id === item.id}
+                  onClick={() => setScenarioId(item.id)}
+                >
+                  <Text>{item.label}</Text>
+                </button>
               ))}
             </div>
+
+            <div className="public-actions">
+              <a href="#fitur" className="public-button">
+                <Text>Tur Fitur Interaktif</Text>
+                <ArrowRight size={17} aria-hidden="true" />
+              </a>
+              <Link href="/login" className="public-button public-button-outline">
+                <Text>Masuk Dashboard</Text>
+              </Link>
+            </div>
+
+            <div className="public-mini-stats">
+              <div className="public-mini-stat">
+                <strong>8</strong>
+                <span>
+                  <Text>Parameter air &amp; RSSI</Text>
+                </span>
+              </div>
+              <div className="public-mini-stat">
+                <strong>
+                  <Text>30 detik</Text>
+                </strong>
+                <span>
+                  <Text>Interval kirim IoT</Text>
+                </span>
+              </div>
+              <div className="public-mini-stat">
+                <strong>3</strong>
+                <span>
+                  <Text>Ruang analisis AI</Text>
+                </span>
+              </div>
+            </div>
           </div>
-          <LivePreview />
+
+          <div className="public-device-frame" aria-live="polite">
+            <div className="public-preview-head">
+              <strong>
+                <Text>Ringkasan Kondisi Air</Text>
+              </strong>
+              <span>
+                <Text>Data Demo</Text>
+              </span>
+            </div>
+            <dl className="public-preview-metrics">
+              {previewSensors.slice(0, 6).map((sensor) => (
+                <div key={sensor.label}>
+                  <dt>
+                    <Text>{sensor.label}</Text>
+                  </dt>
+                  <dd>
+                    {sensor.value} {sensor.unit && <small>{sensor.unit}</small>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="public-note-banner">
+              <Brain size={18} aria-hidden="true" />
+              <span>
+                <Text>{scenario.insight}</Text>
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section id="fitur" className="border-y border-gray-100 bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700">
-              <Sparkles className="h-3.5 w-3.5" /><Text>
-              Tur Produk Singkat
-            </Text></div>
-            <h2 className="text-2xl font-bold text-gray-900 sm:text-3xl"><Text>Pilih apa yang ingin Anda lihat</Text></h2>
-            <p className="mt-3 text-sm text-gray-500"><Text>Preview ini membantu tamu memahami fungsi inti sistem tanpa perlu mengakses data operasional.</Text></p>
+      {/* Interactive Feature Tour */}
+      <section id="fitur" className="public-section public-section-tinted" aria-labelledby="guest-tour-title">
+        <div className="public-container">
+          <div className="public-section-heading">
+            <span className="public-eyebrow">
+              <Sparkles size={15} aria-hidden="true" />
+              <Text>Tur Produk Singkat</Text>
+            </span>
+            <h2 id="guest-tour-title">
+              <Text>Pilih modul yang ingin</Text>{" "}
+              <span className="public-accent">
+                <Text>Anda tinjau lebih dekat.</Text>
+              </span>
+            </h2>
+            <p>
+              <Text>Gunakan tab di samping untuk melihat pratinjau sensor, peramalan AI, maupun efisiensi energi.</Text>
+            </p>
           </div>
 
-          <div className="mt-10 grid gap-5 lg:grid-cols-[0.88fr_1.12fr]">
-            <div className="space-y-2.5">
+          <div className="public-app-showcase">
+            <div className="public-accordion-list">
               {TOUR_ITEMS.map((item) => {
-                const active = item.key === selectedPreview;
+                const isActive = item.key === selectedPreview;
                 return (
                   <button
                     key={item.key}
+                    type="button"
+                    className="public-accordion-btn"
+                    aria-expanded={isActive}
                     onClick={() => setSelectedPreview(item.key)}
-                    className={`w-full rounded-2xl border p-4 text-left transition-all ${
-                      active
-                        ? "border-teal-200 bg-teal-50 shadow-sm"
-                        : "border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50"
-                    }`}
                   >
-                    <div className="flex gap-3">
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                        active ? "bg-teal-600 text-white" : "bg-gray-50 text-gray-500"
-                      }`}>
-                        {item.icon}
-                      </div>
-                      <div>
-                        <p className={`text-[10px] font-bold uppercase tracking-wide ${active ? "text-teal-600" : "text-gray-400"}`}><Text>{item.eyebrow}</Text></p>
-                        <p className="mt-0.5 text-sm font-bold text-gray-800"><Text>{item.title}</Text></p>
-                        <p className="mt-1 text-xs leading-relaxed text-gray-500"><Text>{item.desc}</Text></p>
-                      </div>
+                    <div className="public-accordion-row">
+                      <span className="public-accordion-title">
+                        <Radio size={17} aria-hidden="true" />
+                        <Text>{item.title}</Text>
+                      </span>
+                      <span className="public-accordion-badge">
+                        <Text>{item.eyebrow}</Text>
+                      </span>
                     </div>
+                    <p className="public-accordion-desc">
+                      <Text>{item.desc}</Text>
+                    </p>
                   </button>
                 );
               })}
             </div>
-            <div className="rounded-3xl border border-gray-100 bg-background p-5 sm:p-7">
-              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+
+            <div className="public-device-frame" aria-live="polite">
+              <div className="public-preview-head">
+                <strong>
+                  <Text>{activeTour.title}</Text>
+                </strong>
+                <span>
+                  <Text>Data Demo</Text>
+                </span>
+              </div>
+
+              {selectedPreview === "monitoring" && (
+                <dl className="public-preview-metrics">
+                  {previewSensors.map((sensor) => (
+                    <div key={sensor.label}>
+                      <dt>
+                        <Text>{sensor.label}</Text>
+                      </dt>
+                      <dd>
+                        {sensor.value} {sensor.unit && <small>{sensor.unit}</small>}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {selectedPreview === "ai" && (
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal-600"><Text>Preview Interaktif</Text></p>
-                  <h3 className="mt-2 text-lg font-bold text-gray-900"><Text>{activeTour.title}</Text></h3>
-                  <p className="mt-1 text-xs text-gray-500"><Text>{activeTour.benefit}</Text></p>
-                </div>
-                <span className="rounded-full border border-teal-100 bg-white px-3 py-1 text-[10px] font-bold text-teal-700"><Text>Data Demo</Text></span>
-              </div>
-              <PreviewPanel selected={selectedPreview} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="alur" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-600"><Text>Cara Kerja</Text></p>
-              <h2 className="mt-2 text-2xl font-bold text-gray-900"><Text>Dari air kolam/tambak menjadi keputusan</Text></h2>
-            </div>
-            <p className="max-w-md text-sm leading-relaxed text-gray-500"><Text>
-              Alur yang sederhana untuk pengguna, ditopang monitoring, model AI, dan kontrol operasional.
-            </Text></p>
-          </div>
-          <div className="mt-9 grid gap-3 md:grid-cols-4">
-            {WORKFLOW.map((step, index) => (
-              <div key={step.title} className="relative rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
-                    {step.icon}
+                  <dl className="public-preview-metrics">
+                    <div>
+                      <dt>
+                        <Text>Prediksi Snapshot (Amonia)</Text>
+                      </dt>
+                      <dd>
+                        {fmt(scenario.ammonia, 3)} <small>mg/L</small>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <Text>Proyeksi Horizon</Text>
+                      </dt>
+                      <dd>
+                        30m – 6h <small>Time-Series</small>
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="public-bars" aria-hidden="true">
+                    {[34, 42, 46, 55, 62, 58, 52].map((height, idx) => (
+                      <span key={idx} style={{ height: `${height}%` }} />
+                    ))}
                   </div>
-                  <span className="text-xl font-bold text-teal-100"><Text>0</Text>{index + 1}</span>
+                  <div className="public-note-banner">
+                    <Brain size={18} aria-hidden="true" />
+                    <span>
+                      <Text>Evaluasi model diukur memakai MAE kronologis pada 25% data uji terbaru terhadap baseline nilai terakhir.</Text>
+                    </span>
+                  </div>
                 </div>
-                <h3 className="text-sm font-bold text-gray-800"><Text>{step.title}</Text></h3>
-                <p className="mt-2 text-xs leading-relaxed text-gray-500"><Text>{step.desc}</Text></p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              )}
 
-      <section className="bg-teal-50 py-16 text-slate-900 dark:bg-teal-950 sm:py-20">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 sm:px-6 lg:grid-cols-[0.72fr_1.28fr] lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700"><Text>Parameter Air</Text></p>
-            <h2 className="mt-3 text-2xl font-bold"><Text>6 Parameter Sensor & Status</Text></h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600"><Text>
-              EBII menyatukan data kualitas air dan konektivitas perangkat agar kondisi kolam/tambak lebih mudah dipahami.
-            </Text></p>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {PARAMETERS.map((parameter) => (
-              <div key={parameter.name} className="rounded-xl border border-teal-100 bg-white p-3.5 transition-colors hover:bg-teal-50">
-                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
-                  {parameter.icon}
+              {selectedPreview === "energy" && (
+                <div>
+                  <dl className="public-preview-metrics">
+                    <div>
+                      <dt>
+                        <Text>Daya Aktif Aerator (Demo)</Text>
+                      </dt>
+                      <dd>
+                        {fmt(scenario.power, 0)} <small>W</small>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>
+                        <Text>Meter Kumulatif (Demo)</Text>
+                      </dt>
+                      <dd>
+                        {fmt(scenario.energy, 1)} <small>kWh</small>
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="public-note-banner">
+                    <Leaf size={18} aria-hidden="true" />
+                    <span>
+                      <Text>Estimasi emisi CO₂e dihitung di dashboard aktual dari kWh terukur dikalikan faktor emisi wilayah mitra.</Text>
+                    </span>
+                  </div>
                 </div>
-                <p className="text-xs font-semibold text-slate-900">{parameter.name}</p>
-                <p className="mt-1 text-[10px] text-slate-500"><Text>{parameter.desc}</Text></p>
-              </div>
-            ))}
+              )}
+
+              <p className="public-disclaimer" style={{ textAlign: "left" }}>
+                <Text>{activeTour.benefit}</Text>
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="akses" className="bg-white py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-900"><Text>Mode tamu dibuat nyaman dan aman</Text></h2>
-            <p className="mt-3 text-sm text-gray-500"><Text>Jelajahi manfaat sistem dengan jelas sebelum menggunakan dashboard lengkap.</Text></p>
+      {/* Workflow */}
+      <section id="alur" className="public-section" aria-labelledby="guest-workflow-title">
+        <div className="public-container">
+          <div className="public-section-heading">
+            <span className="public-eyebrow">
+              <Text>Cara Kerja</Text>
+            </span>
+            <h2 id="guest-workflow-title">
+              <Text>Dari air kolam hingga</Text>{" "}
+              <span className="public-accent">
+                <Text>keputusan operasional.</Text>
+              </span>
+            </h2>
           </div>
-          <div className="mt-9 grid gap-4 md:grid-cols-3">
-            {ACCESS_INFO.map((item) => (
-              <div key={item.title} className={`rounded-2xl border p-5 ${item.style}`}>
-                <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/80">{item.icon}</div>
-                <h3 className="text-sm font-bold"><Text>{item.title}</Text></h3>
-                <p className="mt-2 text-xs leading-relaxed opacity-80"><Text>{item.desc}</Text></p>
-              </div>
-            ))}
+
+          <div className="public-timeline-grid">
+            {WORKFLOW.map((step, index) => {
+              const Icon = step.icon;
+              return (
+                <article className="public-timeline-card" key={step.title}>
+                  <div className="public-timeline-head">
+                    <span className="public-timeline-icon" aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
+                    <span className="public-timeline-step" aria-hidden="true">
+                      0{index + 1}
+                    </span>
+                  </div>
+                  <h3>
+                    <Text>{step.title}</Text>
+                  </h3>
+                  <p>
+                    <Text>{step.desc}</Text>
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      <section className="px-5 pb-16 sm:px-6 sm:pb-20">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-7 rounded-[28px] bg-linear-to-r from-teal-600 to-emerald-600 px-6 py-10 text-center text-white shadow-xl shadow-teal-900/10 sm:px-10 lg:flex-row lg:text-left">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <CheckCircle2 className="h-3.5 w-3.5" /><Text>
-              Siap menggunakan data Anda?
-            </Text></div>
-            <h2 className="text-2xl font-bold"><Text>Masuk untuk membuka dashboard lengkap</Text></h2>
-            <p className="mt-2 max-w-xl text-sm text-teal-50"><Text>
-              Akses monitoring aktual, prediction, forecasting, report energi dan karbon, serta kontrol aerator sesuai role Anda.
-            </Text></p>
+      {/* Monitored Parameters Overview */}
+      <section className="public-section public-section-tinted" aria-labelledby="guest-params-title">
+        <div className="public-container">
+          <div className="public-section-heading">
+            <span className="public-eyebrow">
+              <Text>Parameter Terpantau</Text>
+            </span>
+            <h2 id="guest-params-title">
+              <Text>Delapan sensor air, sinyal &amp;</Text>{" "}
+              <span className="public-accent">
+                <Text>meter energi aerator.</Text>
+              </span>
+            </h2>
           </div>
-          <Link
-            href="/login"
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-teal-700 shadow-sm transition-transform hover:-translate-y-0.5"
-          ><Text>
-            Pilih Role dan Masuk
-            </Text><ArrowRight className="h-4 w-4" />
-          </Link>
+
+          <div className="public-card-grid-3">
+            {TELEMETRY_LIST.map((parameter) => {
+              const Icon = parameter.icon;
+              return (
+                <article className="public-card" key={parameter.name}>
+                  <span className="public-card-icon" aria-hidden="true">
+                    <Icon size={20} />
+                  </span>
+                  <h3>
+                    <Text>{parameter.name}</Text>
+                  </h3>
+                  <p>
+                    <Text>{parameter.desc}</Text>
+                  </p>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      <footer className="border-t border-gray-100 bg-white py-7">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 text-xs text-gray-400 sm:flex-row sm:px-6">
-          <p><Text>2026 EBII Green System. Intelligent technology for sustainable aquaculture.</Text></p>
-          <div className="flex items-center gap-2 text-teal-600">
-            <Leaf className="h-3.5 w-3.5" />
-            <span className="font-semibold"><Text>Water quality and carbon efficiency</Text></span>
+      {/* Guest Safety */}
+      <section id="akses" className="public-section" aria-labelledby="guest-safety-title">
+        <div className="public-container">
+          <div className="public-section-heading">
+            <h2 id="guest-safety-title">
+              <Text>Mode tamu dibuat nyaman dan aman</Text>
+            </h2>
+            <p>
+              <Text>Jelajahi struktur platform secara bebas tanpa menyentuh data kolam pengguna asli.</Text>
+            </p>
+          </div>
+          <div className="public-card-grid-3">
+            {ACCESS_INFO.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article className="public-card" key={item.title}>
+                  <span className="public-card-icon" aria-hidden="true">
+                    <Icon size={20} />
+                  </span>
+                  <h3>
+                    <Text>{item.title}</Text>
+                  </h3>
+                  <p>
+                    <Text>{item.desc}</Text>
+                  </p>
+                </article>
+              );
+            })}
           </div>
         </div>
-      </footer>
-    </main>
+      </section>
+
+      {/* Bottom Wave CTA */}
+      <section className="public-section public-wave-bg" aria-labelledby="guest-cta-title">
+        <div className="public-container public-section-heading" style={{ marginBottom: 0 }}>
+          <span className="public-eyebrow">
+            <CheckCircle2 size={15} aria-hidden="true" />
+            <Text>Siap menggunakan data Anda?</Text>
+          </span>
+          <h2 id="guest-cta-title">
+            <Text>Masuk untuk membuka dashboard lengkap</Text>
+          </h2>
+          <p>
+            <Text>
+              Akses monitoring kolam aktual, peramalan AI, laporan energi &amp; CO₂e, serta pengaturan threshold sesuai peran akun Anda.
+            </Text>
+          </p>
+          <div className="public-actions" style={{ justifyContent: "center" }}>
+            <Link href="/login" className="public-button">
+              <Text>Masuk Dashboard</Text>
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <Link href="/panduan" className="public-button public-button-outline">
+              <Text>Buka Panduan Kualitas Air</Text>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </PublicShell>
   );
 }

@@ -28,7 +28,7 @@ try {
       check(contrast(tokens.ink, tokens.bg) >= 4.5 && contrast(tokens.muted, tokens.section) >= 4.5 && contrast(tokens.muted, tokens.surface) >= 4.5, `${route} ${theme} body and secondary text contrast`);
       check(contrast(tokens.primary, tokens["on-primary"]) >= 4.5 && contrast(tokens.teal, tokens.bg) >= 4.5 && contrast(tokens.danger, tokens["danger-bg"]) >= 4.5, `${route} ${theme} action and feedback contrast`);
       check(contrast(tokens.control, tokens.bg) >= 3 && contrast(tokens.control, tokens.surface) >= 3, `${route} ${theme} visible control boundaries`);
-      check(await page.locator(".ebii-public").evaluate(element => getComputedStyle(element).fontFamily.includes("DM Sans") && document.fonts.check('16px "DM Sans"')), `${route} uses the loaded self-hosted font`);
+      check(await page.locator(".ebii-public").evaluate(element => getComputedStyle(element).fontFamily.includes("Roboto") && document.fonts.check('16px "Roboto"') && document.fonts.check('600 24px "Poppins"')), `${route} uses loaded self-hosted Roboto and Poppins fonts`);
       for (const [width, height] of [[320, 740], [375, 812], [768, 1024], [844, 390], [1024, 768], [1440, 1000]]) {
         await page.setViewportSize({ width, height });
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route} ${theme} no overflow at ${width}×${height}`);
@@ -37,7 +37,11 @@ try {
         check((await page.locator(".public-header").boundingBox()).height <= 81, `${route} ${theme} header stays compact at ${width}px`);
         if ([375, 1440].includes(width)) await page.screenshot({ path: `${output}/${route === "/" ? "landing" : "login"}-${theme}-${width}.png`, fullPage: true });
       }
-      check(await page.locator("img").evaluateAll(nodes => nodes.filter(node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight; }).every(node => node.complete && node.naturalWidth > 0)), `${route} ${theme} visible images load`);
+      check(await page.locator("img").evaluateAll(async nodes => {
+        const active = nodes.filter(node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0; });
+        await Promise.all(active.map(node => node.complete ? null : new Promise(res => { node.addEventListener("load", res, { once: true }); node.addEventListener("error", res, { once: true }); setTimeout(res, 4000); })));
+        return active.every(node => node.complete && node.naturalWidth > 0);
+      }), `${route} ${theme} all images load`);
       if (route === "/") {
         for (const [label, count] of [["Kondisi air", 4], ["Senyawa nitrogen", 3], ["Konektivitas", 1], ["Semua parameter", 8]]) {
           await page.getByRole("button", { name: label, exact: true }).click();
@@ -68,6 +72,24 @@ try {
     await page.getByRole("button", { name: "Nitrogen compounds", exact: true }).click();
     check((await page.getByTestId("landing-sensors").innerText()).includes("0.002"), `${theme} English examples use the selected number format`);
     await page.screenshot({ path: `${output}/landing-${theme}-en-375.png`, fullPage: true });
+    for (const subroute of ["/solusi", "/teknologi", "/panduan", "/tentang", "/faq", "/kontak", "/guest"]) {
+      for (const vp of [{ width: 320, height: 740 }, { width: 1440, height: 1000 }]) {
+        await page.setViewportSize(vp);
+        const res = await page.goto(base + subroute);
+        check(res.status() === 200, `${subroute} ${theme} returns 200 at ${vp.width}px`);
+        await page.locator(".ebii-public").waitFor();
+        check(await page.getByRole("heading", { level: 1 }).count() === 1, `${subroute} ${theme} has one H1`);
+        check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${subroute} ${theme} no overflow at ${vp.width}px`);
+        check(await page.locator("img").evaluateAll(async nodes => {
+          const active = nodes.filter(node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0; });
+          await Promise.all(active.map(node => node.complete ? null : new Promise(res => { node.addEventListener("load", res, { once: true }); node.addEventListener("error", res, { once: true }); setTimeout(res, 4000); })));
+          return active.every(node => node.complete && node.naturalWidth > 0);
+        }), `${subroute} ${theme} all images load`);
+        if (theme === "light" && vp.width === 1440 && ["/solusi", "/teknologi", "/panduan", "/guest"].includes(subroute)) {
+          await page.screenshot({ path: `${output}/sub-${subroute.slice(1)}-light-1440.png`, fullPage: true });
+        }
+      }
+    }
     await context.close();
   }
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
