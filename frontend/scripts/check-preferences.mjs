@@ -183,7 +183,9 @@ check(JSON.stringify({ ...original, users: [] }) === saved, "Rendering and filte
 snapshot = { ...snapshot, readings: [], alarms: [] };
 const empty = render(Workspace, { mode: "overview" }, "en");
 check((empty.match(/No data yet/g) ?? []).length >= 8, "Missing sensor readings stay unavailable and are translated");
-check(!empty.includes(">Normal<"), "An empty pond is not falsely marked normal");
+const emptyStatus = empty.match(/data-testid="sensor-status"[\s\S]*?<\/div>/)?.[0];
+check(emptyStatus && !emptyStatus.includes(">Normal<"), "An empty pond is not falsely marked normal");
+check(empty.includes('value="0"') && empty.includes('max="7"'), "The new coverage meter reports zero measured parameters for an empty pond");
 view = "detail";
 check(render(Workspace, { mode: "overview" }, "en", "dark").includes("Water Quality Trend"), "Detailed dashboard renders in English and dark mode");
 const Layout = load(resolve(root, "app/layout.tsx")).default;

@@ -45,7 +45,7 @@ export default function ForecastChart({ history, points, metric, limits, resetKe
           ]} />
           {limits && <ReferenceLine y={limits.min} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}
           {limits && <ReferenceLine y={limits.max} stroke="#ef4444" strokeDasharray="4 4" ifOverflow="extendDomain" />}
-          <Line dataKey="measured" stroke={theme === "dark" ? "#5eead4" : "#0f766e"} dot={false} connectNulls={false} isAnimationActive={false}>{showLabels && data.filter((row) => row.at >= domain[0] && row.at <= domain[1] && row.measured !== undefined).length <= 24 && <LabelList dataKey="measured" position="top" fontSize={10} formatter={(value) => value === undefined ? "" : formatMetricValue(Number(value), displayMetric)} />}</Line>
+          <Line dataKey="measured" stroke={theme === "dark" ? "#b1adff" : "#5955d1"} dot={false} connectNulls={false} isAnimationActive={false}>{showLabels && data.filter((row) => row.at >= domain[0] && row.at <= domain[1] && row.measured !== undefined).length <= 24 && <LabelList dataKey="measured" position="top" fontSize={10} formatter={(value) => value === undefined ? "" : formatMetricValue(Number(value), displayMetric)} />}</Line>
           <Line dataKey="projected" stroke="#d97706" strokeDasharray="6 3" dot={{ r: 3 }} connectNulls={false} isAnimationActive={false}>{showLabels && <LabelList dataKey="projected" position="top" fontSize={10} formatter={(value) => value === undefined ? "" : formatMetricValue(Number(value), displayMetric)} />}</Line>
         </ComposedChart>
       </ResponsiveContainer>

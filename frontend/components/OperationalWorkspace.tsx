@@ -197,7 +197,7 @@ function Card({
   description?: string;
 }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section data-dashboard-card className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="text-base font-bold text-slate-900"><Text>{title}</Text></h2>
       {description && (
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
@@ -274,19 +274,19 @@ function Stats({
   items: { label: string; value: ReactNode; note?: ReactNode; icon?: ReactNode }[];
 }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="dashboard-stats grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((item) => (
         <section
           key={item.label}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="dashboard-stat rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
         >
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
             <Text>{item.label}</Text>
-            <span className="text-teal-600">
+            <span className="dashboard-stat-icon text-teal-600">
               {item.icon ?? <Activity className="h-4 w-4" />}
             </span>
           </div>
-          <p className="mt-3 break-words text-2xl font-bold text-slate-900">
+          <p className="dashboard-stat-value mt-3 break-words text-2xl font-bold text-slate-900">
             <Text>{item.value}</Text>
           </p>
           {item.note && (
@@ -664,6 +664,10 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
     const label = key === "ammonia" && form === "nh3" ? "NH₃ bebas" : key === "ammonia" && form === "tan" ? "TAN · Amonia total" : METRICS[key].label;
     return { key, reading, value, status, label, range };
   });
+  const qualityCards = cards.filter(card => DASHBOARD_QUALITY_METRICS.some(key => key === card.key));
+  const normalCount = qualityCards.filter(card => card.status === "Normal").length;
+  const dangerCount = qualityCards.filter(card => card.status === "Danger").length;
+  const measuredCount = normalCount + dangerCount;
   return (
     <div data-testid="latest-dashboard" className="space-y-5">
       {data.user.role === "petambak" && <section className="rounded-2xl border border-slate-200 bg-white p-3"><h2 className="sr-only"><Text>Pemeriksaan harian</Text></h2><div className="flex flex-wrap gap-2"><Link href="/dashboard/alerts" className={`inline-flex items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold ${active.length ? "bg-amber-50 text-amber-800" : "bg-slate-50 text-slate-600"}`}>{active.length} <Text>peringatan aktif</Text> →</Link><Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-2 py-2 text-xs font-semibold text-teal-700"><Text>Saran tindakan</Text> →</Link></div></section>}
@@ -692,8 +696,8 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
           },
         ]}
       />}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">
+      <div className="dashboard-overview-grid">
+        <div className="dashboard-overview-main min-w-0 space-y-5">
           <div data-guide="pond-condition" aria-label={t("Kualitas Air Kolam/Tambak")}><Card title="Kualitas Air Kolam/Tambak">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-slate-500">{pond.name}</p>
@@ -704,7 +708,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
                 </select>
               </label> : <span className="text-xs text-slate-500">{source === "manual" ? t("Pengukuran manual") : sourceName}</span>}
             </div>
-            <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
+            <div className="dashboard-sensor-grid grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
               {cards.map(({ key, reading, value, status, label, range }) => (
                 <SensorCard key={key} label={label} value={value === undefined ? "—" : formatMetricValue(value, key, 3)}
                   unit={METRICS[key].unit} status={status}
@@ -722,7 +726,16 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
               <Link href="/dashboard/sensors" className="text-xs font-semibold text-teal-700"><Text>Lihat riwayat pengukuran →</Text></Link>
             </div>
           </Card></div>
+          {mode === "detail" && <Card title="Tren Kualitas Air">
+            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>Parameter grafik
+              </Text><select aria-label={t("Parameter grafik")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
+                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
+              </select>
+            </label>
+            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} resetKey={range.key} />
+          </Card>}
           <NitrogenPanel data={data} pondId={pondId} sourceId={source} />
+          <div className="dashboard-overview-energy">
           <SecondaryOverview key={mode} compact={data.user.role === "petambak" && mode === "simple"}>
           <Card title="Pembacaan Energy Meter">
             {meters.length > 0 && <label className="mb-3 block max-w-sm text-xs font-semibold text-slate-500"><Text>Sumber meter</Text><select aria-label={t("Sumber meter")} className={`${inputStyle} mt-1`} value={meterId} onChange={(event) => setSelectedMeter(event.target.value)}>
@@ -753,16 +766,18 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <Link href="/dashboard/energy" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat laporan energi →</Text></Link>
           </Card>
           </SecondaryOverview>
-          {mode === "detail" && <Card title="Tren Kualitas Air">
-            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>Parameter grafik
-              </Text><select aria-label={t("Parameter grafik")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
-                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
-              </select>
-            </label>
-            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} resetKey={range.key} />
-          </Card>}
+          </div>
         </div>
         <div className="min-w-0 space-y-5">
+          <section data-testid="dashboard-condition-summary" className="dashboard-condition-summary">
+            <h2><Text>Kondisi kualitas air</Text></h2>
+            <p className="mt-3 text-2xl font-semibold"><Text>{overall}</Text></p>
+            <p className="mt-2 text-xs">{sourceName} · {pond.name}</p>
+            <label htmlFor="dashboard-measurement-coverage" className="mt-4 block text-xs"><Text>Parameter terkini dengan batas</Text> · {measuredCount}/{qualityCards.length}</label>
+            <meter id="dashboard-measurement-coverage" min={0} max={qualityCards.length} value={measuredCount}>{measuredCount}/{qualityCards.length}</meter>
+            <dl><div><dt><Text>Normal</Text></dt><dd>{normalCount}</dd></div><div><dt><Text>Bahaya</Text></dt><dd>{dangerCount}</dd></div><div><dt><Text>Periksa data</Text></dt><dd>{qualityCards.length - measuredCount}</dd></div></dl>
+            <p className="mt-4 text-xs"><Text>Ringkasan mengikuti sumber terpilih, kesegaran data, dan threshold kolam.</Text></p>
+          </section>
           <Card title="Peringatan Kolam/Tambak">
             {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`rounded-xl border p-3 text-xs ${a.severity === "critical" ? "border-red-100 bg-red-50 text-red-700" : "border-amber-100 bg-amber-50 text-amber-800"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
             <Link href="/dashboard/alerts" className="mt-3 inline-block text-xs font-semibold text-teal-700"><Text>Lihat semua peringatan →</Text></Link>
@@ -2907,7 +2922,7 @@ export default function OperationalWorkspace({
     scoped = !["ponds", "users", "account"].includes(mode);
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      <section className="px-1 py-1">
+      <section className="dashboard-workspace-head px-1 py-1">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className={simpleFarmer ? "min-w-0 flex-1" : "max-w-3xl"}>
             <h1 className="text-xl font-bold text-slate-900"><Text>{simpleFarmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>

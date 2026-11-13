@@ -22,7 +22,7 @@ export default function EnergyConsumptionChart({ buckets, period, extent, viewpo
         <YAxis width={60} tick={{ fontSize: 11 }} unit=" kWh" />
         <Tooltip labelFormatter={(_value, payload) => payload?.[0]?.payload ? `${date.format(payload[0].payload.at)} WIB` : ""}
           formatter={(value, _name, item) => [`${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 6 })} kWh · ${t(item.payload.estimated ? "Alokasi waktu estimasi" : "Interval tercatat")}`, t("Pemakaian energi")]} />
-        <Bar dataKey="kwh" fill={theme === "dark" ? "#5eead4" : "#0f766e"} maxBarSize={48} isAnimationActive={false}>
+        <Bar dataKey="kwh" fill={theme === "dark" ? "#b1adff" : "#5955d1"} maxBarSize={48} isAnimationActive={false}>
           {showLabels && rows.filter((row) => row.x >= domain[0] && row.x <= domain[1]).length <= 24 && <LabelList dataKey="kwh" position="top" fontSize={10} formatter={(value) => Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} />}
         </Bar>
       </BarChart>

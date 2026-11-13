@@ -13,6 +13,7 @@ import Sidebar, { NAV_ITEMS } from "./Sidebar";
 import Topbar from "./Topbar";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
+import DashboardFooter from "./DashboardFooter";
 import { Text, usePreferences } from "./PreferencesProvider";
 
 const Experience = createContext<{
@@ -112,6 +113,7 @@ export default function PetambakExperience({ user, pageTitle, children }: { user
   const { error, setUpdatesActive } = useOperations();
   const pathname = usePathname(), router = useRouter();
   const [selectedPond, setPond] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
   const [progress, setProgress] = useState<GuideProgress>({ step: 0, completed: false });
   const [ready, setReady] = useState(false), [tour, setTour] = useState(false), [menu, setMenu] = useState(false), [logoutError, setLogoutError] = useState("");
   const resumeFocus = useRef<HTMLElement | null>(null);
@@ -146,19 +148,20 @@ export default function PetambakExperience({ user, pageTitle, children }: { user
   const moreActive = !daily.some((item) => item.href === pathname);
   const simple = mode === "simple";
   return <Experience.Provider value={{ selectedPond, selectPond, progress, startGuide }}>
-    <div className={simple ? "min-h-screen bg-slate-100" : "flex min-h-screen bg-gray-50"}>
-      {!simple && <Sidebar role="petambak" />}
-      <div data-testid="petambak-layout" className={simple ? "petambak-app mx-auto min-h-screen w-full max-w-[480px] border-x border-slate-200 bg-gray-50 shadow-sm" : "flex min-w-0 flex-1 flex-col"} data-mode={mode}>
+    <div className={simple ? "min-h-screen bg-slate-100" : "dashboard-shell"}>
+      {!simple && <Sidebar role="petambak" collapsed={collapsed} />}
+      <div data-testid="petambak-layout" className={simple ? "petambak-app mx-auto min-h-screen w-full max-w-[480px] border-x border-slate-200 bg-gray-50 shadow-sm" : "dashboard-column"} data-mode={mode}>
       {simple ? <header className="petambak-header sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2">
         <div className="flex items-center justify-between gap-2"><Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="inline-flex shrink-0 items-center"><BrandLogo className="w-16" /></Link><div className="flex shrink-0 rounded-xl bg-slate-100 p-1" aria-label={t("Tampilan Petambak")}>
           {(["simple", "detail"] as const).map((value) => <button key={value} type="button" aria-label={t(value === "simple" ? "Tampilan Sederhana" : "Tampilan Detail")} aria-pressed={mode === value} onClick={() => setMode(value)} className="rounded-lg px-2 py-2 text-xs font-semibold aria-pressed:bg-white aria-pressed:text-teal-700 aria-pressed:shadow-sm"><Text>{value === "simple" ? "Ringkas" : "Detail"}</Text></button>)}
         </div><Link data-guide-link href="/dashboard/guide" className="inline-flex shrink-0 items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold text-teal-700"><BookOpen className="h-4 w-4" /><Text>Panduan</Text></Link></div>
         {error && <p className="mt-1 text-xs text-amber-700" role="status"><Text>Koneksi terganggu</Text></p>}
-      </header> : <Topbar role="petambak" userName={user.name} pageTitle={pageTitle} petambakMode={mode} onModeToggle={() => setMode("simple")} />}
-      <main className={simple ? "petambak-main min-w-0 p-3" : "min-w-0 flex-1 overflow-auto p-4 sm:p-6"}>
+      </header> : <Topbar role="petambak" userName={user.name} pageTitle={pageTitle} petambakMode={mode} onModeToggle={() => setMode("simple")} sidebarCollapsed={collapsed} onSidebarToggle={() => setCollapsed(!collapsed)} />}
+      <main className={simple ? "petambak-main min-w-0 p-3" : "dashboard-main"}>
         {ready && pathname === "/dashboard" && !progress.completed && !tour && <section className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-teal-200 bg-teal-50 p-3"><h2 className="text-sm font-bold text-teal-800"><Text>Mulai dari sini</Text></h2><button type="button" onClick={() => startGuide()} className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-semibold text-white"><Text>{progress.step ? "Lanjutkan panduan" : "Mulai panduan"}</Text></button></section>}
         {children}
       </main>
+      {!simple && <DashboardFooter />}
       {simple && <nav data-guide="farmer-navigation" aria-label={t("Navigasi Petambak")} className="petambak-bottom-nav fixed bottom-0 z-30 grid border-t border-slate-200 bg-white px-1 pt-1 shadow-lg">
         {daily.map((item) => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold text-slate-500 aria-[current=page]:bg-teal-50 aria-[current=page]:text-teal-700"><item.icon className="h-5 w-5" /><Text>{item.label}</Text></Link>)}
         <button type="button" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold ${moreActive ? "bg-teal-50 text-teal-700" : "text-slate-500"}`}><Menu className="h-5 w-5" /><Text>Lainnya</Text></button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
@@ -10,6 +10,10 @@ import type { AppUser } from "@/data/mockUsers";
 import { OperationsProvider } from "@/lib/operations-context";
 import { PetambakModeProvider, usePetambakMode } from "@/lib/petambakModeContext";
 import PetambakExperience from "@/components/PetambakExperience";
+import DashboardFooter from "./DashboardFooter";
+import Link from "next/link";
+import { ChevronRight, House } from "lucide-react";
+import { Text } from "./PreferencesProvider";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -47,22 +51,27 @@ function DashboardShell({
   children: React.ReactNode;
 }) {
   const { mode, toggle } = usePetambakMode();
+  const [collapsed, setCollapsed] = useState(false);
   const showSidebar = !(role === "petambak" && mode === "simple");
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {showSidebar && <Sidebar role={role} />}
-      <div className="flex-1 flex flex-col min-w-0">
+    <div className="dashboard-shell">
+      {showSidebar && <Sidebar role={role} collapsed={collapsed} />}
+      <div className="dashboard-column">
         <Topbar
           role={role}
           userName={userName}
           pageTitle={pageTitle}
           petambakMode={mode}
           onModeToggle={toggle}
+          sidebarCollapsed={collapsed}
+          onSidebarToggle={() => setCollapsed(!collapsed)}
         />
-        <main className="flex-1 overflow-auto p-4 sm:p-6">
+        <main className="dashboard-main">
+          <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard" className="inline-flex items-center gap-1"><House className="h-3.5 w-3.5" /><Text>Beranda</Text></Link><ChevronRight className="h-3 w-3" /><span aria-current="page"><Text>{pageTitle}</Text></span></nav>
           {children}
         </main>
+        <DashboardFooter />
       </div>
     </div>
   );

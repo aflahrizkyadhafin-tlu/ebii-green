@@ -2,6 +2,23 @@ export type Language = "id" | "en";
 export type Theme = "light" | "dark";
 
 export const ENGLISH: Record<string, string> = {
+  "Pemantauan budidaya": "Aquaculture monitoring",
+  "Akses cepat": "Quick access",
+  "Menu dashboard": "Dashboard menu",
+  "Informasi dashboard": "Dashboard information",
+  "Analisis AI": "AI analysis",
+  "Operasional": "Operations",
+  "Administrasi": "Administration",
+  "Batas parameter dan tindak lanjut sesuai komoditas.": "Parameter limits and follow-up guidance for each species.",
+  "Buka panduan": "Open guide",
+  "Cari menu": "Search menus",
+  "Cari menu…": "Search menus…",
+  "Hasil pencarian menu": "Menu search results",
+  "Menu tidak ditemukan.": "No matching menus.",
+  "Kondisi kualitas air": "Water quality condition",
+  "Parameter terkini dengan batas": "Current parameters with configured limits",
+  "Periksa data": "Check data",
+  "Ringkasan mengikuti sumber terpilih, kesegaran data, dan threshold kolam.": "This summary follows the selected source, measurement freshness, and pond thresholds.",
   "Panduan Kualitas Air": "Water Quality Guide",
   "Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.": "Reference ranges and action categories for fish and shrimp grow-out.",
   "Pilih komoditas budidaya": "Select the culture species",

@@ -10,7 +10,7 @@ import { Text, usePreferences } from "./PreferencesProvider";
 
 const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" });
 const axis = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const colors = ["#0d9488", "#d97706", "#8b5cf6"];
+const colors = ["#5955d1", "#ba6200", "#00845b"];
 export default function MetricChart({ readings, pondId, sourceId, metrics, title, subtitle, view = "history", chartType = "line", extent: sharedExtent, viewport, resetKey = "" }: {
   readings: Reading[]; pondId: string; sourceId: string; metrics: Metric[]; title: string; subtitle?: string;
   view?: "history" | "realtime"; chartType?: "line" | "area" | "bar"; extent?: ChartDomain; viewport?: ChartViewport; resetKey?: string;
@@ -47,7 +47,7 @@ function MetricPlot({ readings, pondId, sourceId, metrics, domain, showLabels, c
         }} />
         {metrics.length > 1 && <Legend formatter={(key) => t(METRICS[key as Metric].label)} wrapperStyle={{ fontSize: 11 }} />}
         {metrics.map((metric, index) => {
-          const color = index === 0 && dark ? "#5eead4" : colors[index % colors.length];
+          const color = dark ? ["#b1adff", "#f8bd65", "#66dbaf"][index % colors.length] : colors[index % colors.length];
           const label = showLabels && rows.length <= 24 ? <LabelList dataKey={metric} position="top" fontSize={11} formatter={(value) => value === null || value === undefined || !Number.isFinite(Number(value)) ? "" : formatMetricValue(Number(value), metric)} /> : undefined;
           return chartType === "bar" ? <Bar key={metric} dataKey={metric} fill={color} maxBarSize={48} isAnimationActive={false}>{label}</Bar>
             : chartType === "area" ? <Area key={metric} type="linear" dataKey={metric} stroke={color} fill={color} fillOpacity={0.15} dot={rows.length < 25} connectNulls={false} isAnimationActive={false}>{label}</Area>

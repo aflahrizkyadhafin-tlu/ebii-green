@@ -23,7 +23,7 @@ export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
     status;
 
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border font-semibold ${colorClass} ${sizeClass}`}>
+    <span data-status-badge className={`inline-flex items-center gap-1 rounded-full border font-semibold ${colorClass} ${sizeClass}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${
         status === "Normal" || status === "Good" ? "bg-emerald-500" :
         status === "Warning" || status === "Medium" ? "bg-amber-500" :

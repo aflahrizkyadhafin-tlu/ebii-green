@@ -20,7 +20,7 @@ export default function EnergySimulationChart({ days }: {
         <Tooltip formatter={(value, name) => [`${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 4 })} kWh`, name]} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
         <Bar dataKey="baselineKwh" name={t("Baseline simulasi")} fill="#94a3b8" isAnimationActive={false}>{showLabels && <LabelList dataKey="baselineKwh" position="top" fontSize={11} formatter={(value) => Number(value).toFixed(3)} />}</Bar>
-        <Bar dataKey="kwh" name={t("Konsumsi simulasi")} fill={theme === "dark" ? "#5eead4" : "#0f766e"} isAnimationActive={false}>{showLabels && <LabelList dataKey="kwh" position="top" fontSize={11} formatter={(value) => Number(value).toFixed(3)} />}</Bar>
+        <Bar dataKey="kwh" name={t("Konsumsi simulasi")} fill={theme === "dark" ? "#b1adff" : "#5955d1"} isAnimationActive={false}>{showLabels && <LabelList dataKey="kwh" position="top" fontSize={11} formatter={(value) => Number(value).toFixed(3)} />}</Bar>
       </BarChart>
     </ResponsiveContainer>
     </>}
