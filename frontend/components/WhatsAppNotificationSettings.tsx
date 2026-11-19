@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import DashboardSelect from "./DashboardSelect";
 import { Text, usePreferences } from "./PreferencesProvider";
 import type { WhatsAppWebSettings } from "@/lib/whatsapp-notifications";
 
@@ -59,11 +60,29 @@ export default function WhatsAppNotificationSettings() {
     {!data && !error && <p role="status" className="mt-4 text-sm text-slate-500"><Text>Memuat pengaturan pesan…</Text></p>}
     {data && !recipient && <p className="mt-4 text-sm text-slate-500"><Text>Belum ada akun Petambak yang dapat diatur.</Text></p>}
     {data && recipient && <div className="mt-4 space-y-4">
-      {data.canManageOthers ? <label className="block text-sm font-semibold text-slate-700"><Text>Nomor Petambak</Text>
-        <select aria-label={t("Nomor Petambak")} value={selected} onChange={(event) => { setSelected(event.target.value); setNotice(""); }} disabled={pending}
-          className="dashboard-field mt-2">
-          {data.recipients.map((target) => <option key={target.userId} value={target.userId}>{target.name} · {target.phoneNumber} · {target.partnerName}</option>)}
-        </select></label> : <p className="break-words text-sm font-semibold text-slate-700">{recipient.name} · {recipient.phoneNumber}</p>}
+      {data.canManageOthers ? (
+        <div className="block text-sm font-semibold text-slate-700">
+          <span><Text>Nomor Petambak</Text></span>
+          <DashboardSelect
+            className="mt-2"
+            ariaLabel={t("Nomor Petambak")}
+            value={selected}
+            disabled={pending}
+            onChange={(nextValue) => {
+              setSelected(nextValue);
+              setNotice("");
+            }}
+            options={data.recipients.map((target) => ({
+              value: target.userId,
+              label: `${target.name} · ${target.phoneNumber} · ${target.partnerName}`,
+            }))}
+          />
+        </div>
+      ) : (
+        <p className="break-words text-sm font-semibold text-slate-700">
+          {recipient.name} · {recipient.phoneNumber}
+        </p>
+      )}
       <p className="text-xs leading-relaxed text-slate-500"><Text>Berlaku untuk semua kolam yang terhubung ke nomor ini. Status tersinkron dengan pengaturan bot WhatsApp.</Text></p>
       {!data.automationEnabled && <p role="status" className="dashboard-alert dashboard-tone-warning"><Text>Layanan pengiriman otomatis sedang dinonaktifkan oleh pengelola.</Text></p>}
       {recipient.restriction && <p className="text-sm text-amber-700"><Text>{recipient.restriction}</Text></p>}
@@ -76,11 +95,28 @@ export default function WhatsAppNotificationSettings() {
           <span aria-hidden="true" className="dashboard-switch-track"><span className="dashboard-switch-thumb" /></span><Text>{recipient.preferences.alerts ? "Aktif" : "Nonaktif"}</Text>
         </button>
       </div>
-      <label className="block text-sm font-semibold text-slate-700"><Text>Ringkasan harian WhatsApp</Text>
-        <select aria-label={t("Ringkasan harian WhatsApp")} value={recipient.preferences.hours.join(",")} disabled={disabled} onChange={(event) => void save({ hours: event.target.value ? event.target.value.split(",").map(Number) : [] })}
-          className="dashboard-field mt-2">
-          <option value=""><Text>Nonaktif</Text></option><option value="7" disabled={!recipient.canEnable}>07.00 WIB</option><option value="17" disabled={!recipient.canEnable}>17.00 WIB</option><option value="7,17" disabled={!recipient.canEnable}>07.00 dan 17.00 WIB</option>
-        </select></label>
+      <div className="block text-sm font-semibold text-slate-700">
+        <span><Text>Ringkasan harian WhatsApp</Text></span>
+        <DashboardSelect
+          className="mt-2"
+          ariaLabel={t("Ringkasan harian WhatsApp")}
+          value={recipient.preferences.hours.join(",")}
+          disabled={disabled}
+          onChange={(nextValue) =>
+            void save({ hours: nextValue ? nextValue.split(",").map(Number) : [] })
+          }
+          options={[
+            { value: "", label: t("Nonaktif") },
+            { value: "7", label: "07.00 WIB", disabled: !recipient.canEnable },
+            { value: "17", label: "17.00 WIB", disabled: !recipient.canEnable },
+            {
+              value: "7,17",
+              label: "07.00 dan 17.00 WIB",
+              disabled: !recipient.canEnable,
+            },
+          ]}
+        />
+      </div>
       {!recipient.preferences.alerts && recipient.preferences.hours.length > 0 && <p role="status" className="text-xs text-slate-600"><Text>Ringkasan dijeda karena pengiriman otomatis nonaktif. Jadwal yang tersimpan tidak mengirim pesan sampai diaktifkan kembali.</Text></p>}
       <p className="text-xs leading-relaxed text-slate-500"><Text>Ringkasan hanya dikirim saat seluruh kolam yang terhubung dipantau, perangkat aktif online, dan data air masih segar. Jadwal yang dilewati tidak dikirim susulan setelah perangkat pulih.</Text></p>
       <button type="button" data-testid="whatsapp-stop-all" disabled={disabled || !recipient.preferences.alerts && !recipient.preferences.hours.length} onClick={() => void save({ alerts: false, hours: [] })}
