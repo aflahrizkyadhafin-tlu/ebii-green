@@ -1,17 +1,27 @@
 @import "tailwindcss";
 
-/* Only the simple Petambak view keeps the phone layout on desktop. */
+/* Responsive Petambak view: mobile-first cards on <768px, full website layout on desktop */
 .petambak-app { overflow-wrap: anywhere; }
-.petambak-app .petambak-main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-.petambak-app :is(button, a, summary, select, input:not([type="checkbox"]):not([type="radio"]), textarea) { min-height: 44px; }
-.petambak-app button { min-width: 44px; }
-.petambak-app :is(input, select, textarea) { max-width: 100%; min-width: 0; font-size: 16px; }
-.petambak-app label { min-width: 0; }
-.petambak-app [data-testid="partner-pond-select"] { width: 100%; }
-.petambak-app [data-testid="partner-pond-select"] > label { width: 100%; }
+@media (max-width: 767px) {
+  .petambak-app .petambak-main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .petambak-app :is(button, a, summary, select, input:not([type="checkbox"]):not([type="radio"]), textarea) { min-height: 44px; }
+  .petambak-app button { min-width: 44px; }
+  .petambak-app :is(input, select, textarea) { max-width: 100%; min-width: 0; font-size: 16px; }
+  .petambak-app label { min-width: 0; }
+  .petambak-app [data-testid="partner-pond-select"] { width: 100%; }
+  .petambak-app [data-testid="partner-pond-select"] > label { width: 100%; }
+  .petambak-app .petambak-main :is([class*="sm:grid-cols-"], [class*="md:grid-cols-"], [class*="lg:grid-cols-"], [class*="xl:grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
+  .petambak-app .petambak-main [class*="col-span-"] { grid-column: auto; }
+  .petambak-app [data-mobile-cards] { display: block; }
+  .petambak-app [data-mobile-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .petambak-app [data-mobile-cards] tbody { display: grid; gap: 12px; }
+  .petambak-app [data-mobile-cards] tbody tr { display: block; border: 1px solid var(--color-slate-200); border-radius: 12px; padding: 8px 12px; }
+  .petambak-app [data-mobile-cards] td { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 12px; min-width: 0; padding: 8px 0; white-space: normal; }
+  .petambak-app [data-mobile-cards] .table-cell-label { display: block; font-size: 12px; font-weight: 600; color: var(--color-slate-500); }
+  .petambak-app [data-mobile-cards] td[colspan] { display: block; }
+  .petambak-app [data-mobile-cards] .table-cell-value { min-width: 0; }
+}
 .petambak-app [data-testid="preference-controls"] > button { height: 44px; min-width: 44px; }
-.petambak-app .petambak-main :is([class*="sm:grid-cols-"], [class*="md:grid-cols-"], [class*="lg:grid-cols-"], [class*="xl:grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
-.petambak-app .petambak-main [class*="col-span-"] { grid-column: auto; }
 .petambak-app [data-workspace-modal] { width: calc(100% - 24px); max-width: 456px; padding: 16px; }
 .petambak-app [data-workspace-modal] [class*="grid-cols-"] { grid-template-columns: minmax(0, 1fr); }
 .petambak-app [data-workspace-modal] [class*="col-span-"] { grid-column: auto; }
@@ -21,15 +31,7 @@
 .petambak-walkthrough button { min-height: 44px; }
 .petambak-app .petambak-walkthrough { bottom: 90px; }
 .petambak-walkthrough.petambak-walkthrough-top { inset: 120px 0 auto; }
-.petambak-app [data-mobile-cards] { display: block; }
-.petambak-app [data-mobile-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.petambak-app [data-mobile-cards] tbody { display: grid; gap: 12px; }
-.petambak-app [data-mobile-cards] tbody tr { display: block; border: 1px solid var(--color-slate-200); border-radius: 12px; padding: 8px 12px; }
-.petambak-app [data-mobile-cards] td { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 12px; min-width: 0; padding: 8px 0; white-space: normal; }
 [data-mobile-cards] .table-cell-label { display: none; }
-.petambak-app [data-mobile-cards] .table-cell-label { display: block; font-size: 12px; font-weight: 600; color: var(--color-slate-500); }
-.petambak-app [data-mobile-cards] td[colspan] { display: block; }
-.petambak-app [data-mobile-cards] .table-cell-value { min-width: 0; }
 .petambak-app [data-pagination] { padding-inline: 0; }
 .petambak-app [data-pagination] > div { flex-wrap: wrap; }
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -245,6 +247,13 @@ body {
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* ── Global shadcn/ui Lucide icon standard ── */
+svg.lucide {
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ── Global smooth card hover highlight across all pages ── */
 @media (hover: hover) {
   :is(
@@ -289,11 +298,11 @@ body {
     box-shadow: 0 20px 42px -14px rgb(0 10 32 / 55%);
   }
 
-  .dashboard-card:hover {
+  :is(.dashboard-card):not(.dashboard-blue-card):not(.dashboard-workspace-head):hover {
     transform: translate3d(0, -2px, 0);
-    background-color: #f4f8ff;
-    border-color: rgb(14 116 230 / 30%);
-    box-shadow: 0 14px 28px -10px rgb(0 45 125 / 12%);
+    background-color: #f3f9fc;
+    border-color: #0084f3;
+    box-shadow: 0 14px 28px -10px rgb(0 33 71 / 12%);
     transition:
       transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
       background-color 0.36s ease,
@@ -301,9 +310,9 @@ body {
       box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  html[data-theme="dark"] .dashboard-card:hover {
-    background-color: #112344;
-    border-color: rgb(56 189 248 / 32%);
+  html[data-theme="dark"] :is(.dashboard-card):not(.dashboard-blue-card):not(.dashboard-workspace-head):hover {
+    background-color: #142c4f;
+    border-color: #3da0ff;
     box-shadow: 0 14px 30px -10px rgb(0 8 28 / 48%);
   }
 }
