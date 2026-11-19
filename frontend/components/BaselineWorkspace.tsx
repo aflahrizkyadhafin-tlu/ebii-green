@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink } from "lucide-react";
+import { BarChart3, Download, ExternalLink } from "lucide-react";
 import ForecastChart from "./ForecastChart";
+import DashboardSelect from "./DashboardSelect";
 import { Text, usePreferences } from "./PreferencesProvider";
 import type { BaselineMetric, BaselineReport } from "@/lib/ai-baseline";
 import { formatMetricValue } from "@/lib/utils";
 
 const panel = "dashboard-card";
-const control = "dashboard-field";
 const heading = "px-3 py-2 text-left font-semibold";
 const cell = "whitespace-nowrap px-3 py-2.5 tabular-nums";
 
@@ -37,14 +37,19 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
     { timestamp: forecast.at, value: forecast.value },
   ] : forecast.comparison.map((point) => ({ timestamp: point.timestamp, value: point.predicted }));
 
-  return <div className="space-y-5" data-testid="baseline-workspace" data-run-id={report.runId}>
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900"><Text>Baseline Model</Text></h1>
-        <p className="mt-1 text-sm text-slate-600"><Text>Dataset sintetis nila dan hasil peramalan model.</Text></p>
+  return <div className="mx-auto w-full max-w-[1600px] space-y-5" data-testid="baseline-workspace" data-run-id={report.runId}>
+    <header className="dashboard-workspace-head dashboard-blue-card flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3.5">
+        <span className="dashboard-blue-icon" aria-hidden="true">
+          <BarChart3 className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-white sm:text-2xl"><Text>Baseline Model</Text></h1>
+          <p className="mt-1 text-xs text-blue-100 sm:text-sm"><Text>Dataset sintetis nila dan hasil peramalan model.</Text></p>
+        </div>
       </div>
-      <a href="/api/ai-baseline/dataset" className="dashboard-button dashboard-button-primary">
-        <Download size={16} aria-hidden="true" /> <Text>Unduh dataset</Text>
+      <a href="/api/ai-baseline/dataset" className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#0047b3] shadow-xs transition hover:bg-blue-50">
+        <Download size={15} aria-hidden="true" /> <Text>Unduh dataset</Text>
       </a>
     </header>
 
@@ -64,15 +69,39 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
     <section className={panel} aria-labelledby="baseline-forecast-title">
       <h2 id="baseline-forecast-title" className="text-lg font-semibold text-slate-900"><Text>Peramalan baseline</Text></h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <label className="space-y-1 text-sm font-semibold text-slate-700"><span><Text>Kolam simulasi</Text></span>
-          <select className={control} value={pond} onChange={(event) => setPond(event.target.value)}>{report.ponds.map((id) => <option key={id}>{id}</option>)}</select>
-        </label>
-        <label className="space-y-1 text-sm font-semibold text-slate-700"><span><Text>Horizon peramalan</Text></span>
-          <select className={control} value={horizon} onChange={(event) => setHorizon(event.target.value)}>{report.horizons.map((minutes) => <option key={minutes} value={minutes}>{minutes} {t("menit")}</option>)}</select>
-        </label>
-        <label className="space-y-1 text-sm font-semibold text-slate-700"><span><Text>Parameter</Text></span>
-          <select className={control} value={metric} onChange={(event) => setMetric(event.target.value as BaselineMetric)}>{report.metrics.map((item) => <option key={item.key} value={item.key}>{t(item.label)}</option>)}</select>
-        </label>
+        <div className="space-y-1 text-sm font-semibold text-slate-700">
+          <span><Text>Kolam simulasi</Text></span>
+          <DashboardSelect
+            ariaLabel={t("Kolam simulasi")}
+            value={pond}
+            onChange={setPond}
+            options={report.ponds.map((id) => ({ value: id, label: id }))}
+          />
+        </div>
+        <div className="space-y-1 text-sm font-semibold text-slate-700">
+          <span><Text>Horizon peramalan</Text></span>
+          <DashboardSelect
+            ariaLabel={t("Horizon peramalan")}
+            value={horizon}
+            onChange={setHorizon}
+            options={report.horizons.map((minutes) => ({
+              value: String(minutes),
+              label: `${minutes} ${t("menit")}`,
+            }))}
+          />
+        </div>
+        <div className="space-y-1 text-sm font-semibold text-slate-700">
+          <span><Text>Parameter</Text></span>
+          <DashboardSelect
+            ariaLabel={t("Parameter")}
+            value={metric}
+            onChange={(nextValue) => setMetric(nextValue as BaselineMetric)}
+            options={report.metrics.map((item) => ({
+              value: item.key,
+              label: t(item.label),
+            }))}
+          />
+        </div>
       </div>
       <div className="dashboard-panel dashboard-primary-panel mt-4 grid gap-4 sm:grid-cols-3" aria-live="polite">
         <div><p className="dashboard-text-primary text-xs font-semibold"><Text>Ramalan model</Text></p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{formatMetricValue(forecast.value, metric, 5, locale)} <span className="text-sm font-medium">{descriptor.unit}</span></p><p className="mt-1 text-xs text-slate-600">{time(forecast.at)}</p></div>
