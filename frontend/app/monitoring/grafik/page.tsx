@@ -476,7 +476,7 @@ export default function MonitoringGrafikPage() {
               <Text>Kembali ke monitoring sensor</Text>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
-            <Link href="/teknologi#ai" className="public-inline-link">
+            <Link href="/fitur/prediksi-peramalan#peramalan" className="public-inline-link">
               <Text>Lihat peramalan tren</Text>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>

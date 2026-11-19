@@ -433,7 +433,7 @@ export default function TentangEbiiContent({ asPage = false }: { asPage?: boolea
       </div>
 
       {/* 6. Kemitraan — Partnership Onboarding Form */}
-      <div className="public-section">
+      <div id="kemitraan" className="public-section">
         <div className="public-container">
           <div className="public-about-partner-grid">
             <div className="public-about-partner-copy">
