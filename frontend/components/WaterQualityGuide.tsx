@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
 import { GUIDE_PARAMETERS, GUIDE_PROFILES, GUIDE_SOURCES, TECHNICAL_GUIDE, formatGuideBand, guideBands, type GuideParameter, type GuideRule } from "@/lib/water-quality-guide";
 import { nitrogenValues } from "@/lib/nitrogen";
+import DashboardSelect from "./DashboardSelect";
 import { Text, usePreferences } from "./PreferencesProvider";
 
 const categories = ["Ideal", "Normal", "Waspada", "Bahaya"];
@@ -34,17 +36,27 @@ export default function WaterQualityGuide() {
   });
   const examplePh = profile.exampleSalinity >= 5 ? [7.8, 8, 8.3] : [7, 7.5, 8];
 
-  return <div data-testid="water-quality-guide" data-profile={profile.id} data-basis={basis} className="mx-auto max-w-7xl space-y-5">
-    <header>
-      <h1 className="text-2xl font-bold text-slate-900"><Text>Panduan Kualitas Air</Text></h1>
-      <p className="mt-2 text-sm text-slate-600"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
+  return <div data-testid="water-quality-guide" data-profile={profile.id} data-basis={basis} className="mx-auto w-full max-w-[1600px] space-y-5">
+    <header className="dashboard-workspace-head dashboard-blue-card flex flex-wrap items-center gap-4">
+      <span className="dashboard-blue-icon" aria-hidden="true">
+        <BookOpen className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold text-white"><Text>Panduan Kualitas Air</Text></h1>
+        <p className="mt-1 text-sm text-blue-100"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
+      </div>
     </header>
     <section className={sectionStyle} aria-label={t("Pilih komoditas budidaya")}>
-      <label className="block text-sm font-semibold text-slate-700"><Text>Komoditas budidaya</Text>
-        <select value={selected} onChange={event => setSelected(event.target.value)} className="dashboard-field mt-2 sm:max-w-lg">
-          {GUIDE_PROFILES.map(item => <option key={item.id} value={item.id}>{t(item.name)}</option>)}
-        </select>
-      </label>
+      <div className="block text-sm font-semibold text-slate-700">
+        <span><Text>Komoditas budidaya</Text></span>
+        <DashboardSelect
+          className="mt-2 sm:max-w-lg"
+          ariaLabel={t("Komoditas budidaya")}
+          value={selected}
+          onChange={setSelected}
+          options={GUIDE_PROFILES.map((item) => ({ value: item.id, label: t(item.name) }))}
+        />
+      </div>
       <div className="dashboard-profile-accent mt-4" aria-live="polite">
         <h2 className="text-lg font-bold text-slate-900">{t(profile.name)}</h2>
         <p className="mt-1 text-sm text-slate-700">{t(profile.species)} · {t(profile.scope)}</p>
@@ -65,11 +77,19 @@ export default function WaterQualityGuide() {
     <section className={sectionStyle} aria-labelledby="water-guide-limits">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><h2 id="water-guide-limits" className="text-lg font-bold text-slate-900"><Text>Batas per parameter air</Text></h2><p className="mt-1 text-xs text-slate-500">{t(profile.scope)}</p></div>
-        <label className="text-xs font-semibold text-slate-700"><Text>Basis satuan nitrogen</Text>
-          <select value={basis} onChange={event => setBasis(event.target.value)} className="dashboard-field mt-1">
-            <option value="nitrogen">{t("Sebagai nitrogen (mg N/L)")}</option><option value="compound">{t("Sebagai NH₃, NO₂, NO₃")}</option>
-          </select>
-        </label>
+        <div className="text-xs font-semibold text-slate-700">
+          <span><Text>Basis satuan nitrogen</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Basis satuan nitrogen")}
+            value={basis}
+            onChange={setBasis}
+            options={[
+              { value: "nitrogen", label: t("Sebagai nitrogen (mg N/L)") },
+              { value: "compound", label: t("Sebagai NH₃, NO₂, NO₃") },
+            ]}
+          />
+        </div>
       </div>
       <p className="mt-3 text-xs text-slate-600"><Text>Konversi satuan ditampilkan hingga delapan desimal. Gunakan bentuk kimia pada alat atau hasil laboratorium saat mencocokkan nilai.</Text></p>
       <div className="dashboard-table-scroll mt-4 hidden md:block" tabIndex={0} role="region" aria-label={t("Tabel batas kualitas air")}>

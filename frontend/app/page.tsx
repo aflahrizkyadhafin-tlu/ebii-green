@@ -661,7 +661,7 @@ export default function LandingPage() {
                 <p className="public-float-insight">
                   <Text>{heroRec.detectedProblem}</Text>
                 </p>
-                <Link href="/teknologi#ai" className="public-inline-link">
+                <Link href="/fitur/rekomendasi-ai" className="public-inline-link">
                   <Text>Lihat saran</Text>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
@@ -871,13 +871,13 @@ export default function LandingPage() {
               </ul>
 
               <div className="public-actions">
-                <Link href="/teknologi#ai" className="public-button">
+                <Link href="/fitur/rekomendasi-ai" className="public-button">
                   <Text>Rekomendasi &amp; AI</Text>
                   <span className="public-pill-icon" aria-hidden="true">
                     <ArrowRight size={15} />
                   </span>
                 </Link>
-                <Link href="/guest" className="public-button public-button-outline">
+                <Link href="/fitur/prediksi-peramalan" className="public-button public-button-outline">
                   <Text>Prediksi &amp; Peramalan</Text>
                 </Link>
               </div>
@@ -931,7 +931,7 @@ export default function LandingPage() {
                   <span className="public-demo-pill">
                     <Text>Data Demo</Text>
                   </span>
-                  <Link href="/teknologi#energi" className="public-inline-link">
+                  <Link href="/monitoring/sensor#energi" className="public-inline-link">
                     <Text>Energi &amp; Karbon</Text>
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
@@ -1078,7 +1078,7 @@ export default function LandingPage() {
                 <span className="public-demo-pill">
                   <Text>Data Demo</Text>
                 </span>
-                <Link href="/guest" className="public-inline-link">
+                <Link href="/monitoring/grafik" className="public-inline-link">
                   <Text>Grafik gabungan</Text>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
