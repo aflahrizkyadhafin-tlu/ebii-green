@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { Bell, BookOpen, CalendarDays, ChevronsLeft, ChevronsRight, Layers, LayoutDashboard, LogOut, Menu, Search } from "lucide-react";
+import { Bell, LogOut, Menu, Search } from "lucide-react";
 import { NAV_ITEMS } from "./Sidebar";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
@@ -23,7 +23,7 @@ interface TopbarProps {
   onSidebarToggle?: () => void;
 }
 
-export default function Topbar({ role, userName, pageTitle, petambakMode, onModeToggle, sidebarCollapsed, onSidebarToggle }: TopbarProps) {
+export default function Topbar({ role, userName, pageTitle }: TopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = usePreferences();
@@ -34,7 +34,6 @@ export default function Topbar({ role, userName, pageTitle, petambakMode, onMode
   const searchResults = menu.filter(item => t(item.label).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const alarms = data?.alarms.filter(alarm => alarm.active && !alarm.acknowledgedAt).length ?? 0;
   const connection = error ? "Koneksi terganggu" : realtimeEnabled && realtime ? "Realtime MQTT" : realtimeEnabled ? "MQTT menghubungkan · HTTPS 30 dtk" : "HTTPS · 30 detik";
-  const modeLabel = petambakMode === "simple" ? "Tampilan Detail" : "Tampilan Sederhana";
   const initials = userName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase() || t(ROLE_LABELS[role])[0];
   async function logout() {
     setUpdatesActive(false);
@@ -44,9 +43,6 @@ export default function Topbar({ role, userName, pageTitle, petambakMode, onMode
 
   return <header className="dashboard-topbar">
     <div className="dashboard-topbar-start">
-      {onSidebarToggle && <button type="button" className="dashboard-icon-button dashboard-collapse" aria-label={t(sidebarCollapsed ? "Perluas navigasi" : "Ringkas navigasi")} aria-expanded={!sidebarCollapsed} onClick={onSidebarToggle}>
-        {sidebarCollapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
-      </button>}
       <Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="dashboard-mobile-brand"><BrandLogo className="w-16" /></Link>
       <form role="search" className="dashboard-search" onSubmit={event => { event.preventDefault(); if (searchResults[0]) { router.push(searchResults[0].href); setSearchOpen(false); setQuery(""); } }}
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false); }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); setSearchOpen(false); } }}>
@@ -68,9 +64,6 @@ export default function Topbar({ role, userName, pageTitle, petambakMode, onMode
           <button type="button" className="dashboard-mobile-logout dashboard-nav-link w-full" onClick={() => void logout()}><LogOut className="h-4 w-4" /><Text>Keluar</Text></button>
         </nav>
       </details>
-      {petambakMode && onModeToggle && <button type="button" aria-label={t(modeLabel)} onClick={onModeToggle} className="dashboard-mode-toggle" title={t(modeLabel)}>
-        {petambakMode === "simple" ? <Layers className="h-4 w-4" /> : <LayoutDashboard className="h-4 w-4" />}<span className="dashboard-mode-label"><Text>{modeLabel}</Text></span>
-      </button>}
       <button type="button" data-testid="realtime-toggle" className="dashboard-live" aria-label={t("Realtime MQTT")} aria-pressed={realtimeEnabled}
         title={t(realtimeError || (realtimeEnabled ? "Klik untuk beralih ke HTTPS setiap 30 detik." : "Klik untuk mengaktifkan realtime MQTT."))}
         onClick={() => { setRealtimeEnabled(!realtimeEnabled); if (realtimeEnabled) void refresh(); }}>
@@ -78,8 +71,6 @@ export default function Topbar({ role, userName, pageTitle, petambakMode, onMode
         <span className="dashboard-live-full"><Text>{connection}</Text></span><span className="dashboard-live-short">{realtimeEnabled && realtime && !error ? "MQTT" : "30s"}</span>
       </button>
       <Link href="/dashboard/alerts" aria-label={t("Buka pusat alarm")} className="dashboard-icon-button dashboard-alarm" title={t("Pusat Alarm")}><Bell className="h-5 w-5" />{alarms > 0 && <span className="dashboard-alarm-count">{alarms > 99 ? "99+" : alarms}</span>}</Link>
-      <Link href="/dashboard/logbook" aria-label={t("Logbook Budidaya")} title={t("Logbook Budidaya")} className="dashboard-icon-button dashboard-calendar"><CalendarDays className="h-5 w-5" /></Link>
-      {role === "petambak" && <Link href="/dashboard/guide" data-guide-link aria-label={t("Panduan")} title={t("Panduan")} className="dashboard-icon-button"><BookOpen className="h-5 w-5" /></Link>}
       <Link href="/dashboard/account" aria-label={t("Keamanan Akun")} className="dashboard-profile"><span className="dashboard-profile-name"><strong>{userName}</strong><small>{t(ROLE_LABELS[role])}</small></span><span className="dashboard-avatar" aria-hidden="true">{initials}</span></Link>
       <button type="button" aria-label={t("Keluar")} title={t("Keluar")} onClick={() => void logout()} className="dashboard-icon-button dashboard-logout"><LogOut className="h-4 w-4" /><span className="dashboard-logout-label"><Text>Keluar</Text></span></button>
     </div>
