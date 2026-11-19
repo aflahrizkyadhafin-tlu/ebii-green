@@ -1,2 +1,10 @@
+import { redirect } from "next/navigation";
 import OperationalWorkspace from "@/components/OperationalWorkspace";
-export default function Page(){return <OperationalWorkspace mode="ponds"/>;}
+import { requireUser } from "@/lib/server/http";
+
+export default async function Page() {
+  const user = await requireUser().catch(() => null);
+  if (!user) redirect("/login");
+  if (user.role !== "admin") redirect("/dashboard");
+  return <OperationalWorkspace mode="ponds" />;
+}
