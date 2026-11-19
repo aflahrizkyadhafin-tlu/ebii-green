@@ -2,10 +2,10 @@
 import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useMemo, useState } from "react";
 import MetricChart from "./MetricChart";
+import DashboardSelect from "./DashboardSelect";
 import { METRICS } from "@/lib/operations-types";
 import type { Snapshot, Metric } from "@/lib/operations-types";
 import { chartSeries } from "@/lib/chart-series";
-const inputStyle = "dashboard-field";
 export type MeasuredChartType = "line" | "area" | "bar";
 export default function MeasuredTrend({
   data,
@@ -37,23 +37,27 @@ export default function MeasuredTrend({
   return (
     <div data-testid="measured-trend" data-chart-type={chartType} data-metric={metric} data-source-id={source} data-point-count={rows.length}
       data-view={view} data-raw-count={series.rawCount} data-first-at={series.rows[0]?.timestamp} data-last-at={series.rows.at(-1)?.timestamp}>
-      {sourceId === undefined && sources.length > 0 && <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
-        Sumber grafik · </Text><Text>{METRICS[metric].label}</Text>
-        <select
-          className={`${inputStyle} mt-1`}
-          aria-label={`${t("Sumber grafik ·")} ${METRICS[metric].label}`}
-          value={source}
-          onChange={(event) => setSelectedSource(event.target.value)}
-        >
-          {sources.map((id) => (
-            <option key={id} value={id}>
-              {id === "manual"
-                ? t("Pengukuran manual")
-                : (data.devices.find((d) => d.id === id)?.name ?? id)}
-            </option>
-          ))}
-        </select>
-      </label>}
+      {sourceId === undefined && sources.length > 0 && (
+        <div className="mb-4 max-w-sm text-xs font-semibold text-slate-500">
+          <span>
+            <Text>Sumber grafik · </Text>
+            <Text>{METRICS[metric].label}</Text>
+          </span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={`${t("Sumber grafik ·")} ${METRICS[metric].label}`}
+            value={source}
+            onChange={setSelectedSource}
+            options={sources.map((id) => ({
+              value: id,
+              label:
+                id === "manual"
+                  ? t("Pengukuran manual")
+                  : (data.devices.find((d) => d.id === id)?.name ?? id),
+            }))}
+          />
+        </div>
+      )}
       {rows.length ? <><MetricChart readings={available} pondId={pondId} sourceId={source} metrics={[metric]} view={view} chartType={chartType} resetKey={resetKey}
         title={`${t(METRICS[metric].label)} (${METRICS[metric].unit || t("tanpa satuan")})`}
         subtitle={source === "manual" ? t("Pengukuran manual") : data.devices.find((device) => device.id === source)?.name ?? source} />
