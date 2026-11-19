@@ -1,29 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ChevronDown, Menu } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  BrainCircuit,
+  ChevronDown,
+  Layers,
+  LineChart,
+  Menu,
+  TrendingUp,
+} from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
 import { Text, usePreferences } from "./PreferencesProvider";
 
 const MONITORING_ITEMS = [
-  { href: "/monitoring/sensor", label: "Monitoring Sensor", desc: "Parameter terkini & status kolam" },
-  { href: "/monitoring/grafik", label: "Grafik Gabungan", desc: "Perbandingan tren & statistik" },
+  { href: "/monitoring/sensor", label: "Monitoring Sensor", desc: "Parameter terkini & status kolam", icon: Activity },
+  { href: "/monitoring/grafik", label: "Grafik Gabungan", desc: "Perbandingan tren & statistik", icon: LineChart },
 ] as const;
 
 const FITUR_ITEMS = [
-  { href: "/fitur", label: "Fitur", desc: "Semua modul & pratinjau interaktif" },
-  { href: "/fitur/rekomendasi-ai", label: "Rekomendasi & AI", desc: "Saran tindakan berbasis kondisi & aturan" },
-  { href: "/fitur/prediksi-peramalan", label: "Prediksi & Peramalan", desc: "Estimasi snapshot & proyeksi tren parameter" },
+  { href: "/fitur", label: "Fitur", desc: "Semua modul & pratinjau interaktif", icon: Layers },
+  { href: "/fitur/rekomendasi-ai", label: "Rekomendasi & AI", desc: "Saran tindakan berbasis kondisi & aturan", icon: BrainCircuit },
+  { href: "/fitur/prediksi-peramalan", label: "Prediksi & Peramalan", desc: "Estimasi snapshot & proyeksi tren parameter", icon: TrendingUp },
 ] as const;
 
 const DROPDOWN_MENUS: Record<
   string,
   {
     activeCheck: (pathname: string) => boolean;
-    items: readonly { href: string; label: string; desc: string }[];
+    items: readonly { href: string; label: string; desc: string; icon: ComponentType<{ size?: number }> }[];
   }
 > = {
   Monitoring: {
@@ -182,20 +191,28 @@ export default function PublicHeader({ login = false }: { login?: boolean }) {
                         <ChevronDown size={13} aria-hidden="true" />
                       </summary>
                       <div className="public-nav-dropdown-menu" onClick={closeMobileMenu}>
-                        {dropdown.items.map((sub) => (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            aria-current={pathname === sub.href ? "page" : undefined}
-                          >
-                            <strong>
-                              <Text>{sub.label}</Text>
-                            </strong>
-                            <span>
-                              <Text>{sub.desc}</Text>
-                            </span>
-                          </Link>
-                        ))}
+                        {dropdown.items.map((sub) => {
+                          const Icon = sub.icon;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              aria-current={pathname === sub.href ? "page" : undefined}
+                            >
+                              <span className="public-nav-dropdown-icon" aria-hidden="true">
+                                <Icon size={18} />
+                              </span>
+                              <span className="public-nav-dropdown-text">
+                                <strong>
+                                  <Text>{sub.label}</Text>
+                                </strong>
+                                <span>
+                                  <Text>{sub.desc}</Text>
+                                </span>
+                              </span>
+                            </Link>
+                          );
+                        })}
                       </div>
                     </details>
                   );

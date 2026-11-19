@@ -244,3 +244,79 @@ body {
 /* ── Hide scrollbar (for horizontal scroll strips) ── */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ── Global smooth card hover highlight across all pages ── */
+@media (hover: hover) {
+  :is(
+    [class*="public-"][class*="-card"]:not(.public-about-hero-card):not(.public-login-arch-card):not(.public-login-card):not(.public-hero-mockup),
+    .public-card,
+    .public-faq-item,
+    .public-panduan-faq-item,
+    .dashboard-card
+  ) {
+    transition:
+      transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.36s ease,
+      border-color 0.36s ease,
+      box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  :is(
+    [class*="public-"][class*="-card"]:not(.public-about-hero-card):not(.public-login-arch-card):not(.public-login-card):not(.public-hero-mockup),
+    .public-card,
+    .public-faq-item,
+    .public-panduan-faq-item
+  ):hover {
+    transform: translate3d(0, -4px, 0);
+    background-color: #f0f7ff;
+    border-color: rgb(14 116 230 / 34%);
+    box-shadow: 0 20px 40px -14px rgb(0 55 150 / 16%);
+    transition:
+      transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.36s ease,
+      border-color 0.36s ease,
+      box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[data-theme="dark"] :is(
+    [class*="public-"][class*="-card"]:not(.public-about-hero-card):not(.public-login-arch-card):not(.public-login-card):not(.public-hero-mockup),
+    .public-card,
+    .public-faq-item,
+    .public-panduan-faq-item
+  ):hover {
+    background-color: #102447;
+    border-color: rgb(56 189 248 / 38%);
+    box-shadow: 0 20px 42px -14px rgb(0 10 32 / 55%);
+  }
+
+  .dashboard-card:hover {
+    transform: translate3d(0, -2px, 0);
+    background-color: #f4f8ff;
+    border-color: rgb(14 116 230 / 30%);
+    box-shadow: 0 14px 28px -10px rgb(0 45 125 / 12%);
+    transition:
+      transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.36s ease,
+      border-color 0.36s ease,
+      box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[data-theme="dark"] .dashboard-card:hover {
+    background-color: #112344;
+    border-color: rgb(56 189 248 / 32%);
+    box-shadow: 0 14px 30px -10px rgb(0 8 28 / 48%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    [class*="public-"][class*="-card"],
+    .public-card,
+    .public-faq-item,
+    .public-panduan-faq-item,
+    .dashboard-card
+  ):hover {
+    transform: none;
+    transition: none;
+  }
+}
