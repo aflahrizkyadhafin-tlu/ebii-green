@@ -8,6 +8,28 @@ import {
   useState,
 } from "react";
 import type { Snapshot } from "./operations-types";
+import { clearRoleFromStorage } from "./roleAccess";
+
+function handleUnauthorizedSession() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem("ebii_user_id");
+    window.localStorage.removeItem("ebii_user");
+    clearRoleFromStorage();
+  } catch {
+    /* Browser storage is optional. */
+  }
+  window.location.replace("/login");
+}
+
+function readStoredPond(userId: string): string {
+  if (!userId || typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(`ebii_selected_pond_v1:${userId}`) ?? "";
+  } catch {
+    return "";
+  }
+}
 type Result = { id?: string; apiKey?: string; [key: string]: unknown };
 export function visibleSnapshot(snapshot: Snapshot): Snapshot {
   const removed = ["alkali", "acid"];
@@ -29,6 +51,8 @@ const Context = createContext<{
   setRealtimeEnabled: (active: boolean) => void;
   updatesActive: boolean;
   setUpdatesActive: (active: boolean) => void;
+  selectedPond: string;
+  setSelectedPond: (pondId: string) => void;
   refresh: () => Promise<void>;
   execute: (input: Record<string, unknown>) => Promise<Result>;
 } | null>(null);
@@ -38,6 +62,7 @@ export function OperationsProvider({
   children: React.ReactNode;
 }) {
   const [data, setData] = useState<Snapshot | null>(null),
+    [savedSelection, setSavedSelection] = useState<{ userId: string; pondId: string } | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [realtime, setRealtime] = useState(false),
@@ -58,6 +83,12 @@ export function OperationsProvider({
         cache: "no-store",
         signal: AbortSignal.any([AbortSignal.timeout(15000), ...(background.current ? [background.current.signal] : [])]),
       });
+      if (response.status === 401) {
+        background.current?.abort();
+        updateActive(false);
+        handleUnauthorizedSession();
+        throw new Error("Sesi berakhir. Silakan masuk kembali.");
+      }
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal memuat data.");
       if (sequence === requestSequence.current) { setData(visibleSnapshot(body)); setError(""); }
@@ -159,6 +190,12 @@ export function OperationsProvider({
         body: JSON.stringify(input),
         signal: AbortSignal.timeout(30000),
       });
+      if (response.status === 401) {
+        background.current?.abort();
+        updateActive(false);
+        handleUnauthorizedSession();
+        throw new Error("Sesi berakhir. Silakan masuk kembali.");
+      }
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Gagal menyimpan data.");
       setData(visibleSnapshot(body.snapshot));
@@ -167,8 +204,31 @@ export function OperationsProvider({
     },
     [],
   );
+  const activeUserId = data?.user.id ?? "";
+  const candidatePond =
+    savedSelection?.userId === activeUserId
+      ? savedSelection.pondId
+      : readStoredPond(activeUserId);
+  const selectedPond =
+    data && candidatePond && data.ponds.some((pond) => pond.id === candidatePond)
+      ? candidatePond
+      : "";
+  const setSelectedPond = useCallback(
+    (pondId: string) => {
+      if (!activeUserId) return;
+      setSavedSelection({ userId: activeUserId, pondId });
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(`ebii_selected_pond_v1:${activeUserId}`, pondId);
+        } catch {
+          /* Browser storage is optional. */
+        }
+      }
+    },
+    [activeUserId],
+  );
   return (
-    <Context.Provider value={{ data, error, loading, realtime, realtimeEnabled, realtimeError, setRealtimeEnabled, updatesActive, setUpdatesActive, refresh, execute }}>
+    <Context.Provider value={{ data, error, loading, realtime, realtimeEnabled, realtimeError, setRealtimeEnabled, updatesActive, setUpdatesActive, selectedPond, setSelectedPond, refresh, execute }}>
       {children}
     </Context.Provider>
   );
