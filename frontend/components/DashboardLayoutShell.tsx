@@ -11,8 +11,6 @@ import { OperationsProvider } from "@/lib/operations-context";
 import { PetambakModeProvider, usePetambakMode } from "@/lib/petambakModeContext";
 import PetambakExperience from "@/components/PetambakExperience";
 import DashboardFooter from "./DashboardFooter";
-import Link from "next/link";
-import { ChevronRight, House } from "lucide-react";
 import { Text } from "./PreferencesProvider";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -37,6 +35,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/ai-evaluation": "Evaluasi AI",
   "/dashboard/account": "Keamanan Akun",
   "/dashboard/guide": "Panduan Petambak",
+  "/dashboard/do": "Monitoring Sensor",
 };
 
 function DashboardShell({
@@ -68,7 +67,6 @@ function DashboardShell({
           onSidebarToggle={() => setCollapsed(!collapsed)}
         />
         <main className="dashboard-main">
-          <nav className="dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/dashboard" className="inline-flex items-center gap-1"><House className="h-3.5 w-3.5" /><Text>Beranda</Text></Link><ChevronRight className="h-3 w-3" /><span aria-current="page"><Text>{pageTitle}</Text></span></nav>
           {children}
         </main>
         <DashboardFooter />
@@ -80,21 +78,29 @@ function DashboardShell({
 export default function DashboardLayoutShell({ children,user }: Readonly<{ children: React.ReactNode;user:AppUser }>) {
   const router = useRouter();
   const pathname = usePathname();
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const allowed = canAccess(user.role, normalizedPath);
 
   useEffect(() => {
     startAuthenticatedSession(user);
-    if (!canAccess(user.role, pathname)) {
+    if (!allowed) {
       router.replace("/dashboard");
-      return;
     }
-  }, [pathname, router,user]);
+  }, [allowed, router, user]);
 
-  const pageTitle = PAGE_TITLES[pathname] ?? "Dashboard";
+  const pageTitle = PAGE_TITLES[normalizedPath] ?? "Dashboard";
+  const content = allowed ? (
+    children
+  ) : (
+    <div role="status" className="dashboard-card dashboard-loading">
+      <Text>Mengalihkan ke halaman yang sesuai…</Text>
+    </div>
+  );
 
   return (
     <OperationsProvider><PetambakModeProvider>
-      {user.role === "petambak" ? <PetambakExperience key={user.id} user={user} pageTitle={pageTitle}>{children}</PetambakExperience> :
-        <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>{children}</DashboardShell>}
+      {user.role === "petambak" ? <PetambakExperience key={user.id} user={user} pageTitle={pageTitle}>{content}</PetambakExperience> :
+        <DashboardShell role={user.role} userName={user.name} pageTitle={pageTitle}>{content}</DashboardShell>}
     </PetambakModeProvider></OperationsProvider>
   );
 }

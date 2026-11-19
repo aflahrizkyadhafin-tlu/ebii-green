@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useCallback } from "react";
 
 export type PetambakMode = "simple" | "detail";
 
@@ -11,34 +11,20 @@ interface ModeContextValue {
 }
 
 const ModeContext = createContext<ModeContextValue>({
-  mode: "simple",
+  mode: "detail",
   setMode: () => {},
   toggle: () => {},
 });
 
 export function PetambakModeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<PetambakMode>("simple");
+  const mode: PetambakMode = "detail";
 
-  useEffect(() => {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem("ebii_dashboard_view_v2"); } catch { /* Browser storage is optional. */ }
-    if (saved === "simple" || saved === "detail") {
-      const timer=setTimeout(()=>setModeState(saved),0);
-      return ()=>clearTimeout(timer);
-    }
-  }, []);
-
-  const setMode = useCallback((m: PetambakMode) => {
-    setModeState(m);
-    try { localStorage.setItem("ebii_dashboard_view_v2", m); } catch { /* Keep the in-memory choice. */ }
+  const setMode = useCallback(() => {
+    try { localStorage.setItem("ebii_dashboard_view_v2", "detail"); } catch { /* Keep the in-memory choice. */ }
   }, []);
 
   const toggle = useCallback(() => {
-    setModeState((prev) => {
-      const next = prev === "simple" ? "detail" : "simple";
-      try { localStorage.setItem("ebii_dashboard_view_v2", next); } catch { /* Keep the in-memory choice. */ }
-      return next;
-    });
+    try { localStorage.setItem("ebii_dashboard_view_v2", "detail"); } catch { /* Keep the in-memory choice. */ }
   }, []);
 
   return (
