@@ -299,7 +299,6 @@ svg.lucide {
     .public-panduan-faq-item
   ):hover {
     transform: translate3d(0, -4px, 0);
-    background-color: #ECF8F2;
     border-color: rgb(0 143 87 / 34%);
     box-shadow: 0 20px 40px -14px rgb(2 92 58 / 16%);
     transition:
