@@ -51,26 +51,26 @@
 .ebii-public {
   --public-bg: #ffffff;
   --public-surface: #ffffff;
-  --public-section: #f3f9fc;
-  --public-soft: #e2f0f8;
-  --public-hover: #eaf1fa;
-  --public-ink: #002147;
-  --public-muted: #385271;
-  --public-primary: #0a6bbd;
-  --public-primary-bright: #0084f3;
-  --public-primary-hover: #08589d;
+  --public-section: #f8fafc;
+  --public-soft: #ECF8F2;
+  --public-hover: #f1f5f9;
+  --public-ink: #0f172a;
+  --public-muted: #475569;
+  --public-primary: #008F57;
+  --public-primary-bright: #12A066;
+  --public-primary-hover: #007548;
   --public-on-primary: #ffffff;
-  --public-teal: #0f766e;
+  --public-teal: #007548;
   --public-farm: #f6af42;
   --public-coral: #ef6437;
-  --public-line: #d6e4f0;
-  --public-control: #647a94;
+  --public-line: #e2e8f0;
+  --public-control: #64748b;
   --public-danger: #b91c1c;
   --public-danger-bg: #fff1f2;
-  --public-footer-bg: #f8fbff;
-  --public-footer-heading: #123b5a;
-  --public-shadow-blue: 0 20px 38px -12px rgb(29 119 223 / 22%);
-  --public-shadow-card: 0 10px 28px -8px rgb(0 33 71 / 8%);
+  --public-footer-bg: #f8fafc;
+  --public-footer-heading: #1e293b;
+  --public-shadow-blue: 0 20px 38px -12px rgb(2 92 58 / 22%);
+  --public-shadow-card: 0 10px 28px -8px rgb(15 23 42 / 8%);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -83,26 +83,26 @@
 }
 
 html[data-theme="dark"] .ebii-public {
-  --public-bg: #061325;
-  --public-surface: #0d1f3a;
-  --public-section: #091930;
-  --public-soft: #142c4f;
-  --public-hover: #18345c;
-  --public-ink: #eef6ff;
-  --public-muted: #b8cde6;
-  --public-primary: #75bcff;
-  --public-primary-bright: #3da0ff;
-  --public-primary-hover: #9cd1ff;
-  --public-on-primary: #061325;
-  --public-teal: #4ce0c5;
+  --public-bg: #0b1220;
+  --public-surface: #111c2e;
+  --public-section: #1c2a3d;
+  --public-soft: #064A31;
+  --public-hover: #26374e;
+  --public-ink: #e2e8f0;
+  --public-muted: #cbd5e1;
+  --public-primary: #3DB583;
+  --public-primary-bright: #6FCAA2;
+  --public-primary-hover: #6FCAA2;
+  --public-on-primary: #032B1D;
+  --public-teal: #3DB583;
   --public-farm: #fbbf24;
   --public-coral: #fb8563;
-  --public-line: #233b5e;
-  --public-control: #6982a3;
+  --public-line: #334155;
+  --public-control: #94a3b8;
   --public-danger: #ffb4b4;
   --public-danger-bg: #3c1b29;
-  --public-footer-bg: #050f1f;
-  --public-footer-heading: #9bd0ff;
+  --public-footer-bg: #0b1220;
+  --public-footer-heading: #A5DFC5;
   --public-shadow-blue: 0 22px 44px -12px rgb(0 0 0 / 55%);
   --public-shadow-card: 0 12px 30px -8px rgb(0 0 0 / 45%);
 }
@@ -208,7 +208,7 @@ html:has(.ebii-public) { scroll-behavior: smooth; }
   color: var(--public-primary);
 }
 .public-desktop-nav a[aria-current="page"] {
-  background: #0d6efd;
+  background: var(--public-primary);
   color: #ffffff;
 }
 html[data-theme="dark"] .public-desktop-nav a[aria-current="page"] {
@@ -309,7 +309,7 @@ html[data-theme="dark"] .public-desktop-nav a[aria-current="page"] {
   box-shadow: 0 12px 30px rgb(0 18 52 / 24%);
 }
 .public-button-hero-white .public-pill-icon {
-  background: #0a6bbd;
+  background: #008F57;
   color: #ffffff;
 }
 .public-button-dark-pill {
@@ -1204,12 +1204,12 @@ html[data-theme="dark"] .public-radial-glow {
   border-bottom: 0;
   border-radius: 0;
   background:
-    radial-gradient(circle at 88% 12%, rgb(61 160 255 / 22%), transparent 46%),
-    radial-gradient(circle at 14% 84%, rgb(15 118 110 / 22%), transparent 42%),
-    linear-gradient(155deg, rgb(2 26 74 / 86%) 0%, rgb(0 54 138 / 80%) 52%, rgb(6 84 172 / 76%) 100%),
+    radial-gradient(circle at 88% 12%, rgb(61 181 131 / 24%), transparent 46%),
+    radial-gradient(circle at 14% 84%, rgb(0 117 72 / 30%), transparent 42%),
+    linear-gradient(155deg, rgb(3 43 29 / 88%) 0%, rgb(6 74 49 / 84%) 52%, rgb(0 143 87 / 78%) 100%),
     url("/images/aquaculture-hero.webp") center 45% / cover no-repeat;
   color: #ffffff;
-  box-shadow: 0 28px 60px -18px rgb(0 45 115 / 35%);
+  box-shadow: 0 28px 60px -18px rgb(3 43 29 / 38%);
 }
 .public-subhero h1 { color: #ffffff; text-shadow: 0 2px 20px rgb(0 12 36 / 42%); }
 .public-subhero h1 .public-accent {
@@ -1621,8 +1621,8 @@ html[data-theme="dark"] .public-demo-pill {
 }
 .public-header-hero.is-subpage .public-header-nav {
   border-color: rgb(255 255 255 / 16%);
-  background: linear-gradient(155deg, #003b99 0%, #0055c9 55%, #0a74d9 100%);
-  box-shadow: 0 14px 34px -10px rgb(0 24 68 / 38%);
+  background: linear-gradient(155deg, #064A31 0%, #008F57 55%, #12A066 100%);
+  box-shadow: 0 14px 34px -10px rgb(3 43 29 / 38%);
 }
 .public-header-hero.is-scrolled .public-header-nav {
   border-color: rgb(255 255 255 / 16%);
@@ -1657,12 +1657,12 @@ html[data-theme="dark"] .public-demo-pill {
 .public-header-hero .public-desktop-nav summary::-webkit-details-marker { display: none; }
 .public-header-hero .public-desktop-nav a:hover,
 .public-header-hero .public-desktop-nav summary:hover {
-  background: #eff6ff;
-  color: #0d6efd;
+  background: #ECF8F2;
+  color: #007548;
 }
 .public-header-hero .public-desktop-nav a[aria-current="page"],
 .public-header-hero .public-desktop-nav summary[data-active="true"] {
-  background: #0d6efd;
+  background: #008F57;
   color: #ffffff;
 }
 .public-nav-dropdown { position: relative; }
@@ -1746,7 +1746,7 @@ html[data-theme="dark"] .public-demo-pill {
 }
 .public-header-hero [data-testid="preference-controls"] > button:first-child {
   width: 44px;
-  background: #0d6efd;
+  background: #008F57;
   color: #ffffff;
 }
 .public-header-hero [data-testid="preference-controls"] > button:last-child {
@@ -1800,12 +1800,12 @@ html[data-theme="dark"] .public-demo-pill {
   padding: 110px 24px 0;
   border-radius: 0;
   background:
-    radial-gradient(circle at 88% 12%, rgb(61 160 255 / 22%), transparent 46%),
-    radial-gradient(circle at 14% 84%, rgb(15 118 110 / 22%), transparent 42%),
-    linear-gradient(155deg, rgb(2 26 74 / 86%) 0%, rgb(0 54 138 / 80%) 52%, rgb(6 84 172 / 76%) 100%),
+    radial-gradient(circle at 88% 12%, rgb(61 181 131 / 24%), transparent 46%),
+    radial-gradient(circle at 14% 84%, rgb(0 117 72 / 30%), transparent 42%),
+    linear-gradient(155deg, rgb(3 43 29 / 88%) 0%, rgb(6 74 49 / 84%) 52%, rgb(0 143 87 / 78%) 100%),
     url("/images/farmer-pond-monitoring.webp") center 28% / cover no-repeat;
   color: #ffffff;
-  box-shadow: 0 28px 60px -18px rgb(0 45 115 / 35%);
+  box-shadow: 0 28px 60px -18px rgb(3 43 29 / 38%);
 }
 .public-hero-centered {
   max-width: 740px;
@@ -1833,7 +1833,7 @@ html[data-theme="dark"] .public-demo-pill {
   padding: 2px 9px;
   border-radius: 9999px;
   background: #ffffff;
-  color: #003b99;
+  color: #007548;
   font-family: "Poppins", var(--font-geist-sans), sans-serif;
   font-size: 11px;
   font-weight: 700;
@@ -1941,7 +1941,7 @@ html[data-theme="dark"] .public-demo-pill {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0055c9, #0a84ff);
+  background: linear-gradient(135deg, #064A31, #008F57);
   color: #ffffff;
 }
 .public-mockup-top-meta { display: flex; align-items: center; gap: 8px; }
@@ -5971,8 +5971,8 @@ html {
   z-index: 80;
   transform-origin: 0 50%;
   transform: scaleX(0);
-  background: linear-gradient(90deg, #0055c9 0%, #0ea5e9 52%, #14b8a6 100%);
-  box-shadow: 0 0 12px rgb(14 165 233 / 55%);
+  background: linear-gradient(90deg, #064A31 0%, #008F57 52%, #12A066 100%);
+  box-shadow: 0 0 12px rgb(18 160 102 / 55%);
   pointer-events: none;
   will-change: transform;
 }
@@ -6055,9 +6055,9 @@ html {
   height: 46px;
   border: 1px solid rgb(255 255 255 / 32%);
   border-radius: 9999px;
-  background: linear-gradient(135deg, #0055c9 0%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #064A31 0%, #008F57 100%);
   color: #ffffff;
-  box-shadow: 0 14px 30px -8px rgb(0 45 125 / 52%);
+  box-shadow: 0 14px 30px -8px rgb(3 43 29 / 52%);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
