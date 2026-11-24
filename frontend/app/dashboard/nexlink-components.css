@@ -74,6 +74,8 @@
 .dashboard-table td { padding: 12px; border-bottom: 1px solid var(--dashboard-border); vertical-align: top; }
 .dashboard-table thead { background: var(--dashboard-muted); }
 .dashboard-table tbody tr:hover, .dashboard-table tr[aria-selected="true"] { background: var(--dashboard-primary-soft); }
+html[data-theme="dark"] .dashboard-table tbody tr:hover,
+html[data-theme="dark"] .dashboard-table tr[aria-selected="true"] { background: var(--dashboard-muted); }
 .dashboard-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; color: var(--dashboard-text); }
 .dashboard-pagination button[aria-current="page"] { border-color: var(--dashboard-button-primary); background: var(--dashboard-button-primary); color: #fff; }
 .dashboard-pagination button { min-width: 34px; border-radius: 6px; }

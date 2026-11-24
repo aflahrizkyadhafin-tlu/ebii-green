@@ -333,10 +333,15 @@ svg.lucide {
   }
 
   html[data-theme="dark"] :is(.dashboard-card):not(.dashboard-blue-card):not(.dashboard-workspace-head):hover {
-    background-color: #064A31;
-    border-color: #3DB583;
+    background-color: #111c2e;
+    border-color: rgb(61 181 131 / 55%);
     box-shadow: 0 14px 30px -10px rgb(3 43 29 / 48%);
   }
+}
+
+html:not([data-theme="dark"]) .public-about-sustain-card:hover {
+  background-color: rgb(255 255 255 / 10%);
+  border-color: rgb(165 223 197 / 42%);
 }
 
 @media (prefers-reduced-motion: reduce) {

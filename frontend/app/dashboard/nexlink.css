@@ -177,6 +177,7 @@ html[data-theme="dark"] .ebii-dashboard {
 .ebii-dashboard table th { font-weight: 600; color: var(--dashboard-heading); }
 .ebii-dashboard table tbody tr { border-color: var(--dashboard-border); }
 .ebii-dashboard table tbody tr:hover { background: var(--dashboard-primary-soft); }
+html[data-theme="dark"] .ebii-dashboard table tbody tr:hover { background: var(--dashboard-muted); }
 .ebii-dashboard [data-testid="sensor-card"] .sensor-value { font-size: clamp(24px, 2vw, 28px); font-weight: 700; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 .ebii-dashboard [data-testid="sensor-card"] .sensor-label { text-transform: none; letter-spacing: normal; color: var(--dashboard-heading); font-size: 13px; font-weight: 600; }
 .dashboard-stats { gap: 16px; }
