@@ -51,23 +51,23 @@
 }
 
 .ebii-dashboard {
-  --dashboard-bg: #f3f9fc;
+  --dashboard-bg: #f8fafc;
   --dashboard-surface: #ffffff;
-  --dashboard-muted: #e2f0f8;
-  --dashboard-heading: #002147;
-  --dashboard-text: #385271;
-  --dashboard-text-muted: #647a94;
-  --dashboard-border: #d6e4f0;
-  --dashboard-primary: #0a6bbd;
-  --dashboard-primary-hover: #08589d;
-  --dashboard-primary-soft: #e2f0f8;
-  --dashboard-control-border: #c8dceb;
-  --dashboard-primary-border: #bdd6fb;
-  --dashboard-button-primary: #0055c9;
-  --dashboard-button-primary-hover: #003b99;
-  --dashboard-success: #0f766e;
-  --dashboard-success-soft: #e6f7f5;
-  --dashboard-success-border: #b2e2dc;
+  --dashboard-muted: #f1f5f9;
+  --dashboard-heading: #0f172a;
+  --dashboard-text: #334155;
+  --dashboard-text-muted: #64748b;
+  --dashboard-border: #e2e8f0;
+  --dashboard-primary: #008F57;
+  --dashboard-primary-hover: #007548;
+  --dashboard-primary-soft: #ECF8F2;
+  --dashboard-control-border: #cbd5e1;
+  --dashboard-primary-border: #A5DFC5;
+  --dashboard-button-primary: #008F57;
+  --dashboard-button-primary-hover: #007548;
+  --dashboard-success: #008F57;
+  --dashboard-success-soft: #ECF8F2;
+  --dashboard-success-border: #A5DFC5;
   --dashboard-warning: #b45309;
   --dashboard-warning-soft: #fef6e7;
   --dashboard-warning-border: #f7d99c;
@@ -78,24 +78,51 @@
   --surface-muted: var(--dashboard-muted);
   --border: var(--dashboard-border);
   --foreground: var(--dashboard-heading);
-  --color-gray-50: #f3f9fc;
-  --color-slate-50: #f3f9fc;
-  --color-gray-100: #e2f0f8;
-  --color-slate-100: #e2f0f8;
-  --color-gray-200: #d6e4f0;
-  --color-slate-200: #d6e4f0;
-  --color-gray-400: #647a94;
-  --color-slate-400: #647a94;
-  --color-gray-500: #385271;
-  --color-slate-500: #385271;
-  --color-gray-600: #385271;
-  --color-slate-600: #385271;
-  --color-gray-700: #002147;
-  --color-slate-700: #002147;
-  --color-gray-800: #002147;
-  --color-slate-800: #002147;
-  --color-gray-900: #002147;
-  --color-slate-900: #002147;
+  --color-gray-50: #f8fafc;
+  --color-slate-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-slate-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-slate-200: #e2e8f0;
+  --color-gray-400: #94a3b8;
+  --color-slate-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-slate-500: #64748b;
+  --color-gray-600: #475569;
+  --color-slate-600: #475569;
+  --color-gray-700: #334155;
+  --color-slate-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-slate-800: #1e293b;
+  --color-gray-900: #0f172a;
+  --color-slate-900: #0f172a;
+  --color-teal-50: #ECF8F2;
+  --color-teal-100: #D1EFE1;
+  --color-teal-200: #A5DFC5;
+  --color-teal-300: #6FCAA2;
+  --color-teal-400: #3DB583;
+  --color-teal-500: #12A066;
+  --color-teal-600: #008F57;
+  --color-teal-700: #007548;
+  --color-teal-800: #025C3A;
+  --color-teal-900: #064A31;
+  --color-emerald-50: #ECF8F2;
+  --color-emerald-100: #D1EFE1;
+  --color-emerald-200: #A5DFC5;
+  --color-emerald-300: #6FCAA2;
+  --color-emerald-400: #3DB583;
+  --color-emerald-500: #12A066;
+  --color-emerald-600: #008F57;
+  --color-emerald-700: #007548;
+  --color-emerald-800: #025C3A;
+  --color-emerald-900: #064A31;
+  --color-blue-50: #EEF7FB;
+  --color-blue-100: #D6EBF5;
+  --color-blue-300: #78BCD9;
+  --color-blue-500: #1587B6;
+  --color-blue-600: #0877A5;
+  --color-blue-700: #076287;
+  --color-blue-900: #0C4259;
   min-height: 100vh;
   background: var(--dashboard-bg);
   color: var(--dashboard-text);
@@ -108,23 +135,23 @@
   font-family: "Poppins", var(--font-dashboard), var(--font-geist-sans), sans-serif;
 }
 html[data-theme="dark"] .ebii-dashboard {
-  --dashboard-bg: #091930;
-  --dashboard-surface: #0d1f3a;
-  --dashboard-muted: #142c4f;
-  --dashboard-heading: #eef6ff;
-  --dashboard-text: #b8cde6;
-  --dashboard-text-muted: #84a2c4;
-  --dashboard-border: #233b5e;
-  --dashboard-primary: #75bcff;
-  --dashboard-primary-hover: #9cd1ff;
-  --dashboard-primary-soft: #142c4f;
-  --dashboard-control-border: #2b4770;
-  --dashboard-primary-border: #2b538c;
-  --dashboard-button-primary: #0055c9;
-  --dashboard-button-primary-hover: #0a74d9;
-  --dashboard-success: #4ce0c5;
-  --dashboard-success-soft: #0f2e2b;
-  --dashboard-success-border: #1f5b53;
+  --dashboard-bg: #0b1220;
+  --dashboard-surface: #111c2e;
+  --dashboard-muted: #1c2a3d;
+  --dashboard-heading: #e2e8f0;
+  --dashboard-text: #cbd5e1;
+  --dashboard-text-muted: #94a3b8;
+  --dashboard-border: #334155;
+  --dashboard-primary: #3DB583;
+  --dashboard-primary-hover: #6FCAA2;
+  --dashboard-primary-soft: #064A31;
+  --dashboard-control-border: #475569;
+  --dashboard-primary-border: #025C3A;
+  --dashboard-button-primary: #008F57;
+  --dashboard-button-primary-hover: #12A066;
+  --dashboard-success: #6FCAA2;
+  --dashboard-success-soft: #032B1D;
+  --dashboard-success-border: #025C3A;
   --dashboard-warning: #fbbf24;
   --dashboard-warning-soft: #332712;
   --dashboard-warning-border: #6e511d;
@@ -139,7 +166,7 @@ html[data-theme="dark"] .ebii-dashboard {
 .ebii-dashboard :is(h1, h2, h3, h4, .font-bold, .font-extrabold) { font-weight: 600; }
 .ebii-dashboard :is(button, summary, select, a) { -webkit-tap-highlight-color: transparent; }
 .ebii-dashboard :is(button, summary, select, a[href]) { cursor: pointer; }
-.ebii-dashboard :is(button, summary, select, input, textarea, a):focus-visible { outline: 2px solid #0084f3; outline-offset: 2px; }
+.ebii-dashboard :is(button, summary, select, input, textarea, a):focus-visible { outline: 2px solid #12A066; outline-offset: 2px; }
 .ebii-dashboard button:disabled { cursor: not-allowed; }
 .ebii-dashboard :where(button, summary)[class*="rounded"] { border-radius: 8px; }
 .ebii-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 12px; border-color: var(--dashboard-control-border); accent-color: var(--dashboard-primary); }
@@ -164,7 +191,7 @@ html[data-theme="dark"] .ebii-dashboard {
 }
 .dashboard-stat:hover {
   transform: translateY(-2px);
-  border-color: #0084f3 !important;
+  border-color: #008F57 !important;
 }
 .dashboard-stat > p:last-child:not(.dashboard-stat-value) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--dashboard-border); }
 .dashboard-stat-value { color: var(--dashboard-heading); font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
@@ -174,14 +201,14 @@ html[data-theme="dark"] .ebii-dashboard {
   width: 44px;
   height: 44px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #0a6bbd, #1d8cf0);
+  background: linear-gradient(135deg, #064A31, #008F57);
   color: #ffffff;
   box-shadow: 0 8px 18px rgb(10 107 189 / 22%);
 }
-.dashboard-stats > :nth-child(1) .dashboard-stat-icon { background: linear-gradient(135deg, #0047b3, #0a6bbd); color: #ffffff; }
-.dashboard-stats > :nth-child(2) .dashboard-stat-icon { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #ffffff; box-shadow: 0 8px 18px rgb(15 118 110 / 22%); }
-.dashboard-stats > :nth-child(3) .dashboard-stat-icon { background: linear-gradient(135deg, #0a6bbd, #1d8cf0); color: #ffffff; }
-.dashboard-stats > :nth-child(4) .dashboard-stat-icon { background: linear-gradient(135deg, #0047b3, #1682dc); color: #ffffff; }
+.dashboard-stats > :nth-child(1) .dashboard-stat-icon { background: linear-gradient(135deg, #064A31, #008F57); color: #ffffff; }
+.dashboard-stats > :nth-child(2) .dashboard-stat-icon { background: linear-gradient(135deg, #007548, #12A066); color: #ffffff; box-shadow: 0 8px 18px rgb(2 92 58 / 22%); }
+.dashboard-stats > :nth-child(3) .dashboard-stat-icon { background: linear-gradient(135deg, #076287, #1587B6); color: #ffffff; }
+.dashboard-stats > :nth-child(4) .dashboard-stat-icon { background: linear-gradient(135deg, #025C3A, #12A066); color: #ffffff; }
 .dashboard-stat-icon svg { width: 21px; height: 21px; stroke-width: 2.25; }
 .dashboard-icon-tile svg { width: 17px; height: 17px; stroke-width: 2.25; }
 .dashboard-blue-icon svg { width: 21px; height: 21px; stroke-width: 2.25; }
@@ -240,8 +267,8 @@ html[data-theme="dark"] .ebii-dashboard {
 }
 .dashboard-nav-link svg { width: 17px; height: 17px; stroke-width: 2.25; color: currentColor; transition: color 0.16s ease, transform 0.16s ease; }
 .dashboard-nav-link:hover { background: var(--dashboard-primary-soft); color: var(--dashboard-primary); font-weight: 600; }
-.dashboard-nav-link:hover .dashboard-nav-icon { background: #0a6bbd; color: #ffffff; }
-.dashboard-nav-link[aria-current="page"] { background: linear-gradient(135deg, #0047b3 0%, #0a6bbd 58%, #1682dc 100%); color: #ffffff; font-weight: 600; box-shadow: 0 8px 18px -6px rgb(10 107 189 / 45%); }
+.dashboard-nav-link:hover .dashboard-nav-icon { background: #008F57; color: #ffffff; }
+.dashboard-nav-link[aria-current="page"] { background: linear-gradient(135deg, #064A31 0%, #008F57 58%, #12A066 100%); color: #ffffff; font-weight: 600; box-shadow: 0 8px 18px -6px rgb(2 92 58 / 45%); }
 .dashboard-nav-link[aria-current="page"] .dashboard-nav-icon { background: rgb(255 255 255 / 20%); color: #ffffff; }
 .dashboard-sidebar-status {
   display: flex;
@@ -305,11 +332,11 @@ html[data-theme="dark"] .ebii-dashboard {
 .dashboard-overview-grid { display: grid; align-items: start; gap: 20px; }
 .dashboard-overview-energy { display: grid; gap: 20px; }
 .dashboard-blue-card {
-  border: 1px solid #0b63d1;
+  border: 1px solid #007548;
   border-radius: 22px;
-  background: linear-gradient(155deg, #0047b3 0%, #0a6bbd 58%, #1682dc 100%);
+  background: linear-gradient(155deg, #064A31 0%, #008F57 58%, #12A066 100%);
   color: #ffffff;
-  box-shadow: 0 20px 38px -12px rgb(29 119 223 / 22%);
+  box-shadow: 0 20px 38px -12px rgb(2 92 58 / 22%);
 }
 .dashboard-blue-icon {
   display: grid;
@@ -319,7 +346,7 @@ html[data-theme="dark"] .ebii-dashboard {
   flex-shrink: 0;
   border-radius: 13px;
   background: #ffffff;
-  color: #0047b3;
+  color: #007548;
   box-shadow: 0 6px 16px rgb(0 33 71 / 14%);
 }
 .dashboard-blue-select {
@@ -327,7 +354,7 @@ html[data-theme="dark"] .ebii-dashboard {
   background: rgb(255 255 255 / 14%);
   color: #ffffff;
 }
-.dashboard-condition-summary { padding: 22px; border: 1px solid #0a74d9; border-radius: 16px; background: linear-gradient(155deg, #003b99 0%, #0055c9 54%, #0a74d9 100%); color: #fff; }
+.dashboard-condition-summary { padding: 22px; border: 1px solid #007548; border-radius: 16px; background: linear-gradient(155deg, #064A31 0%, #008F57 54%, #12A066 100%); color: #fff; }
 .dashboard-condition-summary h2 { color: #fff; font-size: 16px; }
 .dashboard-condition-summary p { color: #fff; }
 .dashboard-condition-summary meter { display: block; width: 100%; height: 12px; margin-block: 20px; accent-color: #fff; }
