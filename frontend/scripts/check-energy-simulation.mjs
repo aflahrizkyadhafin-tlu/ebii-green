@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+const compile = (file) => ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const url = (code) => `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`;
+const typesUrl = url(compile("../lib/operations-types.ts"));
+const { ENERGY_METRICS, METRICS } = await import(typesUrl);
+const code = compile("../lib/energy-simulation.ts").replace('from "./operations-types"', `from "${typesUrl}"`);
+const { generateEnergySimulation, ENERGY_SIMULATION: assumptions } = await import(url(code));
+let checks = 0;
+const check = (value, message) => { assert(value, message); checks++; };
+const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
+const close = (actual, expected, tolerance, message) => check(Math.abs(actual - expected) <= tolerance, message);
+const now = "2026-10-13T13:00:00.000Z";
+const scenario = generateEnergySimulation("pond-001", now);
+equal(scenario.readings.length, 673, "Seven days have 672 fifteen-minute intervals and both meter boundaries");
+equal(new Date(scenario.end).toISOString(), "2026-10-12T17:00:00.000Z", "Period ends at WIB midnight before the current day");
+equal(scenario.end - scenario.start, 168 * 3600000, "Seven complete days contain 168 hours");
+equal(new Set(scenario.readings.map((row) => row.id)).size, 673, "Every generated row has a unique deterministic identity");
+equal(scenario, generateEnergySimulation("pond-001", now), "Generation is deterministic");
+equal(scenario, generateEnergySimulation("pond-001", "2026-10-13T16:59:59.999Z"), "Polling does not change the scenario within the same WIB day");
+const next = generateEnergySimulation("pond-001", "2026-10-13T17:00:00.000Z");
+equal(next.end - scenario.end, 86400000, "The period advances only on the next WIB day");
+check(scenario.readings.every((row) => row.note.includes("SIMULASI") && row.deviceId.startsWith("simulation-energy-") && row.pondId === "pond-001"), "Rows have explicit simulation identity and provenance");
+check(scenario.readings.every((row) => Object.keys(row.values).length === 6 && ENERGY_METRICS.every((key) => Number.isFinite(row.values[key]) && row.values[key] >= METRICS[key].min && row.values[key] <= METRICS[key].max)), "All six meter fields stay inside accepted ranges");
+check(scenario.readings.every((row) => Math.abs(row.values.power - row.values.voltage * row.values.current * row.values.powerFactor) <= 0.000501), "Displayed power follows voltage times current times power factor");
+check(scenario.readings.every((row, i, rows) => i === 0 || Date.parse(row.timestamp) - Date.parse(rows[i - 1].timestamp) === 900000), "All measurements use exact fifteen-minute intervals");
+check(scenario.readings.every((row, i, rows) => i === 0 || row.values.energy > rows[i - 1].values.energy), "The cumulative meter is strictly increasing");
+check(scenario.readings.every((row, i, rows) => i === 0 || Math.abs(row.values.energy - rows[i - 1].values.energy - (row.values.power + rows[i - 1].values.power) / 2 / 1000 / 4) <= 0.00000101), "Every cumulative increment follows trapezoidal integration, within rounding precision");
+equal(scenario.readings[0].values.energy, 125.5, "Meter starts at the declared simulation offset");
+close(scenario.summary.kwh, scenario.readings.at(-1).values.energy - 125.5, 1e-10, "Consumption uses meter difference, not sum of cumulative readings");
+close(scenario.summary.kwh, 20.16, 0.001, "The weekly efficient scenario consumes approximately 20.16 kWh");
+close(scenario.summary.baselineKwh, 30.24, 1e-10, "The visible 180 W baseline covers the same 168 hours");
+close(scenario.summary.savingKwh, scenario.summary.baselineKwh - scenario.summary.kwh, 1e-10, "Savings are calculated from the declared comparison");
+check(scenario.summary.savingKwh / scenario.summary.baselineKwh > 0.32 && scenario.summary.savingKwh / scenario.summary.baselineKwh < 0.34, "The illustrative scenario has about 33 percent difference from its baseline");
+equal(scenario.summary.resets, 0, "Generation does not rely on meter resets");
+equal(scenario.summary.coveredHours, 168, "Coverage agrees with the generated period");
+equal(scenario.summary.runHours, 168, "Declared running hours agree with the interval cadence");
+equal(scenario.daily.length, 7, "Daily report has seven days");
+close(scenario.daily.reduce((sum, day) => sum + day.kwh, 0), scenario.summary.kwh, 1e-10, "Daily intervals sum exactly to the weekly total");
+check(scenario.daily.every((day) => day.coveredHours === 24 && Math.abs(day.baselineKwh - 4.32) < 1e-10), "Every day compares full and equal time coverage");
+close(scenario.summary.kwh * assumptions.tariffPerKwh, 30240, 2, "Illustrative cost is derived from energy and stated tariff");
+close(scenario.summary.kwh * assumptions.carbonFactor, 16.128, 0.001, "Illustrative carbon uses the stated factor");
+close(scenario.summary.savingKwh * assumptions.carbonFactor, 8.064, 0.001, "Carbon difference uses the same factor for both scenarios");
+const other = generateEnergySimulation("pond-foreign", now);
+check(other.readings.every((row) => row.pondId === "pond-foreign" && row.deviceId !== scenario.device.id), "Synthetic identities are scoped to the selected pond");
+for (const [pond, date] of [["", now], ["pond-001", "invalid"]]) {
+  assert.throws(() => generateEnergySimulation(pond, date)); checks++;
+}
+console.log(`PASS ${checks} energy simulation assertions: six numeric fields, dimensional consistency, cumulative integration, WIB periods, baseline/cost/carbon arithmetic, provenance and scoped deterministic generation.`);

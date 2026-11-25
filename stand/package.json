@@ -1,0 +1,6 @@
+{
+  "name": "sivia-ebii-stand",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node tests/check-core.mjs" }
+}

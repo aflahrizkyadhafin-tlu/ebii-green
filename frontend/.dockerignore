@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.gitignore
+Dockerfile
+README.md
+*.log
+*.tsbuildinfo
+.env*
+.DS_Store
+coverage
+data/*.sqlite
+data/*.sqlite-*

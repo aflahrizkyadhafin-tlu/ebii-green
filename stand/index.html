@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#082b23">
+  <meta name="description" content="Jelajahi model 3D sensor, kolam nila, logger, meter listrik, aerator dan brush EBII dengan sentuhan atau mouse.">
+  <title>Stand 3D EBII | Sensor dan alat budidaya nila</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/stand/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/stand/stand.css?v=video-full-1">
+  <script type="module" src="/stand/stand.js?v=no-idle-1"></script>
+</head>
+<body>
+  <a class="skip" href="#panduan">Langsung ke panduan</a>
+  <div class="exhibit" id="exhibit" data-view="scene">
+    <header class="masthead">
+      <a class="brand" href="https://ebii.sivia.id" aria-label="Buka website EBII"><img src="/stand/assets/ebii-logo.png" width="224" height="112" alt="EBII Green System"></a>
+      <p class="exhibit-label">Stand 3D interaktif<span>Sensor, air, dan kehidupan nila</span></p>
+      <div class="mode-picker" role="group" aria-label="Mode panduan">
+        <button type="button" data-mode="auto" aria-pressed="true">Animasi otomatis</button>
+        <button type="button" data-mode="explore" aria-pressed="false">Jelajah 3D</button>
+      </div>
+      <button class="quiet fullscreen" id="fullscreen" type="button">Layar penuh <span aria-hidden="true">⛶</span></button>
+    </header>
+    <main class="stand-content" id="panduan">
+      <section class="interactive-panel" aria-label="Panduan interaktif EBII">
+      <div class="workspace">
+      <div class="compact-navigation">
+        <button type="button" id="topic-picker" class="topic-picker" aria-haspopup="dialog" aria-expanded="false" aria-controls="topic-dialog"><span class="picker-label">Panduan</span><span id="topic-picker-value">Satu kolam, satu cerita</span><span aria-hidden="true">⌄</span></button>
+        <div class="view-switch" role="group" aria-label="Bagian yang ditampilkan"><button type="button" data-view="scene" aria-pressed="true">Model 3D</button><button type="button" data-view="guide" aria-pressed="false">Panduan</button><button type="button" data-view="video" class="video-tab" aria-pressed="false">Video</button></div>
+      </div>
+      <nav class="topic-rail" aria-label="Pilih panduan sensor dan alat">
+        <div class="rail-heading"><span>Panduan</span><span id="topic-count">01 / 12</span></div>
+        <div id="topic-list"></div>
+      </nav>
+      <section class="scene-column" aria-label="Model 3D sensor dan alat">
+        <div class="tracking-bar"><p id="camera-status" role="status">Menyiapkan kamera · Video tidak ditampilkan.</p><button type="button" class="quiet" id="camera-toggle" disabled>Batalkan</button></div>
+        <div class="scene-top"><span id="scene-category">Dari kolam ke petambak</span></div>
+        <div class="scene" id="scene" data-topic="sistem" data-step="0">
+          <canvas id="scene-canvas" width="1280" height="720" tabindex="0" role="img" aria-label="Model 3D sistem kolam EBII. Geser untuk memutar; dua jari atau roda mouse untuk zoom." aria-describedby="scene-instructions"></canvas>
+          <p class="render-status" id="render-status" role="status">Menyiapkan model 3D sensor dan alat…</p>
+          <button class="render-retry" id="render-retry" type="button" hidden>Coba tampilkan 3D lagi</button>
+          <div id="hotspots" class="hotspots" aria-label="Bagian alat"></div>
+        </div>
+        <div class="model-controls" role="group" aria-label="Kontrol sudut model 3D"><button type="button" class="quiet" id="zoom-out" aria-label="Perkecil model" disabled>−</button><button type="button" class="quiet" id="zoom-in" aria-label="Perbesar model" disabled>+</button><button type="button" class="quiet" id="reset-view" aria-label="Atur ulang sudut" disabled>Sudut awal</button><button type="button" id="interaction-open" aria-haspopup="dialog" aria-controls="interaction-dialog">Interaksi</button><span id="part-name" role="status">Sentuh alat untuk membuka panduannya.</span></div>
+        <p class="scene-instructions" id="scene-instructions">Geser untuk memutar. Pinch atau roda mouse untuk zoom. Ketuk alat untuk memilih.</p>
+        <p class="scene-caption" id="scene-caption">Model ilustrasi sistem budidaya nila.</p>
+      </section>
+      <section class="guide-column" aria-labelledby="guide-title">
+        <div id="guide-content">
+          <h1 id="guide-title">Kenali air.<br>Pahami alatnya.</h1>
+          <p class="guide-description" id="guide-description">Jelajahi sensor dan alat melalui model 3D.</p>
+          <div class="example-reading"><span id="reading-label">Budidaya yang terpantau</span><div><strong id="reading-value">Nila</strong><span id="reading-unit">EBII</span></div><small>Contoh untuk penjelasan</small></div>
+          <p class="guide-detail" id="guide-detail">Pilih panduan atau biarkan animasi berjalan.</p>
+          <div class="lesson-steps" id="lesson-steps" role="group" aria-label="Tahap cara kerja"></div>
+          <button class="quiet detail-open" id="detail-open" type="button">Penjelasan lengkap</button>
+        </div>
+        <div id="experience-content" hidden>
+          <p class="experience-label" id="experience-label"></p><h1 id="experience-title"></h1>
+          <div class="experience-text" id="experience-text" tabindex="0"></div>
+          <p class="experience-status" id="experience-status" role="status"></p>
+          <div class="experience-actions" id="experience-actions"></div>
+          <button type="button" class="quiet" id="experience-stop">Kembali ke panduan</button>
+        </div>
+      </section>
+      </div>
+      </section>
+      <aside class="presentation-panel" aria-label="Video EBII">
+        <div class="presentation-stage">
+          <video id="presentation-video" width="720" height="1280" autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="metadata" poster="/stand/assets/media/pond-video-two-ponds-poster.webp" data-src="/stand/assets/media/pond-video-two-ponds-720p.mp4" aria-label="Video penjelasan EBII"></video>
+        </div>
+      </aside>
+    </main>
+    <footer class="playback">
+      <div class="play-controls"><button type="button" id="previous" class="quiet" aria-label="Panduan sebelumnya">←</button><button type="button" id="play-toggle" aria-pressed="false">Jeda</button><button type="button" id="next" class="quiet" aria-label="Panduan berikutnya">→</button></div>
+      <div class="timeline"><div class="timeline-track"><div id="timeline-progress"></div></div><p id="playback-caption">Animasi berjalan otomatis. Pilih panduan kapan saja.</p></div>
+      <button class="quiet help-open" id="help-open" type="button">Cara menggunakan <span aria-hidden="true">?</span></button>
+    </footer>
+  </div>
+  <span id="touch-indicator" hidden aria-hidden="true"></span>
+  <video id="tracking-video" width="640" height="480" autoplay playsinline muted hidden aria-hidden="true"></video>
+  <canvas id="finger-effects" width="1920" height="1080" aria-hidden="true"></canvas>
+  <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+  <noscript><p class="no-script">Aktifkan JavaScript untuk menjalankan model 3D. Halaman ini adalah panduan ilustrasi sensor EBII.</p></noscript>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading"><h2 id="help-title">Jelajahi kolam dalam 3D</h2><button type="button" data-close="help-dialog" aria-label="Tutup petunjuk">×</button></div>
+    <div class="dialog-content" id="help-content">
+    <ol class="help-list"><li><strong>Pilih sensor atau alat</strong><p>Ketuk alat pada model keseluruhan, pilih namanya pada menu, atau gunakan panah panduan.</p></li><li><strong>Putar dan perbesar</strong><p>Geser satu jari atau drag mouse untuk memutar. Pinch dua jari atau gunakan roda mouse untuk zoom. Atur ulang sudut mengembalikan pandangan awal.</p></li><li><strong>Ikuti prosesnya</strong><p>Animasi otomatis berpindah panduan. Jelajah 3D mempertahankan alat pilihan. Tombol Jeda menghentikan gerakan. Pilih tahap untuk membaca urutan cara kerja.</p></li></ol>
+    <p>Kamera diminta otomatis saat halaman dibuka. Izinkan akses pada browser, lalu luruskan telunjuk untuk mengarahkan titik ke alat atau tombol. Cubitkan ibu jari dan telunjuk untuk memilih, lalu buka kembali sebelum pilihan berikutnya. Mengarahkan atau menahan telunjuk tidak memilih otomatis. Penunjuk tetap aktif di menu dan jendela panduan.</p>
+    <p>Buka Interaksi untuk mengenali bagian alat, menguraikan komponen, mencoba tiga simulasi edukasi, atau mengikuti tur bernarasi dengan teks. Nomor pada model memilih bagian yang sama dengan daftar Kenali bagian. Susun kembali mengembalikan komponen ke posisi awal. Semua skenario hanya mengubah ilustrasi, tanpa mengendalikan alat kolam.</p>
+    <p>Video mengisi kolom kanan dari atas sampai bawah, berputar otomatis dan berulang dengan suara aktif secara bawaan. Bila browser menahan autoplay bersuara, video berjalan senyap sementara; klik, sentuh halaman, atau tekan tombol keyboard sekali untuk mengaktifkan suara. Pilihan dengan pinch tidak dapat menggantikan izin audio dari browser. Tombol Jeda di kiri menghentikan animasi dan video bersama-sama; Lanjutkan meneruskannya. Pada layar kecil, tab Video membuka pemutar tanpa menggulir halaman. Video dijeda saat tab ditinggalkan, pemutar disembunyikan, atau dialog panduan dibuka. Gambar diperbesar untuk mengisi panel sehingga tepinya dapat terpotong; tulisan yang sudah menyatu di dalam video tetap mengikuti sumber aslinya.</p>
+    <p>Tur dapat dijeda, dilewati, dan dihentikan. Narasi memerlukan suara Bahasa Indonesia pada perangkat; teks tetap tersedia.</p>
+    <p>Video kamera tidak ditampilkan, direkam, atau diunggah. Pengolahan berlangsung di browser tanpa mikrofon. Tombol Matikan menghentikan kamera; saat tab ditinggalkan, kamera berhenti dan kembali aktif setelah tab dibuka jika sebelumnya sudah diizinkan.</p>
+    <p>Sentuhan mengikuti titik kontak pada layar sentuh. Browser tidak membedakan telunjuk dari jari lain pada layar sentuh. Fullscreen memakai sentuhan, mouse, atau keyboard. Tombol gulir dan tutup pada panduan juga bisa dipilih dengan telunjuk.</p>
+    <p>Keyboard: fokuskan model, lalu gunakan panah untuk memutar, +/− untuk zoom, dan 0 untuk atur ulang. Di luar model, panah kiri/kanan mengganti panduan dan spasi menjeda.</p>
+    <p>Semua model dan angka adalah ilustrasi. Bentuk komponen dapat berbeda dari alat yang dipasang; ini bukan petunjuk pengawatan atau kalibrasi pabrikan.</p>
+    </div>
+    <div class="dialog-actions" aria-label="Gulir petunjuk"><button type="button" data-scroll="help-content" data-direction="-1" aria-label="Gulir petunjuk ke atas">↑ Baca atas</button><button type="button" data-scroll="help-content" data-direction="1" aria-label="Gulir petunjuk ke bawah">Baca bawah ↓</button></div>
+  </dialog>
+  <dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-heading"><h2 id="detail-title">Penjelasan panduan</h2><button type="button" data-close="detail-dialog" aria-label="Tutup penjelasan">×</button></div><div class="dialog-content" id="detail-content"><p id="detail-description"></p><p id="detail-text"></p><p id="detail-cue"></p></div><div class="dialog-actions" aria-label="Gulir penjelasan"><button type="button" data-scroll="detail-content" data-direction="-1" aria-label="Gulir penjelasan ke atas">↑ Baca atas</button><button type="button" data-scroll="detail-content" data-direction="1" aria-label="Gulir penjelasan ke bawah">Baca bawah ↓</button></div></dialog>
+  <dialog id="topic-dialog" aria-labelledby="topic-dialog-title"><div class="dialog-heading"><h2 id="topic-dialog-title">Pilih panduan</h2><button type="button" data-close="topic-dialog" aria-label="Tutup pilihan panduan">×</button></div><div id="topic-picker-list"></div></dialog>
+  <dialog id="interaction-dialog" aria-labelledby="interaction-title">
+    <div class="dialog-heading"><h2 id="interaction-title">Jelajahi lebih dekat</h2><button type="button" data-close="interaction-dialog" aria-label="Tutup interaksi">×</button></div>
+    <div class="dialog-content" id="interaction-content">
+      <div class="feature-list">
+        <button type="button" id="part-open">Kenali bagian<span>Sorot dan dekatkan bagian alat</span></button>
+        <button type="button" id="explode-toggle" aria-pressed="false">Uraikan komponen<span>Pisahkan kelompok bagian dalam 3D</span></button>
+        <button type="button" id="scenario-open">Simulasi kolam<span>Aerasi, kebersihan probe, dan koneksi</span></button>
+        <button type="button" id="tour-start">Mulai tur berpemandu<span>Tujuh pemberhentian, narasi dan teks</span></button>
+        <p id="pinch-instructions">Arahkan telunjuk, lalu cubit ibu jari dan telunjuk untuk memilih. Buka jari sebelum mencubit lagi. Pilihan tangan hanya memakai pinch.</p>
+      </div>
+    </div>
+    <div class="dialog-actions"><button type="button" data-scroll="interaction-content" data-direction="-1" aria-label="Gulir interaksi ke atas">↑ Atas</button><button type="button" data-scroll="interaction-content" data-direction="1" aria-label="Gulir interaksi ke bawah">Bawah ↓</button></div>
+  </dialog>
+  <dialog id="parts-dialog" aria-labelledby="parts-title"><div class="dialog-heading"><h2 id="parts-title">Kenali bagian</h2><button type="button" data-close="parts-dialog" aria-label="Tutup daftar bagian">×</button></div><div class="dialog-content" id="parts-content"><p id="parts-note">Pilih bagian untuk melihat sorotan dan penjelasannya.</p><div class="feature-list" id="parts-list"></div></div><div class="dialog-actions"><button type="button" data-scroll="parts-content" data-direction="-1" aria-label="Gulir bagian ke atas">↑ Atas</button><button type="button" data-scroll="parts-content" data-direction="1" aria-label="Gulir bagian ke bawah">Bawah ↓</button></div></dialog>
+  <dialog id="scenario-dialog" aria-labelledby="scenario-title"><div class="dialog-heading"><h2 id="scenario-title">Simulasi kolam</h2><button type="button" data-close="scenario-dialog" aria-label="Tutup simulasi">×</button></div><div class="dialog-content" id="scenario-content"><p>Simulasi edukasi. Tidak memakai data pengukuran atau mengirim perintah ke alat.</p><div class="feature-list" id="scenario-list"></div></div><div class="dialog-actions"><button type="button" data-scroll="scenario-content" data-direction="-1" aria-label="Gulir skenario ke atas">↑ Atas</button><button type="button" data-scroll="scenario-content" data-direction="1" aria-label="Gulir skenario ke bawah">Bawah ↓</button></div></dialog>
+</body>
+</html>

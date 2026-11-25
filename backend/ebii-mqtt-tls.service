@@ -1,0 +1,7 @@
+[Unit]
+Description=Renew EBII MQTT device TLS certificate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /home/sivia/sivia-ebii/backend/renew-tls.sh
+UMask=0077

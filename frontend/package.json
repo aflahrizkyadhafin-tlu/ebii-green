@@ -1,0 +1,52 @@
+{
+  "name": "my-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "generate:icons": "node scripts/generate-brand-icons.mjs",
+    "check:icons": "node scripts/check-icons.mjs",
+    "check:operations": "node scripts/check-operations.mjs",
+    "check:calculations": "node scripts/check-calculations.mjs",
+    "check:water-guide": "node scripts/check-water-quality-guide.mjs",
+    "check:date-ranges": "node scripts/check-date-ranges.mjs",
+    "check:energy-simulation": "node scripts/check-energy-simulation.mjs",
+    "check:thresholds": "node scripts/check-thresholds.mjs",
+    "check:graph-analysis": "node scripts/check-graph-analysis.mjs",
+    "check:charts": "node scripts/check-chart-series.mjs",
+    "check:analysis": "node scripts/check-analysis.mjs",
+    "check:ai": "node scripts/check-ai.mjs",
+    "check:preferences": "node scripts/check-preferences.mjs",
+    "check:petambak-guide": "node scripts/check-petambak-guide.mjs",
+    "check:whatsapp-bot": "node scripts/check-whatsapp-bot.mjs",
+    "check:whatsapp-notifications": "node scripts/check-whatsapp-notifications.mjs",
+    "check:whatsapp-preferences-ui": "node scripts/check-whatsapp-preferences-ui.mjs",
+    "check:ui": "node scripts/check-ui.mjs"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
+    "lucide-react": "^1.16.0",
+    "mqtt": "5.16.0",
+    "next": "16.3.8",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "recharts": "^3.8.1",
+    "three": "^0.187.0",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.8",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
