@@ -816,20 +816,20 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             <meter className="sr-only" min={0} max={qualityCards.length} value={measuredCount}>
               {measuredCount}/{qualityCards.length}
             </meter>
-            <span className="inline-flex h-8 w-11 items-center justify-center rounded-xl bg-white text-xs font-bold text-[#003b99]">WQI</span>
+            <span className="inline-flex h-8 w-11 items-center justify-center rounded-xl bg-white text-xs font-bold text-[#007548]">WQI</span>
             <span className="text-base font-bold text-white">
               {measuredCount > 0 ? `${Math.round((normalCount / measuredCount) * 100)} / 100` : "— / 100"}
             </span>
             <span className="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">
               <Text>{overall}</Text>
             </span>
-            <span className="text-xs text-blue-100">
+            <span className="text-xs text-emerald-100">
               {normalCount} <Text>Normal</Text> · {dangerCount} <Text>Bahaya</Text> · {measuredCount}/{qualityCards.length} <Text>Terukur</Text>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#003b99] transition hover:bg-blue-50"><Text>Saran tindakan</Text></Link>
-            <Link href="/dashboard/sensors" className="text-xs font-semibold text-blue-100 underline-offset-4 hover:text-white hover:underline"><Text>Riwayat pengukuran →</Text></Link>
+            <Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] transition hover:bg-emerald-50"><Text>Saran tindakan</Text></Link>
+            <Link href="/dashboard/sensors" className="text-xs font-semibold text-emerald-100 underline-offset-4 hover:text-white hover:underline"><Text>Riwayat pengukuran →</Text></Link>
           </div>
         </div>
       </section>
@@ -3213,7 +3213,7 @@ export default function OperationalWorkspace({
           </span>
           <div className="min-w-0">
             <h1 className="text-xl font-bold text-white sm:text-2xl"><Text>{simpleFarmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
-            <p className="mt-0.5 text-xs text-blue-100">
+            <p className="mt-0.5 text-xs text-emerald-100">
               <Text>Terakhir diperbarui: </Text>{mode === "overview" ? formatDashboardTimestamp(data.now) : time(data.now)}
             </p>
           </div>
@@ -3227,7 +3227,7 @@ export default function OperationalWorkspace({
           <button
             type="button"
             onClick={() => void refresh()}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#0047b3] shadow-xs transition hover:bg-blue-50"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] shadow-xs transition hover:bg-emerald-50"
           >
             <RefreshCw className="h-3.5 w-3.5" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
           </button>

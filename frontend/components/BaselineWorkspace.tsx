@@ -45,10 +45,10 @@ export default function BaselineWorkspace({ report }: { report: BaselineReport }
         </span>
         <div className="min-w-0">
           <h1 className="text-xl font-bold text-white sm:text-2xl"><Text>Baseline Model</Text></h1>
-          <p className="mt-1 text-xs text-blue-100 sm:text-sm"><Text>Dataset sintetis nila dan hasil peramalan model.</Text></p>
+          <p className="mt-1 text-xs text-emerald-100 sm:text-sm"><Text>Dataset sintetis nila dan hasil peramalan model.</Text></p>
         </div>
       </div>
-      <a href="/api/ai-baseline/dataset" className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#0047b3] shadow-xs transition hover:bg-blue-50">
+      <a href="/api/ai-baseline/dataset" className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] shadow-xs transition hover:bg-emerald-50">
         <Download size={15} aria-hidden="true" /> <Text>Unduh dataset</Text>
       </a>
     </header>

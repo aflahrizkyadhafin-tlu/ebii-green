@@ -5300,6 +5300,8 @@ html[data-theme="dark"] .public-mon-amber-icon { color: #fbbf24; }
   box-shadow: var(--public-shadow-card);
 }
 .public-pred-chart-svg { width: 100%; height: auto; display: block; }
+.public-pred-chart-svg .grafik-axis-text { fill: var(--public-muted); font-family: inherit; font-size: 14px; }
+.public-pred-chart-svg .grafik-grid-line { stroke: var(--public-line); stroke-width: 1; }
 .public-pred-legend {
   display: flex;
   flex-wrap: wrap;
@@ -5311,8 +5313,8 @@ html[data-theme="dark"] .public-mon-amber-icon { color: #fbbf24; }
 .public-pred-legend span { display: inline-flex; align-items: center; gap: 8px; }
 .public-pred-legend i { display: inline-block; width: 18px; }
 .public-pred-legend i.is-hist { height: 2.5px; background: #0d9488; }
-.public-pred-legend i.is-forecast { height: 0; border-top: 2.5px dashed #076287; }
-.public-pred-legend i.is-band { height: 10px; border-radius: 4px; background: rgb(8 119 165 / 22%); }
+.public-pred-legend i.is-forecast { height: 0; border-top: 2.5px dashed #008f57; }
+.public-pred-legend i.is-band { height: 10px; border-radius: 4px; background: rgb(0 143 87 / 24%); }
 
 .public-pred-sidebar { display: grid; gap: 16px; }
 .public-pred-points-card {

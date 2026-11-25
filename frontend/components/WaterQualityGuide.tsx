@@ -43,7 +43,7 @@ export default function WaterQualityGuide() {
       </span>
       <div className="min-w-0">
         <h1 className="text-2xl font-bold text-white"><Text>Panduan Kualitas Air</Text></h1>
-        <p className="mt-1 text-sm text-blue-100"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
+        <p className="mt-1 text-sm text-emerald-100"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
       </div>
     </header>
     <section className={sectionStyle} aria-label={t("Pilih komoditas budidaya")}>

@@ -632,7 +632,7 @@ export default function PrediksiPeramalanPage() {
                   y={chartModel.plotTop}
                   width={chartModel.plotRight - chartModel.splitX}
                   height={chartModel.plotBottom - chartModel.plotTop}
-                  fill="rgb(37 99 235 / 6%)"
+                  fill="rgb(0 143 87 / 6%)"
                 />
                 {chartModel.yTicks.map((val, idx) => {
                   const y = chartModel.yMap(val);
@@ -650,13 +650,13 @@ export default function PrediksiPeramalanPage() {
                   y1={chartModel.plotTop}
                   x2={chartModel.splitX}
                   y2={chartModel.plotBottom}
-                  stroke="#93c5fd"
+                  stroke="#a5dfc5"
                   strokeDasharray="4 4"
                 />
-                <polygon points={chartModel.fanPolygon} fill="rgb(59 130 246 / 14%)" />
+                <polygon points={chartModel.fanPolygon} fill="rgb(0 143 87 / 18%)" />
                 <polyline fill="none" stroke="#0d9488" strokeWidth="2.3" points={chartModel.polyLeft} />
                 <polyline fill="none" stroke="#0d9488" strokeWidth="2.3" points={chartModel.polyRight} />
-                <polyline fill="none" stroke="#1d4ed8" strokeWidth="2.3" strokeDasharray="5 5" points={chartModel.polyForecast} />
+                <polyline fill="none" stroke="#008f57" strokeWidth="2.3" strokeDasharray="5 5" points={chartModel.polyForecast} />
 
                 {[
                   { x: 66, text: "14:00" },
