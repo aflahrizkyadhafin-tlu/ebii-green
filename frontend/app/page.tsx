@@ -589,6 +589,45 @@ export default function LandingPage() {
                           <Text>Dalam rentang contoh</Text>
                         </small>
                       </div>
+
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>Nitrat (NO₃)</span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Activity size={13} />
+                          </span>
+                        </div>
+                        <strong>{number(activeHeroReading.nitrate, 1)} <small>mg/L</small></strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>Nitrit (NO₂)</span>
+                          <span className="public-kpi-badge public-kpi-badge-blue" aria-hidden="true">
+                            <Activity size={13} />
+                          </span>
+                        </div>
+                        <strong>{number(activeHeroReading.nitrite, 2)} <small>mg/L</small></strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>Salinitas</span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Waves size={13} />
+                          </span>
+                        </div>
+                        <strong>— <small>ppt</small></strong>
+                        <small><Text>Belum tersedia</Text></small>
+                      </div>
                     </div>
 
                     <div className="public-mockup-bottom">

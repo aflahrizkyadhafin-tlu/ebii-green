@@ -3,7 +3,13 @@ import { Text } from "@/components/PreferencesProvider";
 
 export default function NotFound() {
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_18%_16%,rgba(18,160,102,0.13),transparent_38%),radial-gradient(ellipse_at_86%_82%,rgba(165,223,197,0.34),transparent_42%),linear-gradient(135deg,#f1f8f4_0%,#e8f2ec_48%,#f4f7f4_100%)] px-5 py-12 text-slate-900 dark:bg-[radial-gradient(ellipse_at_18%_16%,rgba(18,160,102,0.2),transparent_38%),radial-gradient(ellipse_at_86%_82%,rgba(6,74,49,0.45),transparent_42%),linear-gradient(135deg,#0a1712_0%,#101d19_48%,#111827_100%)] dark:text-slate-100 sm:px-6">
+    <main
+      className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 text-slate-900 sm:px-6"
+      style={{
+        background:
+          'radial-gradient(circle at 88% 12%, rgb(61 181 131 / 24%), transparent 46%), radial-gradient(circle at 14% 84%, rgb(0 117 72 / 30%), transparent 42%), linear-gradient(155deg, rgb(3 43 29 / 88%) 0%, rgb(6 74 49 / 84%) 52%, rgb(0 143 87 / 78%) 100%), url("/images/ikandanudang.webp") center 28% / cover no-repeat',
+      }}
+    >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-35 [background-image:linear-gradient(rgba(0,117,72,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(0,117,72,0.045)_1px,transparent_1px)] [background-size:44px_44px] dark:opacity-20" />
       <section className="w-full max-w-xl overflow-hidden rounded-3xl border border-white/80 bg-white/90 shadow-[0_28px_80px_-32px_rgba(3,43,29,0.28)] backdrop-blur-xl dark:border-brand-800 dark:bg-brand-950/95 dark:shadow-black/40">
         <div className="relative isolate overflow-hidden bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 px-7 py-9 text-white sm:px-10 sm:py-11">

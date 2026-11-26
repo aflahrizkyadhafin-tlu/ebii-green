@@ -1803,7 +1803,7 @@ html[data-theme="dark"] .public-demo-pill {
     radial-gradient(circle at 88% 12%, rgb(61 181 131 / 24%), transparent 46%),
     radial-gradient(circle at 14% 84%, rgb(0 117 72 / 30%), transparent 42%),
     linear-gradient(155deg, rgb(3 43 29 / 88%) 0%, rgb(6 74 49 / 84%) 52%, rgb(0 143 87 / 78%) 100%),
-    url("/images/farmer-pond-monitoring.webp") center 28% / cover no-repeat;
+    url("/images/ikandanudang.webp") center 28% / cover no-repeat;
   color: #ffffff;
   box-shadow: 0 28px 60px -18px rgb(3 43 29 / 38%);
 }
