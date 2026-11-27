@@ -24,7 +24,7 @@ export default function RecommendationCard({ rec }: RecommendationCardProps) {
           <div className={`p-2 rounded-lg ${
             rec.riskLevel === "Tinggi" ? "bg-red-100 text-red-600" :
             rec.riskLevel === "Sedang" ? "bg-amber-100 text-amber-600" :
-            rec.riskLevel === "Rendah" ? "bg-blue-100 text-blue-600" :
+            rec.riskLevel === "Rendah" ? "bg-emerald-100 text-emerald-600" :
             "bg-emerald-100 text-emerald-600"
           }`}>
             <RiskIcon className="w-4 h-4" />

@@ -29,7 +29,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
   const trendIcon =
     trend === "up" ? "↑" : trend === "down" ? "↓" : "→";
   const trendColor =
-    trend === "up" ? "text-red-400" : trend === "down" ? "text-blue-400" : "text-gray-400";
+    trend === "up" ? "text-red-400" : trend === "down" ? "text-emerald-400" : "text-gray-400";
 
   return (
     <div data-testid="sensor-card" className="dashboard-card dashboard-sensor">

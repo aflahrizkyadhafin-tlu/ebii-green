@@ -584,7 +584,7 @@ export default function FiturPage() {
                       />
                       <polyline
                         fill="none"
-                        stroke="#2563eb"
+                        stroke="#0d9488"
                         strokeWidth="2.5"
                         points="20,96 95,108 170,112 245,98 320,82 395,62 470,66 540,60"
                       />
@@ -644,7 +644,7 @@ export default function FiturPage() {
                       <polyline fill="none" stroke="#0d9488" strokeWidth="2.5" points="20,108 90,114 160,102 230,90 300,82" />
                       <polyline
                         fill="none"
-                        stroke="#2563eb"
+                        stroke="#0d9488"
                         strokeWidth="2.5"
                         strokeDasharray="6 5"
                         points="300,82 380,85 460,83 540,82"
@@ -767,7 +767,7 @@ export default function FiturPage() {
                 </div>
                 <svg viewBox="0 0 420 44" className="public-fitur-do-svg" preserveAspectRatio="none" aria-hidden="true">
                   <path d={doSpark.area} fill="rgb(2 132 199 / 14%)" />
-                  <path d={doSpark.line} fill="none" stroke="#0260d2" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d={doSpark.line} fill="none" stroke="#008f57" strokeWidth="2.5" strokeLinecap="round" />
                 </svg>
               </div>
 

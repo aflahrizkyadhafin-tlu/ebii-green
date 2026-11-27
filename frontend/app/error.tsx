@@ -30,7 +30,7 @@ export default function GlobalPageError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0084f3] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#006ed1]"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#008f57] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#007548]"
           >
             Coba lagi
           </button>
