@@ -589,6 +589,57 @@ export default function LandingPage() {
                           <Text>Dalam rentang contoh</Text>
                         </small>
                       </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Amonia bebas (NH₃)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.ammonia, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Nitrite (NO₂-N)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.nitrite, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Nitrate (NO₃-N)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.nitrate, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
                     </div>
 
                     <div className="public-mockup-bottom">

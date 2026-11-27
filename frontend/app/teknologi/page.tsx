@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Text, usePreferences } from "@/components/PreferencesProvider";
 import PublicShell from "@/components/PublicShell";
+import EbiiPond3DIllustration from "@/components/EbiiPond3DIllustration";
 import { DEMO_PARAMETERS } from "@/lib/publicContent";
 
 const PIPELINE_NODES = [
@@ -169,17 +170,6 @@ const POND_COMPONENTS = [
       "Membaca tegangan, arus, daya aktif, faktor daya, frekuensi, dan kWh kumulatif pada sirkuit aerator kolam.",
     x: "80.5%",
     y: "28%",
-  },
-  {
-    id: 5,
-    num: "5",
-    category: "AERASI",
-    tag: "Aerasi",
-    title: "Kincir (paddlewheel)",
-    description:
-      "Aerator permukaan kolam yang kebutuhan dayanya dipantau untuk menjaga DO sekaligus efisiensi energi.",
-    x: "66.5%",
-    y: "53%",
   },
 ] as const;
 
@@ -429,55 +419,7 @@ export default function TeknologiPage() {
                   <Text>Skema ilustratif</Text>
                 </span>
 
-                <svg viewBox="0 0 640 430" className="public-tech-schematic-svg" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="pond-water-grad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#0956b3" />
-                      <stop offset="100%" stopColor="#042962" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M0,188 Q160,174 320,188 T640,188 L640,430 L0,430 Z" fill="url(#pond-water-grad)" />
-                  <path d="M0,188 Q160,174 320,188 T640,188" fill="none" stroke="#3da0ff" strokeWidth="3" strokeOpacity="0.55" />
-                  <polygon points="0,164 56,164 76,430 0,430" fill="#032659" />
-                  <rect x="64" y="138" width="12" height="250" rx="5" fill="#7aa6db" opacity="0.65" />
-                  <line x1="88" y1="74" x2="88" y2="48" stroke="#bae6fd" strokeWidth="3" strokeLinecap="round" />
-                  <path d="M98,64 Q108,58 106,46" fill="none" stroke="#bae6fd" strokeWidth="2.5" strokeLinecap="round" />
-                  <path d="M106,68 Q120,60 118,40" fill="none" stroke="#bae6fd" strokeWidth="2" strokeLinecap="round" />
-                  <rect x="34" y="72" width="70" height="66" rx="14" fill="#ffffff" />
-                  <circle cx="54" cy="96" r="5" fill="#22c55e" />
-                  <circle cx="68" cy="96" r="5" fill="#0ea5e9" />
-                  <path d="M74,138 L210,280" fill="none" stroke="#22c55e" strokeWidth="3" strokeDasharray="7 6" />
-                  <rect x="206" y="252" width="16" height="90" rx="8" fill="#cbd5e1" />
-                  <circle cx="214" cy="316" r="4" fill="#0ea5e9" />
-                  <circle cx="214" cy="330" r="4" fill="#0ea5e9" />
-                  <rect x="234" y="330" width="84" height="10" rx="5" fill="#facc15" />
-
-                  <rect x="528" y="64" width="66" height="86" rx="14" fill="#ffffff" />
-                  <rect x="541" y="78" width="40" height="22" rx="5" fill="#0f172a" />
-                  <text x="561" y="93" textAnchor="middle" fill="#cbd5e1" fontSize="11" fontFamily="monospace">kWh</text>
-                  <circle cx="548" cy="118" r="4" fill="#ef4444" />
-                  <circle cx="574" cy="118" r="4" fill="#22c55e" />
-                  <path d="M562,150 L562,196 L484,196" fill="none" stroke="#facc15" strokeWidth="4" strokeLinejoin="round" />
-
-                  <rect x="358" y="206" width="134" height="22" rx="10" fill="#ffffff" />
-                  <rect x="380" y="182" width="90" height="26" rx="10" fill="#e2e8f0" />
-                  <ellipse cx="372" cy="222" rx="22" ry="9" fill="#94a3b8" />
-                  <ellipse cx="478" cy="222" rx="22" ry="9" fill="#94a3b8" />
-                </svg>
-
-                {POND_COMPONENTS.map((comp) => (
-                  <button
-                    key={comp.id}
-                    type="button"
-                    className="public-tech-hotspot"
-                    aria-pressed={activeComponent.id === comp.id}
-                    aria-label={`${comp.num}. ${t(comp.title)}`}
-                    style={{ left: comp.x, top: comp.y }}
-                    onClick={() => setActiveComponentId(comp.id)}
-                  >
-                    {comp.num}
-                  </button>
-                ))}
+                <EbiiPond3DIllustration />
               </div>
 
               <div className="public-tech-component-panel">
