@@ -171,17 +171,6 @@ const POND_COMPONENTS = [
     x: "80.5%",
     y: "28%",
   },
-  {
-    id: 5,
-    num: "5",
-    category: "AERASI",
-    tag: "Aerasi",
-    title: "Kincir (paddlewheel)",
-    description:
-      "Aerator permukaan kolam yang kebutuhan dayanya dipantau untuk menjaga DO sekaligus efisiensi energi.",
-    x: "66.5%",
-    y: "53%",
-  },
 ] as const;
 
 const TELEMETRY_ROWS = [
