@@ -19,7 +19,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
   const neutral = status === "Belum ada data" || status === "Data lama" || status === "Belum ada batas" || status === "Nilai sementara";
   const tone =
     neutral
-      ? "dashboard-tone-neutral"
+      ? "dashboard-tone-primary"
       : status === "Normal" || status === "Good"
       ? "dashboard-tone-success"
       : status === "Warning" || status === "Medium"
@@ -29,26 +29,28 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
   const trendIcon =
     trend === "up" ? "↑" : trend === "down" ? "↓" : "→";
   const trendColor =
-    trend === "up" ? "text-red-400" : trend === "down" ? "text-blue-400" : "text-gray-400";
+    trend === "up" ? "text-red-400" : trend === "down" ? "text-emerald-400" : "text-gray-400";
 
   return (
     <div data-testid="sensor-card" className="dashboard-card dashboard-sensor">
-      <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-        <div className={`dashboard-icon-tile ${tone}`}>
-          {icon}
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`dashboard-icon-tile ${tone}`} aria-hidden="true">
+            {icon}
+          </span>
+          <p className="sensor-label truncate"><Text>{label}</Text></p>
         </div>
         <StatusBadge status={status} size="sm" />
       </div>
       <div className="space-y-1">
-        <p className="sensor-label"><Text>{label}</Text></p>
-        <div className="flex items-baseline gap-1">
-          <span className="sensor-value text-2xl font-bold text-gray-800">{value}</span>
-          <span className="text-sm text-gray-500">{unit}</span>
+        <div className="flex items-baseline gap-1.5">
+          <span className="sensor-value text-2xl font-bold text-[var(--dashboard-heading)]">{value}</span>
+          <span className="text-sm font-medium text-[var(--dashboard-text)]">{unit}</span>
           {trend && (
             <span className={`text-sm font-semibold ml-1 ${trendColor}`}>{trendIcon}</span>
           )}
         </div>
-        {subtitle && <p className="text-xs text-gray-400"><Text>{subtitle}</Text></p>}
+        {subtitle && <p className="text-xs text-[var(--dashboard-text-muted)]"><Text>{subtitle}</Text></p>}
       </div>
     </div>
   );

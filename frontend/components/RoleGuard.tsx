@@ -2,6 +2,7 @@
 
 import { useEffect, useState, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { startAuthenticatedSession } from "@/lib/authSession";
 import { getRoleFromStorage, UserRole } from "@/lib/roleAccess";
 
 interface RoleGuardProps {
@@ -16,13 +17,32 @@ export default function RoleGuard({ children, allowedRoles, redirectTo = "/login
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    const role = getRoleFromStorage();
-    if (!role || !allowedRoles.includes(role)) {
-      router.replace(redirectTo);
-    } else {
-      const timer=setTimeout(()=>setAuthorized(true),0);
-      return ()=>clearTimeout(timer);
+    let cancelled = false;
+    async function verify() {
+      const cachedRole = getRoleFromStorage();
+      if (cachedRole && allowedRoles.includes(cachedRole)) {
+        if (!cancelled) setAuthorized(true);
+        return;
+      }
+      try {
+        const response = await fetch("/api/auth", { cache: "no-store" });
+        if (response.ok) {
+          const payload = await response.json();
+          if (payload?.user && allowedRoles.includes(payload.user.role)) {
+            startAuthenticatedSession(payload.user);
+            if (!cancelled) setAuthorized(true);
+            return;
+          }
+        }
+      } catch {
+        /* Fallback to redirect when verification fails. */
+      }
+      if (!cancelled) router.replace(redirectTo);
     }
+    void verify();
+    return () => {
+      cancelled = true;
+    };
   }, [allowedRoles, redirectTo, router, currentPath]);
 
   if (!authorized) {

@@ -54,34 +54,33 @@ export default function Sidebar({ role, collapsed = false }: { role: UserRole; c
   const pathname = usePathname();
   const { t } = usePreferences();
   const items = NAV_ITEMS.filter(item => item.roles.includes(role));
-  const activeGroup = items.find(item => item.href === pathname)?.group;
   return <aside className="dashboard-sidebar" data-collapsed={collapsed} aria-label={t("Navigasi dashboard")}>
-    <div className="dashboard-rail">
+    {collapsed && <div className="dashboard-rail">
       <Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="dashboard-rail-brand"><Image src="/ebii-icon-192.png" alt="" width={40} height={40} /></Link>
-      {collapsed ? <nav aria-label={t("Menu")} data-guide={role === "petambak" ? "farmer-navigation" : undefined} className="dashboard-mini-nav">
+      <nav aria-label={t("Menu")} data-guide={role === "petambak" ? "farmer-navigation" : undefined} className="dashboard-mini-nav">
         {groups.map(group => {
           const entries = items.filter(item => item.group === group.id);
           return entries.length ? <div key={group.id} role="group" aria-label={t(group.label)} className="dashboard-mini-group">
             {entries.map(item => <Link key={item.href} href={item.href} title={t(item.label)} aria-label={t(item.label)} aria-current={pathname === item.href ? "page" : undefined} className="dashboard-rail-link">{item.icon}</Link>)}
           </div> : null;
         })}
-      </nav> : <>
-        <nav aria-label={t("Akses cepat")}>{groups.filter(group => items.some(item => item.group === group.id)).map(group =>
-          <Link key={group.id} href={items.find(item => item.group === group.id)!.href} aria-label={t(group.label)} title={t(group.label)} aria-current={group.id === activeGroup ? "location" : undefined} className="dashboard-rail-link">{group.icon}</Link>
-        )}</nav>
-        <Link href="/dashboard/account" aria-label={t("Keamanan Akun")} title={t("Keamanan Akun")} className="dashboard-rail-link mb-4 mt-auto"><LockKeyhole className="h-5 w-5" /></Link>
-      </>}
-    </div>
+      </nav>
+    </div>}
     {!collapsed && <div className="dashboard-sidebar-panel">
       <Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="dashboard-sidebar-brand"><BrandLogo className="w-36" /></Link>
       <nav className="dashboard-navigation" data-guide={role === "petambak" ? "farmer-navigation" : undefined} aria-label={t("Menu dashboard")}>
         {groups.filter(group => items.some(item => item.group === group.id)).map(group => <section key={group.id} className="dashboard-nav-group">
           <h2><Text>{group.label}</Text></h2>
-          {items.filter(item => item.group === group.id).map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="dashboard-nav-link"><span className="shrink-0">{item.icon}</span><span><Text>{item.label}</Text></span></Link>)}
+          {items.filter(item => item.group === group.id).map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="dashboard-nav-link"><span className="dashboard-nav-icon" aria-hidden="true">{item.icon}</span><span><Text>{item.label}</Text></span></Link>)}
         </section>)}
       </nav>
-      <div className="dashboard-sidebar-help"><strong><Text>Panduan Kualitas Air</Text></strong><p><Text>Batas parameter dan tindak lanjut sesuai komoditas.</Text></p><Link href="/dashboard/water-quality-guide"><BookOpen className="h-4 w-4" /><Text>Buka panduan</Text></Link></div>
-      <p className="mb-3 text-center text-xs">{t(ROLE_LABELS[role])} · EBII Green System</p>
+      <div className="dashboard-sidebar-status">
+        <span className="dashboard-sidebar-status-dot" aria-hidden="true" />
+        <div className="min-w-0">
+          <strong>{t(ROLE_LABELS[role])}</strong>
+          <small>EBII Green System</small>
+        </div>
+      </div>
     </div>}
   </aside>;
 }

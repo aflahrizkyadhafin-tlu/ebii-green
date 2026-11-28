@@ -30,11 +30,14 @@ export default function PublicFooter() {
             <h2>
               <Text>Platform</Text>
             </h2>
-            <Link href="/solusi">
-              <Text>Solusi Petambak &amp; Mitra</Text>
+            <Link href="/tentang">
+              <Text>Tentang EBII</Text>
             </Link>
-            <Link href="/guest">
-              <Text>Demo Tamu</Text>
+            <Link href="/fitur">
+              <Text>Jelajah Fitur</Text>
+            </Link>
+            <Link href="/monitoring/sensor">
+              <Text>Monitoring Demo</Text>
             </Link>
             <Link href="/login">
               <Text>Masuk Dashboard</Text>
@@ -48,8 +51,11 @@ export default function PublicFooter() {
             <Link href="/teknologi">
               <Text>Sensor IoT &amp; Logger</Text>
             </Link>
-            <Link href="/teknologi#ai">
-              <Text>Prediksi &amp; Peramalan AI</Text>
+            <Link href="/fitur/rekomendasi-ai">
+              <Text>Rekomendasi &amp; AI</Text>
+            </Link>
+            <Link href="/fitur/prediksi-peramalan">
+              <Text>Prediksi &amp; Peramalan</Text>
             </Link>
             <Link href="/teknologi#energi">
               <Text>Aerator &amp; Jejak Karbon</Text>
@@ -58,31 +64,20 @@ export default function PublicFooter() {
 
           <div className="public-footer-col">
             <h2>
-              <Text>Panduan &amp; Bantuan</Text>
+              <Text>Panduan</Text>
             </h2>
             <Link href="/panduan">
               <Text>Panduan Kualitas Air</Text>
             </Link>
-            <Link href="/tentang">
-              <Text>Tentang EBII</Text>
+            <Link href="/monitoring/grafik">
+              <Text>Grafik &amp; Parameter</Text>
             </Link>
             <Link href="/faq">
               <Text>Pertanyaan Umum (FAQ)</Text>
             </Link>
-          </div>
-
-          <div className="public-footer-col">
-            <h2>
-              <Text>Akses &amp; Kanal</Text>
-            </h2>
             <Link href="/kontak">
               <Text>Onboarding Mitra</Text>
             </Link>
-            <p>
-              <Text>
-                Telemetri: MQTT over WSS &amp; HTTPS 30 detik. Notifikasi peringatan &amp; ringkasan operasional via WhatsApp.
-              </Text>
-            </p>
           </div>
         </div>
 
@@ -92,7 +87,7 @@ export default function PublicFooter() {
             <Text>Pemantauan kualitas air dan efisiensi energi budidaya perairan.</Text>
           </p>
           <p>
-            <Text>Akses operasional tersedia khusus untuk akun mitra dan petambak terdaftar.</Text>
+            <Text>Guest Mode menggunakan data simulasi. Foto bersifat ilustratif.</Text>
           </p>
         </div>
       </div>

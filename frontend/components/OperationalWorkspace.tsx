@@ -2,11 +2,11 @@
 import { Text, usePreferences } from "@/components/PreferencesProvider";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
+import DashboardSelect from "./DashboardSelect";
 import {
   Activity,
   AlertTriangle,
   BatteryCharging,
-  CheckCircle2,
   Download,
   Droplets,
   Gauge,
@@ -20,6 +20,7 @@ import {
   KeyRound,
   Eye,
   ClipboardPenLine,
+  Database,
   Trash2,
 } from "lucide-react";
 import Trend from "./MeasuredTrend";
@@ -324,6 +325,11 @@ function Form({
     const values: Record<string, unknown> = {};
     for (const field of fields) {
       const raw = entries.get(field.name);
+      if (field.type === "select" && field.required !== false && !String(raw ?? "").trim()) {
+        setError(`${t(field.label)} ${t("wajib dipilih.")}`);
+        setSuccess("");
+        return;
+      }
       values[field.name] =
         field.type === "checkbox"
           ? entries.has(field.name)
@@ -357,35 +363,36 @@ function Form({
   return (
     <form onSubmit={save} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map((field) => (
-          <label
-            className={`block min-w-0 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
-            key={field.name}
-          >
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              <Text>{field.label}</Text>
-              <Text>{field.required !== false && field.type !== "checkbox"
-                ? " *"
-                : ""}</Text>
-            </span>
-            {field.type === "select" ? (
-              <select
-                name={field.name}
-                aria-label={`${t(field.label)}${field.required !== false ? " *" : ""}`}
-                className={inputStyle}
-                required={field.required !== false}
-                onChange={(event) => field.onChange?.(event.target.value)}
-                defaultValue={String(
-                  field.value ?? field.options?.[0]?.value ?? "",
-                )}
-              >
-                {field.options?.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {field.name.endsWith("Id") ? option.label : <Text>{option.label}</Text>}
-                  </option>
-                ))}
-              </select>
-            ) : field.type === "textarea" ? (
+        {fields.map((field) => {
+          const FieldWrapper = field.type === "select" ? "div" : "label";
+          return (
+            <FieldWrapper
+              className={`block min-w-0 ${field.type === "textarea" ? "sm:col-span-2" : ""}`}
+              key={field.name}
+            >
+              <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <Text>{field.label}</Text>
+                <Text>{field.required !== false && field.type !== "checkbox"
+                  ? " *"
+                  : ""}</Text>
+              </span>
+              {field.type === "select" ? (
+                <DashboardSelect
+                  name={field.name}
+                  ariaLabel={`${t(field.label)}${field.required !== false ? " *" : ""}`}
+                  required={field.required !== false}
+                  onChange={(nextValue) => field.onChange?.(nextValue)}
+                  defaultValue={String(
+                    field.value ?? field.options?.[0]?.value ?? "",
+                  )}
+                  options={(field.options ?? []).map((option) => ({
+                    value: option.value,
+                    label: field.name.endsWith("Id")
+                      ? option.label
+                      : t(option.label),
+                  }))}
+                />
+              ) : field.type === "textarea" ? (
               <textarea
                 name={field.name}
                 className={inputStyle}
@@ -430,8 +437,9 @@ function Form({
                 <Text>{field.help}</Text>
               </span>
             )}
-          </label>
-        ))}
+            </FieldWrapper>
+          );
+        })}
       </div>
       {error && (
         <p
@@ -481,33 +489,43 @@ function PondSelect({
   const partners = (data.partners ?? []).filter((partner) => data.ponds.some((p) => p.partnerId === partner.id));
   const ponds = partners.length ? data.ponds.filter((p) => (p.partnerId ?? "") === partnerId) : data.ponds;
   return (
-    <div className="flex min-w-0 flex-wrap gap-4" data-testid="partner-pond-select">
-    {partners.length > 0 && <label className="block min-w-48">
-      <span className="mb-1 block text-xs font-semibold text-slate-500"><Text>Mitra</Text></span>
-      <select className={inputStyle} aria-label={t("Mitra")} value={partnerId}
-        onChange={(event) => onChange(data.ponds.find((p) => (p.partnerId ?? "") === event.target.value)?.id ?? "")}>
-        {data.ponds.some((p) => !p.partnerId) && <option value=""><Text>Belum terhubung mitra</Text></option>}
-        {partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.name}</option>)}
-      </select>
-    </label>}
-    <label className="block min-w-48">
-      <span className="mb-1 block text-xs font-semibold text-slate-500"><Text>
-        Kolam/Tambak
-      </Text></span>
-      <select
-        className={inputStyle}
-        aria-label={t("Kolam/Tambak")}
+    <div className="flex min-w-0 flex-wrap items-center gap-2.5" data-testid="partner-pond-select">
+      {partners.length > 0 && (
+        <DashboardSelect
+          variant="blue"
+          align="right"
+          ariaLabel={t("Mitra")}
+          prefix={t("Mitra")}
+          value={partnerId}
+          onChange={(nextPartnerId) =>
+            onChange(
+              data.ponds.find((p) => (p.partnerId ?? "") === nextPartnerId)
+                ?.id ?? "",
+            )
+          }
+          options={[
+            ...(data.ponds.some((p) => !p.partnerId)
+              ? [{ value: "", label: t("Belum terhubung mitra") }]
+              : []),
+            ...partners.map((partner) => ({
+              value: partner.id,
+              label: partner.name,
+            })),
+          ]}
+        />
+      )}
+      <DashboardSelect
+        variant="blue"
+        align="right"
+        ariaLabel={t("Kolam/Tambak")}
+        prefix={t("Kolam/Tambak")}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {ponds.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-            <Text>{p.monitoringEnabled ? "" : " (monitoring nonaktif)"}</Text>
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={onChange}
+        options={ponds.map((p) => ({
+          value: p.id,
+          label: `${p.name}${p.monitoringEnabled ? "" : t(" (monitoring nonaktif)")}`,
+        }))}
+      />
     </div>
   );
 }
@@ -672,18 +690,70 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
   const measuredCount = normalCount + dangerCount;
   return (
     <div data-testid="latest-dashboard" className="space-y-5">
-      {data.user.role === "petambak" && <section className="dashboard-card"><h2 className="sr-only"><Text>Pemeriksaan harian</Text></h2><div className="flex flex-wrap gap-2"><Link href="/dashboard/alerts" className={`dashboard-button ${active.length ? "dashboard-tone-warning" : ""}`}>{active.length} <Text>peringatan aktif</Text></Link><Link href="/dashboard/ai-recommendation" className="dashboard-button dashboard-button-primary"><Text>Saran tindakan</Text></Link></div></section>}
-      {data.user.role === "admin" && <Stats
+      {data.user.role === "petambak" && mode === "simple" && (
+        <section className="dashboard-farmer-hero">
+          <div className="dashboard-farmer-hero-top">
+            <div>
+              <span className="dashboard-farmer-hero-eyebrow">
+                <Text>Pemeriksaan harian</Text> · {pond.name}
+              </span>
+              <h2 className="dashboard-farmer-hero-title">
+                {dangerCount > 0 ? (
+                  <Text>Ada parameter yang perlu dicek</Text>
+                ) : measuredCount > 0 ? (
+                  <Text>Kondisi kolam terpantau stabil</Text>
+                ) : (
+                  <Text>Ringkasan kolam hari ini</Text>
+                )}
+              </h2>
+            </div>
+            <span className={`dashboard-farmer-hero-badge ${dangerCount > 0 ? "is-warn" : "is-ok"}`}>
+              {dangerCount > 0 ? `${dangerCount} ` : ""}
+              <Text>{dangerCount > 0 ? "Perlu perhatian" : "Kondisi baik"}</Text>
+            </span>
+          </div>
+
+          <div className="dashboard-farmer-hero-stats">
+            <div className="dashboard-farmer-stat">
+              <span><Text>Parameter normal</Text></span>
+              <strong>{normalCount} / {measuredCount || qualityCards.length}</strong>
+            </div>
+            <div className="dashboard-farmer-stat">
+              <span><Text>Perangkat online</Text></span>
+              <strong>{online.length} / {devices.length}</strong>
+            </div>
+            <div className="dashboard-farmer-stat">
+              <span><Text>Peringatan aktif</Text></span>
+              <strong>{active.length}</strong>
+            </div>
+          </div>
+
+          <div className="dashboard-farmer-hero-actions">
+            <Link href="/dashboard/alerts" className={`dashboard-button ${active.length ? "dashboard-tone-warning" : "dashboard-farmer-btn-ghost"}`}>
+              {active.length} <Text>peringatan aktif</Text>
+            </Link>
+            <Link href="/dashboard/ai-recommendation" className="dashboard-button dashboard-farmer-btn-white">
+              <Text>Saran tindakan</Text>
+            </Link>
+            <Link href="/dashboard/logbook" className="dashboard-button dashboard-farmer-btn-ghost">
+              <Text>Catat harian</Text>
+            </Link>
+          </div>
+        </section>
+      )}
+      {(data.user.role === "admin" || data.user.role === "petambak") && <Stats
         items={[
           {
             label: "Kolam/Tambak aktif",
             value: data.ponds.filter((p) => p.monitoringEnabled).length,
             note: "Dalam cakupan akun Anda",
+            icon: <Droplets className="h-4 w-4" />,
           },
           {
             label: "Perangkat terhubung",
             value: `${online.length} / ${devices.length}`,
             note: "Pada kolam/tambak yang dipilih",
+            icon: <Wifi className="h-4 w-4" />,
           },
           {
             label: "Peringatan aktif",
@@ -695,113 +765,232 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
             label: "Pengukuran tersimpan",
             value: data.readings.filter((r) => r.pondId === pondId).length,
             note: "Riwayat kolam/tambak yang dipilih",
+            icon: <Database className="h-4 w-4" />,
           },
         ]}
       />}
-      <div className="dashboard-overview-grid">
-        <div className="dashboard-overview-main min-w-0 space-y-5">
-          <div data-guide="pond-condition" aria-label={t("Kualitas Air Kolam/Tambak")}><Card title="Kualitas Air Kolam/Tambak">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-slate-500">{pond.name}</p>
-              {sources.length > 1 ? <label className="text-xs font-medium text-slate-500"><Text>
-                Sumber data
-                </Text><select aria-label={t("Sumber data kualitas air")} value={source} onChange={(event) => setSelectedSource(event.target.value)} className={`${inputStyle} mt-1`}>
-                  {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : devices.find((d) => d.id === id)?.name ?? id}</option>)}
-                </select>
-              </label> : <span className="text-xs text-slate-500">{source === "manual" ? t("Pengukuran manual") : sourceName}</span>}
+      {/* Band 3: Full-Width Kualitas Air Kolam/Tambak */}
+      <section data-guide="pond-condition" aria-label={t("Kualitas Air Kolam/Tambak")} className="dashboard-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-bold text-[var(--dashboard-heading)]">
+              <Text>Kualitas Air Kolam/Tambak</Text> — {pond.name}
+            </h2>
+            <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
+          </div>
+          {sources.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--dashboard-text)]">
+              <span className="shrink-0 whitespace-nowrap"><Text>Sumber data</Text></span>
+              <DashboardSelect
+                className="!w-auto min-w-[165px]"
+                triggerClassName="!min-h-[36px] !py-1.5"
+                align="right"
+                ariaLabel={t("Sumber data kualitas air")}
+                value={source}
+                onChange={setSelectedSource}
+                options={sources.map((id) => ({
+                  value: id,
+                  label:
+                    id === "manual"
+                      ? t("Pengukuran manual")
+                      : (devices.find((d) => d.id === id)?.name ?? id),
+                }))}
+              />
             </div>
-            <div className="dashboard-sensor-grid grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3">
-              {cards.map(({ key, reading, value, status, label, range }) => (
-                <SensorCard key={key} label={label} value={value === undefined ? "—" : formatMetricValue(value, key, 3)}
-                  unit={METRICS[key].unit} status={status}
-                  icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : key === "signalDbm" ? <Wifi className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
-                  subtitle={reading ? `${time(reading.timestamp)}${range ? ` · ${t("Batas")} ${range.min}–${range.max}` : ` · ${t("Batas belum diatur")}`}` : "Hubungkan sensor atau catat hasil ukur."} />
-              ))}
-            </div>
-            <div data-testid="sensor-status" className="dashboard-panel mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div><p className="text-xs font-semibold text-slate-500"><Text>Status</Text></p><p className="mt-1 text-sm font-bold text-slate-800"><Text>{overall}</Text></p></div>
-              <Badge good={overall === "Normal"} danger={overall === "Perlu perhatian"}>{overall}</Badge>
-              <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Status kualitas air mengikuti tujuh parameter terukur, kesegaran data, dan batas kolam/tambak; bukan status kendali aerator.</Text></p>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="max-w-lg text-xs leading-relaxed text-slate-500"><Text>Data lama tidak dinilai sebagai kondisi terkini. Batas mengikuti pengaturan kolam/tambak.</Text></p>
-              <Link href="/dashboard/sensors" className="dashboard-link text-xs"><Text>Lihat riwayat pengukuran →</Text></Link>
-            </div>
-          </Card></div>
-          {mode === "detail" && <Card title="Tren Kualitas Air">
-            <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>Parameter grafik
-              </Text><select aria-label={t("Parameter grafik")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
-                {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}><Text>{METRICS[key].label}</Text></option>)}
-              </select>
-            </label>
-            <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} resetKey={range.key} />
-          </Card>}
+          ) : (
+            <span className="text-xs font-medium text-[var(--dashboard-text-muted)]">{source === "manual" ? t("Pengukuran manual") : sourceName}</span>
+          )}
+        </div>
+
+        <div className="dashboard-sensor-grid grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {cards.map(({ key, reading, value, status, label, range }) => (
+            <SensorCard key={key} label={label} value={value === undefined ? "—" : formatMetricValue(value, key, 3)}
+              unit={METRICS[key].unit} status={status}
+              icon={key === "temperature" ? <Thermometer className="h-4 w-4" /> : key === "ph" ? <Gauge className="h-4 w-4" /> : key === "signalDbm" ? <Wifi className="h-4 w-4" /> : <Droplets className="h-4 w-4" />}
+              subtitle={reading ? `${time(reading.timestamp)}${range ? ` · ${t("Batas")} ${range.min}–${range.max}` : ""}` : "Belum ada data"} />
+          ))}
+        </div>
+
+        <div data-testid="sensor-status" className="dashboard-blue-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
+          <div data-testid="dashboard-condition-summary" className="flex flex-wrap items-center gap-3">
+            <meter className="sr-only" min={0} max={qualityCards.length} value={measuredCount}>
+              {measuredCount}/{qualityCards.length}
+            </meter>
+            <span className="inline-flex h-8 w-11 items-center justify-center rounded-xl bg-white text-xs font-bold text-[#007548]">WQI</span>
+            <span className="text-base font-bold text-white">
+              {measuredCount > 0 ? `${Math.round((normalCount / measuredCount) * 100)} / 100` : "— / 100"}
+            </span>
+            <span className="rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <Text>{overall}</Text>
+            </span>
+            <span className="text-xs text-emerald-100">
+              {normalCount} <Text>Normal</Text> · {dangerCount} <Text>Bahaya</Text> · {measuredCount}/{qualityCards.length} <Text>Terukur</Text>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/dashboard/ai-recommendation" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] transition hover:bg-emerald-50"><Text>Saran tindakan</Text></Link>
+            <Link href="/dashboard/sensors" className="text-xs font-semibold text-emerald-100 underline-offset-4 hover:text-white hover:underline"><Text>Riwayat pengukuran →</Text></Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 4: Grafik Historis (65%) & Pusat Peringatan (35%) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {mode === "detail" && (
+          <div className="min-w-0 lg:col-span-8">
+            <Card title="Tren Kualitas Air">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[var(--dashboard-text)]">
+                  <span className="shrink-0 whitespace-nowrap"><Text>Parameter grafik</Text></span>
+                  <DashboardSelect
+                    className="!w-auto min-w-[160px]"
+                    triggerClassName="!min-h-[36px] !py-1.5"
+                    ariaLabel={t("Parameter grafik")}
+                    value={metric}
+                    onChange={(nextValue) => setMetric(nextValue as Metric)}
+                    options={DASHBOARD_SENSOR_METRICS.map((key) => ({
+                      value: key,
+                      label: t(METRICS[key].label),
+                    }))}
+                  />
+                </div>
+              </div>
+              <Trend key={`${pondId}:${source}:${metric}`} data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} sourceId={source} resetKey={range.key} />
+            </Card>
+          </div>
+        )}
+        <div className={mode === "detail" ? "min-w-0 lg:col-span-4" : "min-w-0 lg:col-span-12"}>
+          <Card title="Pusat Peringatan & Notifikasi IoT">
+            {active.length ? (
+              <div className="space-y-2.5">
+                {active.slice().reverse().slice(0, 4).map((a) => (
+                  <div key={a.id} className={`dashboard-alert ${a.severity === "critical" ? "dashboard-tone-danger" : "dashboard-tone-warning"}`}>
+                    <p className="font-semibold"><Text>{a.title}</Text></p>
+                    <p className="mt-1 text-xs opacity-80">{time(a.updatedAt)}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-[var(--dashboard-text)]"><Text>Tidak ada peringatan aktif saat ini.</Text></p>
+            )}
+            <Link href="/dashboard/alerts" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat semua peringatan →</Text></Link>
+          </Card>
+        </div>
+      </div>
+
+      {/* Band 5: Konversi Nitrogen (kiri) & Peramalan / Rekomendasi AI (kanan) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
           <NitrogenPanel data={data} pondId={pondId} sourceId={source} />
-          <div className="dashboard-overview-energy">
-          <SecondaryOverview key={mode} compact={data.user.role === "petambak" && mode === "simple"}>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+          <Card title="Peramalan Kualitas Air">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                {forecast ? (
+                  <>
+                    <p className="text-xs text-[var(--dashboard-text)]"><Text>{METRICS[forecast.metric].label}</Text> · {sourceName}</p>
+                    <p className="mt-1 text-2xl font-bold text-[var(--dashboard-heading)]">
+                      {formatMetricValue(forecast.predicted, forecast.metric, 3)}{" "}
+                      <span className="text-xs font-medium text-[var(--dashboard-text)]">{METRICS[forecast.metric].unit}</span>
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--dashboard-text)]"><Text>Target</Text> {time(forecast.targetAt)}</p>
+                    <p className="mt-1 text-xs text-[var(--dashboard-text-muted)]">
+                      <Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${formatMetricValue(forecast.actual, forecast.metric, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text>
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-[var(--dashboard-text)]"><Text>Belum ada data peramalan tersimpan untuk sumber ini.</Text></p>
+                )}
+              </div>
+              <span className="dashboard-icon-tile dashboard-tone-primary shrink-0"><Brain className="h-4 w-4" /></span>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link href="/dashboard/ai-forecast" className="dashboard-button dashboard-button-primary dashboard-button-small"><Text>Buka peramalan</Text></Link>
+              <Link href="/dashboard/ai-recommendation" className="dashboard-button dashboard-button-small"><Text>Rekomendasi AI</Text></Link>
+            </div>
+          </Card>
+          <BrushControls pondId={pondId} />
+        </div>
+      </div>
+
+      {/* Band 6: Operasional & Energi (3 kolom seimbang) */}
+      <SecondaryOverview key={mode} compact={data.user.role === "petambak" && mode === "simple"}>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           <Card title="Pembacaan Energy Meter">
-            {meters.length > 0 && <label className="mb-3 block max-w-sm text-xs font-semibold text-slate-500"><Text>Sumber meter</Text><select aria-label={t("Sumber meter")} className={`${inputStyle} mt-1`} value={meterId} onChange={(event) => setSelectedMeter(event.target.value)}>
-              {meters.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select></label>}
-            <div data-testid="energy-meter-readings" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {meters.length > 0 && (
+              <div className="mb-3 text-xs font-semibold text-[var(--dashboard-text)]">
+                <span><Text>Sumber meter</Text></span>
+                <DashboardSelect
+                  className="mt-1"
+                  ariaLabel={t("Sumber meter")}
+                  value={meterId}
+                  onChange={setSelectedMeter}
+                  options={meters.map((d) => ({ value: d.id, label: d.name }))}
+                />
+              </div>
+            )}
+            <div data-testid="energy-meter-readings" className="grid grid-cols-2 gap-2.5">
               {ENERGY_METRICS.map((key) => {
                 const reading = meterId ? latestMetricReading(data.readings, pondId, meterId, key) : undefined;
                 const device = meters.find((d) => d.id === meterId);
                 const fresh = !connectionError && reading && device && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
-                return <div key={key} className="dashboard-panel"><p className="text-xs text-slate-500"><Text>{METRICS[key].label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{reading ? fmt(reading.values[key], 3) : "—"} {METRICS[key].unit}</p><p className="mt-1 text-xs text-slate-500"><Text>{!reading ? "Belum ada data" : fresh ? "Terbaru" : "Data lama"}</Text>{reading ? ` · ${time(reading.timestamp)}` : ""}</p></div>;
+                return (
+                  <div key={key} className="dashboard-panel !p-2.5">
+                    <p className="text-[11px] text-[var(--dashboard-text)]"><Text>{METRICS[key].label}</Text></p>
+                    <p className="mt-0.5 text-sm font-bold text-[var(--dashboard-heading)]">{reading ? fmt(reading.values[key], 3) : "—"} {METRICS[key].unit}</p>
+                    <p className="mt-0.5 text-[10.5px] text-[var(--dashboard-text-muted)]">
+                      <Text>{!reading ? "Belum ada data" : fresh ? "Terbaru" : "Data lama"}</Text>
+                    </p>
+                  </div>
+                );
               })}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Meter kWh adalah angka kumulatif, bukan konsumsi per kiriman. Data logger gabungan dapat mengirim sensor air dan meter dalam satu payload.</Text></p>
           </Card>
+
           <Card title="Energi & Karbon">
-            <div className="mb-4"><DateRangeFilter range={range} label="Periode laporan" /></div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="mb-3"><DateRangeFilter range={range} label="Periode laporan" /></div>
+            <div className="grid grid-cols-2 gap-2.5">
               {[
                 ["Konsumsi listrik", hasEnergy ? `${fmt(energy.kwh, 3)} kWh` : "Belum tersedia"],
-                ["Estimasi biaya listrik", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
-                ["Estimasi emisi listrik", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
-                ["Operasi terkonfirmasi", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
-              ].map(([label, value]) => <div key={label} className="dashboard-panel"><p className="text-xs text-slate-500"><Text>{label}</Text></p><p className="mt-1 text-sm font-bold text-slate-800">{value}</p></div>)}
+                ["Estimasi biaya", hasEnergy && data.settings.tariffPerKwh > 0 ? money(energy.kwh * data.settings.tariffPerKwh) : "Belum tersedia"],
+                ["Emisi karbon", hasEnergy && hasFactor ? `${fmt(energy.kwh * data.settings.carbonFactor!, 3)} kg CO₂` : "Belum tersedia"],
+                ["Operasi aktif", hasEnergy ? `${fmt(energy.runHours, 2)} jam` : "Belum tersedia"],
+              ].map(([label, value]) => (
+                <div key={label} className="dashboard-panel !p-2.5">
+                  <p className="text-[11px] text-[var(--dashboard-text)]"><Text>{label}</Text></p>
+                  <p className="mt-0.5 text-sm font-bold text-[var(--dashboard-heading)]">{value}</p>
+                </div>
+              ))}
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500"><Text>Dihitung dari interval meter terukur pada kolam/tambak ini. Emisi hanya terkait listrik, bukan seluruh emisi akuakultur.</Text></p>
-            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets}<Text> interval reset meter tidak dihitung.</Text></p>}
+            {energy.resets > 0 && <p className="mt-2 text-xs text-amber-700">{energy.resets} <Text>interval reset meter tidak dihitung.</Text></p>}
             <Link href="/dashboard/energy" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat laporan energi →</Text></Link>
           </Card>
-          </SecondaryOverview>
-          </div>
-        </div>
-        <div className="min-w-0 space-y-5">
-          <section data-testid="dashboard-condition-summary" className="dashboard-condition-summary">
-            <h2><Text>Kondisi kualitas air</Text></h2>
-            <p className="mt-3 text-2xl font-semibold"><Text>{overall}</Text></p>
-            <p className="mt-2 text-xs">{sourceName} · {pond.name}</p>
-            <label htmlFor="dashboard-measurement-coverage" className="mt-4 block text-xs"><Text>Parameter terkini dengan batas</Text> · {measuredCount}/{qualityCards.length}</label>
-            <meter id="dashboard-measurement-coverage" min={0} max={qualityCards.length} value={measuredCount}>{measuredCount}/{qualityCards.length}</meter>
-            <dl><div><dt><Text>Normal</Text></dt><dd>{normalCount}</dd></div><div><dt><Text>Bahaya</Text></dt><dd>{dangerCount}</dd></div><div><dt><Text>Periksa data</Text></dt><dd>{qualityCards.length - measuredCount}</dd></div></dl>
-            <p className="mt-4 text-xs"><Text>Ringkasan mengikuti sumber terpilih, kesegaran data, dan threshold kolam.</Text></p>
-          </section>
-          <Card title="Peringatan Kolam/Tambak">
-            {active.length ? <div className="space-y-2">{active.slice().reverse().slice(0, 4).map((a) => <div key={a.id} className={`dashboard-alert ${a.severity === "critical" ? "dashboard-tone-danger" : "dashboard-tone-warning"}`}><p className="font-semibold"><Text>{a.title}</Text></p><p className="mt-1 opacity-75">{time(a.updatedAt)}</p></div>)}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Tidak ada peringatan aktif. Kondisi air belum dapat disimpulkan jika data atau batas belum tersedia.</Text></p>}
-            <Link href="/dashboard/alerts" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat semua peringatan →</Text></Link>
-          </Card>
+
           <Card title="Status Aerator">
-            {devices.some((d) => d.kind === "aerator") ? <div className="space-y-3">{devices.filter((d) => d.kind === "aerator").map((device) => {
-              const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
-              const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
-              const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
-              return <div key={device.id} className="dashboard-panel"><p className="text-sm font-semibold text-slate-700">{device.name}</p><p className="mt-1 text-xs text-slate-500">{status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text></p></div>;
-            })}</div> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada aerator terdaftar pada kolam/tambak ini.</Text></p>}
-            <p className="mt-3 text-xs text-slate-400"><Text>Status berasal dari pembacaan perangkat; halaman ini tidak menyalakan atau mematikan aerator.</Text></p>
+            {devices.some((d) => d.kind === "aerator") ? (
+              <div className="space-y-2.5">
+                {devices.filter((d) => d.kind === "aerator").map((device) => {
+                  const reading = data.readings.filter((r) => r.deviceId === device.id && r.pondId === pondId).sort((a, b) => b.timestamp.localeCompare(a.timestamp))[0];
+                  const fresh = reading && deviceHealth(device, now) === "online" && now - Date.parse(reading.timestamp) <= device.staleAfterSeconds * 1000;
+                  const status = !device.enabled ? "Nonaktif" : !reading ? "Belum ada data" : !fresh ? "Data lama" : reading.running === true ? "Beroperasi" : reading.running === false ? "Tidak beroperasi" : "Status belum tersedia";
+                  return (
+                    <div key={device.id} className="dashboard-panel flex items-center justify-between gap-2 !p-3">
+                      <p className="text-sm font-semibold text-[var(--dashboard-heading)]">{device.name}</p>
+                      <p className="text-xs font-medium text-[var(--dashboard-text)]">
+                        {status}<Text>{fresh && reading.values.power !== undefined ? ` · ${fmt(reading.values.power)} W` : ""}</Text>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-[var(--dashboard-text)]"><Text>Belum ada aerator terdaftar pada kolam/tambak ini.</Text></p>
+            )}
             <Link href="/dashboard/aerators" className="dashboard-link mt-3 inline-block text-xs"><Text>Lihat detail aerator →</Text></Link>
           </Card>
-          <BrushControls pondId={pondId} />
-          <Card title="Peramalan Kualitas Air">
-            <Brain className="mb-3 h-5 w-5 text-violet-500" />
-            {forecast ? <><p className="text-xs text-slate-500"><Text>{METRICS[forecast.metric].label}</Text><Text> · </Text>{sourceName}</p><p className="mt-1 text-xl font-bold text-slate-800">{formatMetricValue(forecast.predicted, forecast.metric, 3)} <span className="text-xs font-normal">{METRICS[forecast.metric].unit}</span></p><p className="mt-2 text-xs text-slate-500"><Text>Target </Text>{time(forecast.targetAt)}</p><p className="mt-1 text-xs text-slate-500"><Text>{forecast.actual === undefined ? "Menunggu pengukuran aktual." : `Aktual ${formatMetricValue(forecast.actual, forecast.metric, 3)} · galat ${fmt(forecast.error, 3)} ${METRICS[forecast.metric].unit}`}</Text></p></> : <p className="text-sm leading-relaxed text-slate-500"><Text>Belum ada peramalan tersimpan untuk sumber ini. Peramalan dapat dibuat setelah data pengukuran mencukupi.</Text></p>}
-            <Link href="/dashboard/ai-forecast" className="dashboard-link mt-3 inline-block text-xs"><Text>Buka peramalan →</Text></Link>
-          </Card>
         </div>
-      </div>
+      </SecondaryOverview>
     </div>
   );
 }
@@ -1061,6 +1250,7 @@ function Alerts({
   execute: Execute;
   pondId: string;
 }) {
+  const { t } = usePreferences();
   const [filter, setFilter] = useState("active"),
     [selected, setSelected] = useState(""), [pending, setPending] = useState(false);
   const range = useDateRange(data.now, "all");
@@ -1102,18 +1292,23 @@ function Alerts({
       />
       <Card title="Riwayat kejadian" description="Kondisi kolam, pengiriman WhatsApp, dan konfirmasi petugas dicatat terpisah. Pesan yang diterima WhatsApp belum berarti petugas sudah memeriksanya.">
         <div className="mb-4"><DateRangeFilter range={range} /></div>
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-600"><Text>
-          Tampilkan
-          </Text><select
-            className={`${inputStyle} mt-1`}
+        <div className="mb-4 max-w-sm text-xs font-semibold text-slate-600">
+          <span><Text>Tampilkan</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Tampilkan")}
             value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          >
-            <option value="active"><Text>Kondisi aktif</Text></option>
-            <option value="unacknowledged"><Text>Belum dikonfirmasi petugas</Text></option>
-            <option value="all"><Text>Semua kejadian</Text></option>
-          </select>
-        </label>
+            onChange={setFilter}
+            options={[
+              { value: "active", label: t("Kondisi aktif") },
+              {
+                value: "unacknowledged",
+                label: t("Belum dikonfirmasi petugas"),
+              },
+              { value: "all", label: t("Semua kejadian") },
+            ]}
+          />
+        </div>
         <Table
           resetKey={`${range.key}:${filter}`}
           head={[
@@ -1299,33 +1494,51 @@ function Sensors({
           </button>)}
         </div>
         <div data-guide="sensor-filters" className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>
-              Sensor
-              </Text><select
-                className={`${inputStyle} mt-1`}
-                aria-label={t("Sensor")}
+            <div className="min-w-0 text-xs font-semibold text-slate-500">
+              <span><Text>Sensor</Text></span>
+              <DashboardSelect
+                className="mt-1"
+                ariaLabel={t("Sensor")}
                 value={metric}
-                onChange={(event) => setMetric(event.target.value as Metric)}
-              >
-                {TELEMETRY_METRICS.map((key) => (
-                  <option key={key} value={key}>
-                    <Text>{METRICS[key].label}</Text>{METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>Jenis grafik</Text>
-            <select aria-label={t("Jenis grafik")} className={`${inputStyle} mt-1`} value={chartType} onChange={(event) => setChartType(event.target.value as MeasuredChartType)}>
-              <option value="line"><Text>Garis</Text></option>
-              <option value="area"><Text>Area</Text></option>
-              <option value="bar"><Text>Batang</Text></option>
-            </select>
-          </label>
-          <label className="min-w-0 text-xs font-semibold text-slate-500"><Text>Sumber data</Text>
-            <select aria-label={t("Sumber data")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSelectedSource(event.target.value)}>
-              {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : data.devices.find((d) => d.id === id)?.name ?? id}</option>)}
-            </select>
-          </label>
+                onChange={(nextValue) => setMetric(nextValue as Metric)}
+                options={TELEMETRY_METRICS.map((key) => ({
+                  value: key,
+                  label: `${t(METRICS[key].label)}${METRICS[key].unit ? ` (${METRICS[key].unit})` : ""}`,
+                }))}
+              />
+            </div>
+            <div className="min-w-0 text-xs font-semibold text-slate-500">
+              <span><Text>Jenis grafik</Text></span>
+              <DashboardSelect
+                className="mt-1"
+                ariaLabel={t("Jenis grafik")}
+                value={chartType}
+                onChange={(nextValue) =>
+                  setChartType(nextValue as MeasuredChartType)
+                }
+                options={[
+                  { value: "line", label: t("Garis") },
+                  { value: "area", label: t("Area") },
+                  { value: "bar", label: t("Batang") },
+                ]}
+              />
+            </div>
+            <div className="min-w-0 text-xs font-semibold text-slate-500">
+              <span><Text>Sumber data</Text></span>
+              <DashboardSelect
+                className="mt-1"
+                ariaLabel={t("Sumber data")}
+                value={source}
+                onChange={setSelectedSource}
+                options={sources.map((id) => ({
+                  value: id,
+                  label:
+                    id === "manual"
+                      ? t("Pengukuran manual")
+                      : (data.devices.find((d) => d.id === id)?.name ?? id),
+                }))}
+              />
+            </div>
           <div className={range.selection.period === "custom" ? "sm:col-span-2 xl:col-span-4" : ""}><DateRangeFilter range={{ ...range,
             setSelection: (next) => { setChartView("history"); range.setSelection(next); },
           }} /></div>
@@ -1409,6 +1622,7 @@ function ManualReadingModal({ pond, execute, onClose }: { pond: Snapshot["ponds"
   </WorkspaceModal>;
 }
 function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
+  const { t } = usePreferences();
   const range = useDateRange(data.now);
   const devices = data.devices.filter(
       (d) => d.pondId === pondId && d.kind === "aerator",
@@ -1491,22 +1705,26 @@ function Aerators({ data, pondId }: { data: Snapshot; pondId: string }) {
       </Card>
       <Card title="Tren listrik">
         <div className="mb-4"><DateRangeFilter range={range} label="Periode laporan" /></div>
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
-          Parameter
-          </Text><select
-            className={`${inputStyle} mt-1`}
+        <div className="mb-4 max-w-sm text-xs font-semibold text-slate-500">
+          <span><Text>Parameter</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Parameter")}
             value={metric}
-            onChange={(event) => setMetric(event.target.value as Metric)}
-          >
-            {["power", "voltage", "current", "energy", "powerFactor", "frequently"].map(
-              (key) => (
-                <option key={key} value={key}>
-                  <Text>{METRICS[key as Metric].label}</Text>
-                </option>
-              ),
-            )}
-          </select>
-        </label>
+            onChange={(nextValue) => setMetric(nextValue as Metric)}
+            options={[
+              "power",
+              "voltage",
+              "current",
+              "energy",
+              "powerFactor",
+              "frequently",
+            ].map((key) => ({
+              value: key,
+              label: t(METRICS[key as Metric].label),
+            }))}
+          />
+        </div>
         <Trend data={{ ...data, readings: data.readings.filter((reading) => range.contains(reading.timestamp)) }} pondId={pondId} metric={metric} resetKey={range.key} />
       </Card>
       <Card title="Cara membaca anomali">
@@ -1536,6 +1754,7 @@ function Logbook({
   execute: Execute;
   pondId: string;
 }) {
+  const { t } = usePreferences();
   const range = useDateRange(data.now, "all");
   const cycles = data.cycles.filter((c) => c.pondId === pondId),
     [selected, setSelected] = useState(""),
@@ -1587,20 +1806,19 @@ function Logbook({
         />
       )}
       <Card title="Siklus budidaya">
-        <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
-          Pilih siklus
-          </Text><select
-            className={`${inputStyle} mt-1`}
+        <div className="mb-4 max-w-sm text-xs font-semibold text-slate-500">
+          <span><Text>Pilih siklus</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Pilih siklus")}
             value={active?.id ?? ""}
-            onChange={(event) => setSelected(event.target.value)}
-          >
-            {cycles.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}<Text> · </Text><Text>{c.status === "active" ? "Aktif" : "Ditutup"}</Text>
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setSelected}
+            options={cycles.map((c) => ({
+              value: c.id,
+              label: `${c.name} · ${c.status === "active" ? t("Aktif") : t("Ditutup")}`,
+            }))}
+          />
+        </div>
         <Table
           head={[
             "Siklus",
@@ -1653,20 +1871,19 @@ function Logbook({
       )}
       {active?.status === "active" && (
         <ModalForm title="Catat kegiatan" formKey={kind + active.id} beforeForm={
-          <label className="mb-4 block max-w-sm text-xs font-semibold text-slate-500"><Text>
-            Jenis kegiatan
-            </Text><select
-              className={`${inputStyle} mt-1`}
+          <div className="mb-4 max-w-sm text-xs font-semibold text-slate-500">
+            <span><Text>Jenis kegiatan</Text></span>
+            <DashboardSelect
+              className="mt-1"
+              ariaLabel={t("Jenis kegiatan")}
               value={kind}
-              onChange={(event) => setKind(event.target.value)}
-            >
-              {Object.entries(JOURNAL_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  <Text>{label}</Text>
-                </option>
-              ))}
-            </select>
-          </label>}
+              onChange={setKind}
+              options={Object.entries(JOURNAL_LABELS).map(([key, label]) => ({
+                value: key,
+                label: t(label),
+              }))}
+            />
+          </div>}
             fields={[
               {
                 name: "timestamp",
@@ -1778,12 +1995,22 @@ function Costs({ data, execute, pondId }: { data: Snapshot; execute: Execute; po
   const [source, setSource] = useState("operational");
   return <>
     <div className="dashboard-card">
-      <label className="block max-w-md text-xs font-semibold text-slate-500"><Text>Sumber laporan energi</Text>
-        <select aria-label={t("Sumber laporan energi")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSource(event.target.value)}>
-          <option value="operational"><Text>Data operasional perangkat</Text></option>
-          <option value="simulation"><Text>Simulasi efisien — data buatan</Text></option>
-        </select>
-      </label>
+      <div className="max-w-md text-xs font-semibold text-slate-500">
+        <span><Text>Sumber laporan energi</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Sumber laporan energi")}
+          value={source}
+          onChange={setSource}
+          options={[
+            { value: "operational", label: t("Data operasional perangkat") },
+            {
+              value: "simulation",
+              label: t("Simulasi efisien — data buatan"),
+            },
+          ]}
+        />
+      </div>
       <p className="mt-2 text-xs text-slate-500"><Text>Simulasi tersedia untuk demonstrasi energi dan karbon dengan asumsi yang ditampilkan.</Text></p>
     </div>
     {source === "simulation" ? <EnergySimulationView data={data} pondId={pondId} /> : <OperationalCosts data={data} execute={execute} pondId={pondId} />}
@@ -1837,9 +2064,19 @@ function EnergySimulationView({ data, pondId }: { data: Snapshot; pondId: string
         rows={dailyRows.map((row) => [row[2], fmt(Number(row[3]), 4), fmt(Number(row[4]), 4), money(Number(row[6])), fmt(Number(row[7]), 4)])} />
     </Card>
     <Card title="Grafik parameter meter — simulasi">
-      <label className="mb-4 block max-w-xs text-xs font-semibold text-slate-500"><Text>Parameter simulasi</Text><select aria-label={t("Parameter simulasi")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as typeof metric)}>
-        {ENERGY_METRICS.map((key) => <option key={key} value={key}>{t(METRICS[key].label)} ({METRICS[key].unit || t("tanpa satuan")})</option>)}
-      </select></label>
+      <div className="mb-4 max-w-xs text-xs font-semibold text-slate-500">
+        <span><Text>Parameter simulasi</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Parameter simulasi")}
+          value={metric}
+          onChange={(nextValue) => setMetric(nextValue as typeof metric)}
+          options={ENERGY_METRICS.map((key) => ({
+            value: key,
+            label: `${t(METRICS[key].label)} (${METRICS[key].unit || t("tanpa satuan")})`,
+          }))}
+        />
+      </div>
       <Trend data={{ ...data, readings, devices: [scenario.device] }} pondId={pondId} sourceId={scenario.device.id} metric={metric} />
     </Card>
     <Card title="Data meter — simulasi">
@@ -2432,16 +2669,37 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
   if (!pond) return null;
   return <div data-testid="ai-workspace" data-module={mode} data-source={source} className="space-y-5">
     <div className="dashboard-card flex flex-wrap gap-4">
-      <label className="min-w-48 flex-1 text-xs font-semibold text-slate-500"><Text>Sumber analisis</Text>
-        <select aria-label={t("Sumber analisis")} className={`${inputStyle} mt-1`} value={source} onChange={(event) => setSelectedSource(event.target.value)}>
-          {sources.map((id) => <option key={id} value={id}>{id === "manual" ? t("Pengukuran manual") : devices.find((d) => d.id === id)?.name ?? id}</option>)}
-        </select>
-      </label>
-      {mode !== "ai-recommendation" && <label className="min-w-40 flex-1 text-xs font-semibold text-slate-500"><Text>Parameter analisis</Text>
-        <select aria-label={t("Parameter analisis")} className={`${inputStyle} mt-1`} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
-          {DASHBOARD_SENSOR_METRICS.map((key) => <option key={key} value={key}>{t(METRICS[key].label)} ({METRICS[key].unit || t("tanpa satuan")})</option>)}
-        </select>
-      </label>}
+      <div className="min-w-48 flex-1 text-xs font-semibold text-slate-500">
+        <span><Text>Sumber analisis</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Sumber analisis")}
+          value={source}
+          onChange={setSelectedSource}
+          options={sources.map((id) => ({
+            value: id,
+            label:
+              id === "manual"
+                ? t("Pengukuran manual")
+                : (devices.find((d) => d.id === id)?.name ?? id),
+          }))}
+        />
+      </div>
+      {mode !== "ai-recommendation" && (
+        <div className="min-w-40 flex-1 text-xs font-semibold text-slate-500">
+          <span><Text>Parameter analisis</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Parameter analisis")}
+            value={metric}
+            onChange={(nextValue) => setMetric(nextValue as Metric)}
+            options={DASHBOARD_SENSOR_METRICS.map((key) => ({
+              value: key,
+              label: `${t(METRICS[key].label)} (${METRICS[key].unit || t("tanpa satuan")})`,
+            }))}
+          />
+        </div>
+      )}
       <p className="w-full text-xs leading-relaxed text-slate-500"><Text>Analisis mengikuti sumber dan batas kolam yang dipilih. Paket manual dan perangkat dinilai terpisah.</Text></p>
     </div>
     {showRecommendations && <>
@@ -2508,11 +2766,19 @@ function AIView({ data, execute, pondId, mode, connectionError }: {
       kind={mode === "ai-prediction" ? "current" : "forecast"} horizon={horizon} selected={metric} onSelect={setMetric} />}
     {showForecast && <>
       <Card title="Pratinjau peramalan" description="Pratinjau dihitung otomatis dari riwayat yang tersedia. Simpan hasil untuk mencocokkannya dengan pengukuran setelah waktu target.">
-        <label className="mb-4 block max-w-xs text-xs font-semibold text-slate-500"><Text>Horizon peramalan</Text>
-          <select aria-label={t("Horizon peramalan")} className={`${inputStyle} mt-1`} value={horizon} onChange={(event) => setHorizon(Number(event.target.value))}>
-            {[15, 30, 60, 120, 180, 360].map((value) => <option key={value} value={value}>{value} {t("menit")}</option>)}
-          </select>
-        </label>
+        <div className="mb-4 max-w-xs text-xs font-semibold text-slate-500">
+          <span><Text>Horizon peramalan</Text></span>
+          <DashboardSelect
+            className="mt-1"
+            ariaLabel={t("Horizon peramalan")}
+            value={String(horizon)}
+            onChange={(nextValue) => setHorizon(Number(nextValue))}
+            options={[15, 30, 60, 120, 180, 360].map((value) => ({
+              value: String(value),
+              label: `${value} ${t("menit")}`,
+            }))}
+          />
+        </div>
         {projection ? <>
           <Stats items={[
             { label: "Proyeksi target", value: `${formatMetricValue(projection.predicted, metric)} ${METRICS[metric].unit}`, note: time(projection.targetAt) },
@@ -2835,7 +3101,7 @@ function Users({ data, execute }: { data: Snapshot; execute: Execute }) {
         <Form fields={[]} submit="Hapus pengguna" onPendingChange={setPending} onSave={async () => {
           await execute({ action: "user.delete", id: selected?.id }); setModal(null);
         }} />
-      </> : <Form reset={false} onPendingChange={setPending} fields={[
+      </> : <Form key={`${modal}:${selected?.id ?? "new"}`} reset={false} onPendingChange={setPending} fields={[
         { name: "name", label: "Nama pengguna", value: selected?.name },
         { name: "phoneNumber", label: "Nomor HP", value: selected?.phoneNumber },
         { name: "email", label: "Email", value: selected?.email, required: false },
@@ -2890,8 +3156,18 @@ export default function OperationalWorkspace({
 }: {
   mode: OperationMode;
 }) {
-  const { data, error, loading, refresh, execute, realtime, realtimeEnabled, realtimeError } = useOperations(),
-    [selectedPond, setSelectedPond] = useState("");
+  const {
+    data,
+    error,
+    loading,
+    refresh,
+    execute,
+    realtimeEnabled,
+    realtimeError,
+    selectedPond: sharedPond,
+    setSelectedPond: setSharedPond,
+  } = useOperations(),
+    [localPond, setLocalPond] = useState("");
   const farmer = usePetambakExperience();
   const { mode: petambakMode } = usePetambakMode();
   const simpleFarmer = farmer && petambakMode === "simple";
@@ -2916,33 +3192,47 @@ export default function OperationalWorkspace({
         </Text></button>
       </Card>
     );
+  const chosenPond = farmer?.selectedPond || sharedPond || localPond;
   const pondId =
-      data.ponds.find((p) => p.id === (farmer?.selectedPond ?? selectedPond))?.id ??
+      data.ponds.find((p) => p.id === chosenPond)?.id ??
       data.ponds[0]?.id ??
       "",
-    [title, description] = TITLES[mode],
+    [title] = TITLES[mode],
     scoped = !["ponds", "users", "account"].includes(mode);
+  const handlePondChange = (id: string) => {
+    setLocalPond(id);
+    setSharedPond?.(id);
+    farmer?.selectPond(id);
+  };
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <section className="dashboard-workspace-head px-1 py-1">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className={simpleFarmer ? "min-w-0 flex-1" : "max-w-3xl"}>
-            <h1 className="text-xl font-bold text-slate-900"><Text>{simpleFarmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
-            <p className="mt-1 text-sm leading-relaxed text-slate-500">
-              <Text>{simpleFarmer && mode === "overview" ? "Lihat kondisi air, peringatan, dan kegiatan untuk kolam yang Anda pilih." : description}</Text>
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      <section className="dashboard-workspace-head dashboard-blue-card flex flex-wrap items-center justify-between gap-4">
+        <div className={simpleFarmer ? "min-w-0 flex-1" : "flex min-w-0 items-center gap-3.5"}>
+          <span className="dashboard-blue-icon" aria-hidden="true">
+            <Droplets className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-white sm:text-2xl"><Text>{simpleFarmer && mode === "overview" ? "Kondisi kolam Anda" : title}</Text></h1>
+            <p className="mt-0.5 text-xs text-emerald-100">
+              <Text>Terakhir diperbarui: </Text>{mode === "overview" ? formatDashboardTimestamp(data.now) : time(data.now)}
             </p>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {scoped && data.ponds.length > 0 && (
+            <div data-guide="pond-select">
+              <PondSelect data={data} value={pondId} onChange={handlePondChange} />
+            </div>
+          )}
           <button
             type="button"
             onClick={() => void refresh()}
-            className="dashboard-button dashboard-button-small"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] shadow-xs transition hover:bg-emerald-50"
           >
-            <RefreshCw className="h-4 w-4" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
+            <RefreshCw className="h-3.5 w-3.5" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400"><Text>
-          Diperbarui </Text>{mode === "overview" ? formatDashboardTimestamp(data.now) : time(data.now)}<Text>{simpleFarmer ? " · Otomatis" : realtimeEnabled && realtime ? " · MQTT realtime" : " · HTTPS setiap 30 detik"}</Text></p>
-        {!simpleFarmer && realtimeEnabled && realtimeError && <p role="status" className="mt-1 text-xs text-amber-700"><Text>{realtimeError}</Text></p>}
+        {!simpleFarmer && realtimeEnabled && realtimeError && <p role="status" className="w-full text-xs text-amber-200"><Text>{realtimeError}</Text></p>}
       </section>
       {error && (
         <p
@@ -2952,15 +3242,6 @@ export default function OperationalWorkspace({
           <Text>{error}</Text><Text> Data yang masih tampil adalah snapshot terakhir; kesegarannya
           perlu diperiksa.
         </Text></p>
-      )}
-      {scoped && data.ponds.length > 0 && (
-        <div data-guide="pond-select" className="dashboard-card flex flex-wrap justify-between gap-4">
-          <PondSelect data={data} value={pondId} onChange={farmer?.selectPond ?? setSelectedPond} />
-          {!simpleFarmer && <div className="self-end text-xs text-slate-500">
-            <CheckCircle2 className="dashboard-text-primary mr-1 inline h-3.5 w-3.5" /><Text>
-            Cakupan </Text><Text>{data.user.role === "admin" ? "admin" : "kolam/tambak Anda"}</Text>
-          </div>}
-        </div>
       )}
       {["alerts", "account", "users"].includes(mode) && data.user.role !== "tamu" && <WhatsAppNotificationSettings key={`${data.user.id}:${mode}`} />}
       {scoped && !pondId ? (

@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import DashboardLayoutShell from "@/components/DashboardLayoutShell";
 import { requireUser } from "@/lib/server/http";
 import { redirect } from "next/navigation";
-import { Instrument_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./nexlink.css";
 
-const dashboardFont = Instrument_Sans({ subsets: ["latin"], variable: "--font-dashboard", display: "swap" });
+const dashboardFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-dashboard",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Dashboard",

@@ -4,6 +4,11 @@ import { absoluteSiteUrl } from "@/lib/siteConfig";
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: { path: string; priority: number }[] = [
     { path: "/", priority: 1.0 },
+    { path: "/fitur", priority: 0.9 },
+    { path: "/fitur/rekomendasi-ai", priority: 0.8 },
+    { path: "/fitur/prediksi-peramalan", priority: 0.8 },
+    { path: "/monitoring/sensor", priority: 0.9 },
+    { path: "/monitoring/grafik", priority: 0.9 },
     { path: "/solusi", priority: 0.9 },
     { path: "/teknologi", priority: 0.9 },
     { path: "/panduan", priority: 0.9 },
