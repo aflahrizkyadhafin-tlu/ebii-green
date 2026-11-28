@@ -89,9 +89,6 @@ export default function PublicFooter() {
             © {new Date().getFullYear()} EBII Green System · PT Sivia Teknologi Indonesia ·{" "}
             <Text>Pemantauan kualitas air dan efisiensi energi budidaya perairan.</Text>
           </p>
-          <p>
-            <Text>Guest Mode menggunakan data simulasi. Foto bersifat ilustratif.</Text>
-          </p>
         </div>
       </div>
     </footer>
