@@ -1,3 +1,6 @@
 *
-!ebii-iot
+!go.mod
+!go.sum
+!*.go
+*_test.go
 !Dockerfile

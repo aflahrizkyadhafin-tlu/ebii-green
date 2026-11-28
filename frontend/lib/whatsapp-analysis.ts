@@ -2,6 +2,9 @@ import { DASHBOARD_QUALITY_METRICS, DASHBOARD_SENSOR_METRICS, METRICS } from "./
 import type { Metric, OperationsState, Pond } from "./operations-types";
 import { ANALYSIS_REASONS, METRIC_ADVICE, currentEstimate, defaultAccuracyTolerance, evaluatePairs, metricRange, sensorForecast, sensorSeries } from "./sensor-analysis";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+const siteOrigin = rawSiteUrl && /^https:\/\/[^/\s?#]+$/.test(rawSiteUrl) ? rawSiteUrl : "https://ebii.sivia.id";
+
 const clean = (value: string) => value.replace(/[\r\n\t]/g, " ").slice(0, 70);
 const num = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 const time = (value: string | number) => new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " WIB";
@@ -21,11 +24,11 @@ export function formatBotAnalysis(state: OperationsState, ponds: Pond[], request
     return "Peramalan tersedia untuk 15–360 menit ke depan. Contoh: Peramalan pH di Kolam 1 untuk 2 jam lagi. Horizon yang lebih panjang belum dapat dinilai dengan model ini.";
   const metrics: readonly Metric[] = requested.length ? requested : ["do", ...DASHBOARD_QUALITY_METRICS.filter((key) => key !== "do")];
   if (metrics.some((metric) => !DASHBOARD_SENSOR_METRICS.some((key) => key === metric)))
-    return "Prediksi dan peramalan tersedia untuk suhu, pH, DO, salinitas, amonia, nitrat, nitrit, dan sinyal alat. Untuk pemakaian energi dan parameter lain, lihat https://ebii.sivia.id/dashboard.";
+    return `Prediksi dan peramalan tersedia untuk suhu, pH, DO, salinitas, amonia, nitrat, nitrit, dan sinyal alat. Untuk pemakaian energi dan parameter lain, lihat ${siteOrigin}/dashboard.`;
   const data = { ...state, readings: state.readings.filter((reading) => !reading.deviceId?.startsWith("simulation-") && !/simulasi/i.test(reading.note ?? "")) };
   const sections = [kind === "prediction" ? "EBII · Prediksi saat ini\nEstimasi pada sampel terbaru, memakai riwayat sebelum sampel tersebut." :
     `EBII · Peramalan ${horizonMinutes} menit\nTarget ${time(now + horizonMinutes! * 60000)}. Proyeksi dari riwayat terbaru.`];
-  const footer = "Akurasi adalah persentase uji historis dalam toleransi ±10% lebar batas kolam; bukan peluang hasil masa depan. MAE/RMSE adalah galat dalam satuan parameter (lebih kecil lebih baik). Konfirmasi kondisi dengan alat pembanding dan SOP sebelum penanganan.\nRincian: https://ebii.sivia.id/dashboard/ai-" + (kind === "prediction" ? "prediction" : "forecast");
+  const footer = `Akurasi adalah persentase uji historis dalam toleransi ±10% lebar batas kolam; bukan peluang hasil masa depan. MAE/RMSE adalah galat dalam satuan parameter (lebih kecil lebih baik). Konfirmasi kondisi dengan alat pembanding dan SOP sebelum penanganan.\nRincian: ${siteOrigin}/dashboard/ai-` + (kind === "prediction" ? "prediction" : "forecast");
   let included = 0, omitted = 0;
   for (const pond of ponds) for (const metric of metrics) {
     const conf = METRICS[metric], value = (n: number) => `${num(n)}${conf.unit ? " " + conf.unit : ""}`;

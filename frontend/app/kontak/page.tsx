@@ -7,6 +7,9 @@ import { ArrowRight, CheckCircle2, ClipboardCheck, ShieldCheck } from "lucide-re
 import { Text, usePreferences } from "@/components/PreferencesProvider";
 import PublicShell from "@/components/PublicShell";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+const siteHost = rawSiteUrl && /^https:\/\/[^/\s?#]+$/.test(rawSiteUrl) ? rawSiteUrl.slice(8) : "ebii.sivia.id";
+
 const PREP_ITEMS = [
   {
     id: "ponds",
@@ -109,7 +112,7 @@ export default function KontakPage() {
             </div>
             <ul className="public-bullet-list">
               {[
-                "Endpoint telemetri: HTTPS POST /api/iot/telemetry dan wss://ebii.sivia.id/mqtt",
+                `Endpoint telemetri: HTTPS POST /api/iot/telemetry dan wss://${siteHost}/mqtt`,
                 "Rujukan awal threshold dapat disesuaikan dari Panduan Kualitas Air EBII",
                 "Akses operasional selalu menggunakan otentikasi nomor HP terdaftar dan password",
               ].map((line) => (

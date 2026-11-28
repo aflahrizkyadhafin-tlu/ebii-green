@@ -5,6 +5,9 @@ import { Globe } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { Text } from "./PreferencesProvider";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+const siteHost = rawSiteUrl && /^https:\/\/[^/\s?#]+$/.test(rawSiteUrl) ? rawSiteUrl.slice(8) : "ebii.sivia.id";
+
 export default function PublicFooter() {
   return (
     <footer className="public-footer">
@@ -22,7 +25,7 @@ export default function PublicFooter() {
             </p>
             <span className="public-footer-domain">
               <Globe size={14} aria-hidden="true" />
-              ebii.sivia.id
+              {siteHost}
             </span>
           </div>
 

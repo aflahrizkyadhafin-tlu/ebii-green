@@ -4,6 +4,9 @@ import { METRICS, DASHBOARD_QUALITY_METRICS, deviceHealth } from "./operations-t
 import type { Metric, OperationsState, Reading } from "./operations-types";
 import { formatBotAnalysis } from "./whatsapp-analysis";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+const siteOrigin = rawSiteUrl && /^https:\/\/[^/\s?#]+$/.test(rawSiteUrl) ? rawSiteUrl : "https://ebii.sivia.id";
+
 export const BOT_INTENTS = ["latest", "alarms", "help", "unknown", "history", "forbidden", "prediction", "forecast"] as const;
 export type BotIntent = { intent: typeof BOT_INTENTS[number]; metrics: Metric[]; pondIds: string[] };
 export type BotMessage = { id: string; chatId: string; phone: string | null; text: string; session: string; selection: string | null };
@@ -83,7 +86,7 @@ export function formatBotReply(state: OperationsState, user: AppUser, intent: Bo
   const allowed = botPonds(state, user), allowedIds = new Set(allowed.map((pond) => pond.id));
   if (intent.intent === "forbidden" || intent.pondIds.some((id) => !allowedIds.has(id))) return "Saya hanya dapat menampilkan data kolam yang terhubung ke akun Petambak Anda.";
   if (!allowed.length) return "Akun Petambak Anda belum memiliki kolam yang dapat diakses. Hubungi admin untuk menghubungkan akun dengan mitra/kolam yang sesuai.";
-  if (intent.intent === "history") return "Untuk grafik riwayat dan pemakaian energi per periode, buka https://ebii.sivia.id/dashboard. Prediksi dan peramalan juga tersedia melalui Menu atau pertanyaan langsung, misalnya: Peramalan pH untuk 1 jam lagi.";
+  if (intent.intent === "history") return `Untuk grafik riwayat dan pemakaian energi per periode, buka ${siteOrigin}/dashboard. Prediksi dan peramalan juga tersedia melalui Menu atau pertanyaan langsung, misalnya: Peramalan pH untuk 1 jam lagi.`;
   if (intent.intent === "help" || intent.intent === "unknown") return BOT_HELP;
   const ponds = intent.pondIds.length ? allowed.filter((pond) => intent.pondIds.includes(pond.id)) : allowed;
   if (intent.intent === "prediction" || intent.intent === "forecast") return formatBotAnalysis(state, ponds, intent.metrics, intent.intent, now, horizonMinutes);
