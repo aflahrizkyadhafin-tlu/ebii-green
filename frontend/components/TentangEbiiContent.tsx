@@ -192,6 +192,11 @@ export default function TentangEbiiContent({ asPage = false }: { asPage?: boolea
                     unoptimized
                     loading="eager"
                   />
+                  <figcaption className="public-about-trio-caption">
+                    <span className="public-about-trio-tag"><Text>Lapangan Petambak</Text></span>
+                    <strong><Text>Pantau Kolam dari Ponsel</Text></strong>
+                    <span><Text>Cek pH, suhu, dan status kincir langsung di tepi tambak.</Text></span>
+                  </figcaption>
                 </figure>
                 <figure className="public-about-trio-item is-center">
                   <Image
@@ -203,6 +208,11 @@ export default function TentangEbiiContent({ asPage = false }: { asPage?: boolea
                     loading="eager"
                     fetchPriority={asPage ? "high" : undefined}
                   />
+                  <figcaption className="public-about-trio-caption">
+                    <span className="public-about-trio-tag"><Text>Aerator & Sensor Terpusat</Text></span>
+                    <strong><Text>Kontrol Kualitas Air 24/7</Text></strong>
+                    <span><Text>Telemetri real-time dan efisiensi energi kincir kolam.</Text></span>
+                  </figcaption>
                 </figure>
                 <figure className="public-about-trio-item">
                   <Image
@@ -213,6 +223,11 @@ export default function TentangEbiiContent({ asPage = false }: { asPage?: boolea
                     unoptimized
                     loading="eager"
                   />
+                  <figcaption className="public-about-trio-caption">
+                    <span className="public-about-trio-tag"><Text>Kesehatan Biota</Text></span>
+                    <strong><Text>Budidaya Udang & Ikan Sehat</Text></strong>
+                    <span><Text>Deteksi dini amonia & oksigen untuk cegah stres biota.</Text></span>
+                  </figcaption>
                 </figure>
               </div>
             </div>
@@ -418,7 +433,7 @@ export default function TentangEbiiContent({ asPage = false }: { asPage?: boolea
       </div>
 
       {/* 6. Kemitraan — Partnership Onboarding Form */}
-      <div className="public-section">
+      <div id="kemitraan" className="public-section">
         <div className="public-container">
           <div className="public-about-partner-grid">
             <div className="public-about-partner-copy">

@@ -595,7 +595,7 @@ export default function MonitoringSensorPage() {
       </section>
 
       {/* 5. Meter Energi Kincir + Bottom Blue CTA */}
-      <section className="public-section" aria-labelledby="energy-meter-title">
+      <section id="energi" className="public-section" aria-labelledby="energy-meter-title">
         <div className="public-container">
           <div className="public-mon-energy-head">
             <div className="public-mon-card-title">
@@ -688,7 +688,7 @@ export default function MonitoringSensorPage() {
                   <ArrowRight size={15} />
                 </span>
               </Link>
-              <Link href="/teknologi#ai" className="public-inline-link public-mon-white-link">
+              <Link href="/fitur/rekomendasi-ai" className="public-inline-link public-mon-white-link">
                 <Text>Rekomendasi kolam ini</Text>
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>

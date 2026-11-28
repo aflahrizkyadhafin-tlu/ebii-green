@@ -9,9 +9,9 @@ import DateRangeFilter, { useDateRange } from "./DateRangeFilter";
 import MetricChart from "./MetricChart";
 import EnergyConsumptionChart from "./EnergyConsumptionChart";
 import DataTable from "./DataTable";
+import DashboardSelect from "./DashboardSelect";
 import { Text, usePreferences } from "./PreferencesProvider";
 
-const input = "dashboard-field mt-1";
 const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "medium" });
 const number = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 function Panel({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
@@ -67,12 +67,29 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
   };
   return <div data-testid="graph-analytics" className="space-y-5" data-water-source={waterSource} data-meter-source={electricalSource}>
     <section className="dashboard-card grid gap-4 md:grid-cols-2">
-      <label className="text-xs font-semibold text-slate-500"><Text>Sumber kualitas air dan sinyal</Text><select aria-label={t("Sumber kualitas air dan sinyal")} className={input} value={waterSource} onChange={(event) => setWaterChoice(event.target.value)}>
-        {waterSources.map((id) => <option key={id} value={id}>{sourceName(id)}</option>)}
-      </select></label>
-      <label className="text-xs font-semibold text-slate-500"><Text>Sumber listrik</Text><select aria-label={t("Sumber listrik")} className={input} value={meterSource} onChange={(event) => setMeterChoice(event.target.value)}>
-        {meterSources.map((id) => <option key={id} value={id}>{sourceName(id)}</option>)}<option value="simulation"><Text>Simulasi efisien — data buatan</Text></option>
-      </select></label>
+      <div className="min-w-0 text-xs font-semibold text-slate-500">
+        <span><Text>Sumber kualitas air dan sinyal</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Sumber kualitas air dan sinyal")}
+          value={waterSource}
+          onChange={setWaterChoice}
+          options={waterSources.map((id) => ({ value: id, label: sourceName(id) }))}
+        />
+      </div>
+      <div className="min-w-0 text-xs font-semibold text-slate-500">
+        <span><Text>Sumber listrik</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Sumber listrik")}
+          value={meterSource}
+          onChange={setMeterChoice}
+          options={[
+            ...meterSources.map((id) => ({ value: id, label: sourceName(id) })),
+            { value: "simulation", label: t("Simulasi efisien — data buatan") },
+          ]}
+        />
+      </div>
       <div className="md:col-span-2"><DateRangeFilter range={range} /></div>
       <p className="text-xs text-slate-500 md:col-span-2"><Text>Semua grafik memakai sumbu waktu yang sama. Zoom atau geser satu grafik untuk membandingkan panel lain pada rentang yang sama.</Text></p>
     </section>
@@ -97,9 +114,23 @@ export default function GraphAnalytics({ data, pondId }: { data: Snapshot; pondI
           { label: "Pemakaian terbesar", value: peak ? `${number(peak.kwh)} kWh` : "—", note: peak ? `${time.format(peak.at)} WIB` : "" },
           { label: "Cakupan interval meter", value: `${number(consumption.coveredHours)} ${t("jam")}` }].map((item) => <div key={item.label} className="dashboard-panel"><p className="text-xs font-semibold text-slate-500"><Text>{item.label}</Text></p><p className="mt-2 text-xl font-bold">{item.value}</p>{"note" in item && <p className="mt-1 text-xs text-slate-500">{item.note}</p>}</div>)}
       </div>
-      <label className="mb-5 block max-w-xs text-xs font-semibold text-slate-500"><Text>Agregasi pemakaian</Text><select className={input} aria-label={t("Agregasi pemakaian")} value={period} onChange={(event) => setAggregation(event.target.value as "hour" | "day")}>
-        <option value="hour" disabled={extent[1] - extent[0] > 31 * 86400000}><Text>Per jam</Text></option><option value="day"><Text>Per hari</Text></option>
-      </select></label>
+      <div className="mb-5 max-w-xs text-xs font-semibold text-slate-500">
+        <span><Text>Agregasi pemakaian</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t("Agregasi pemakaian")}
+          value={period}
+          onChange={(nextValue) => setAggregation(nextValue as "hour" | "day")}
+          options={[
+            {
+              value: "hour",
+              label: t("Per jam"),
+              disabled: extent[1] - extent[0] > 31 * 86400000,
+            },
+            { value: "day", label: t("Per hari") },
+          ]}
+        />
+      </div>
       <EnergyConsumptionChart buckets={consumption.buckets} period={period} extent={extent} viewport={viewport} subtitle={electricityName} />
       <p className="my-4 text-xs text-slate-500"><Text>Hanya interval dengan kedua pembacaan di dalam periode yang dihitung. Interval lintas jam/hari dialokasikan proporsional terhadap durasi dan ditandai sebagai estimasi waktu. Zoom tidak membagi ulang nilai kWh setiap bucket.</Text> {consumption.resets} <Text>reset meter</Text> · {consumption.estimatedIntervals} <Text>interval dengan alokasi waktu estimasi</Text>.</p>
       <DataTable resetKey={`${range.key}:${electricalSource}:${period}`} head={["Awal jam/hari WIB", "Pemakaian kWh", "Cakupan jam", "Jenis alokasi"]} rows={consumption.buckets}

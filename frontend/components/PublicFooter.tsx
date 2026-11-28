@@ -33,10 +33,10 @@ export default function PublicFooter() {
             <Link href="/tentang">
               <Text>Tentang EBII</Text>
             </Link>
-            <Link href="/#fitur">
+            <Link href="/fitur">
               <Text>Jelajah Fitur</Text>
             </Link>
-            <Link href="/guest">
+            <Link href="/monitoring/sensor">
               <Text>Monitoring Demo</Text>
             </Link>
             <Link href="/login">
@@ -51,10 +51,10 @@ export default function PublicFooter() {
             <Link href="/teknologi">
               <Text>Sensor IoT &amp; Logger</Text>
             </Link>
-            <Link href="/teknologi#ai">
+            <Link href="/fitur/rekomendasi-ai">
               <Text>Rekomendasi &amp; AI</Text>
             </Link>
-            <Link href="/guest">
+            <Link href="/fitur/prediksi-peramalan">
               <Text>Prediksi &amp; Peramalan</Text>
             </Link>
             <Link href="/teknologi#energi">
@@ -69,7 +69,7 @@ export default function PublicFooter() {
             <Link href="/panduan">
               <Text>Panduan Kualitas Air</Text>
             </Link>
-            <Link href="/#parameter">
+            <Link href="/monitoring/grafik">
               <Text>Grafik &amp; Parameter</Text>
             </Link>
             <Link href="/faq">

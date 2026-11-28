@@ -2150,6 +2150,11 @@ export const ENGLISH: Record<string, string> = {
   "Belum terdaftar?": "Not registered yet?",
   "Ajukan kemitraan": "Request partnership",
   "jelajahi demo": "explore demo",
+  "Halaman tidak ditemukan": "Page not found",
+  "Sepertinya Anda tersesat di kolam lain.": "Looks like you’ve wandered into another pond.",
+  "Tautan ini mungkin sudah berubah atau tidak tersedia. Anda bisa kembali ke beranda atau membuka dashboard.": "This link may have changed or is no longer available. You can return to the home page or open the dashboard.",
+  "Kembali ke Beranda": "Back to Home",
+  "Buka Dashboard": "Open Dashboard",
 };
 
 export function translate(text: string, language: Language): string {

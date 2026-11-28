@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import DashboardSelect from "./DashboardSelect";
 import { Text, usePreferences } from "./PreferencesProvider";
 import { resolveDateRange } from "@/lib/date-range";
 import type { DateRangeSelection } from "@/lib/date-range";
@@ -20,13 +21,24 @@ export default function DateRangeFilter({ range, label = "Periode" }: {
   const includeTime = range.selection.startTime !== undefined || range.selection.endTime !== undefined;
   return <div className="min-w-0 space-y-2">
     <div className="flex flex-wrap items-end gap-3">
-      <label className="min-w-40 flex-1 text-xs font-semibold text-slate-500"><Text>{label}</Text>
-        <select className={style} aria-label={t(label)} value={range.selection.period}
-          onChange={(event) => range.setSelection({ ...range.selection, period: event.target.value })}>
-          {[['24', '24 jam'], ['168', '7 hari'], ['720', '30 hari'], ['2160', '90 hari'], ['8760', '1 tahun'], ['all', 'Semua waktu'], ['custom', 'Custom']].map(([value, text]) =>
-            <option key={value} value={value}><Text>{text}</Text></option>)}
-        </select>
-      </label>
+      <div className="min-w-40 flex-1 text-xs font-semibold text-slate-500">
+        <span><Text>{label}</Text></span>
+        <DashboardSelect
+          className="mt-1"
+          ariaLabel={t(label)}
+          value={range.selection.period}
+          onChange={(period) => range.setSelection({ ...range.selection, period })}
+          options={[
+            { value: "24", label: t("24 jam") },
+            { value: "168", label: t("7 hari") },
+            { value: "720", label: t("30 hari") },
+            { value: "2160", label: t("90 hari") },
+            { value: "8760", label: t("1 tahun") },
+            { value: "all", label: t("Semua waktu") },
+            { value: "custom", label: t("Custom") },
+          ]}
+        />
+      </div>
       {range.selection.period === "custom" && <>
         <label className="min-w-40 flex-1 text-xs font-semibold text-slate-500"><Text>Dari tanggal</Text>
           <input type="date" className={style} aria-label={t("Dari tanggal")} value={range.selection.start}

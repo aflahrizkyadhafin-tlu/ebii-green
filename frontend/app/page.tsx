@@ -125,14 +125,14 @@ const SPARKLINES: Record<string, { stroke: string; fill: string; path: string; a
     area: "M2 22 C18 14, 34 26, 52 18 C70 10, 86 24, 104 16 C122 8, 138 19, 158 14 L158 34 L2 34 Z",
   },
   ph: {
-    stroke: "#2563eb",
-    fill: "rgb(37 99 235 / 15%)",
+    stroke: "#0877A5",
+    fill: "rgb(8 119 165 / 15%)",
     path: "M2 20 C22 10, 42 24, 64 15 C84 8, 106 20, 128 14 C140 11, 150 15, 158 12",
     area: "M2 20 C22 10, 42 24, 64 15 C84 8, 106 20, 128 14 C140 11, 150 15, 158 12 L158 34 L2 34 Z",
   },
   do: {
-    stroke: "#0284c7",
-    fill: "rgb(2 132 199 / 15%)",
+    stroke: "#1587B6",
+    fill: "rgb(21 135 182 / 15%)",
     path: "M2 16 C20 22, 38 11, 58 18 C78 24, 96 12, 118 16 C136 20, 148 12, 158 14",
     area: "M2 16 C20 22, 38 11, 58 18 C78 24, 96 12, 118 16 C136 20, 148 12, 158 14 L158 34 L2 34 Z",
   },
@@ -155,8 +155,8 @@ const SPARKLINES: Record<string, { stroke: string; fill: string; path: string; a
     area: "M2 19 C24 12, 46 22, 70 16 C94 10, 118 20, 138 15 C148 13, 153 16, 158 14 L158 34 L2 34 Z",
   },
   nitrite: {
-    stroke: "#0a6bbd",
-    fill: "rgb(10 107 189 / 14%)",
+    stroke: "#0877A5",
+    fill: "rgb(8 119 165 / 14%)",
     path: "M2 22 C24 15, 48 24, 72 17 C96 11, 120 21, 140 16 C150 14, 154 17, 158 15",
     area: "M2 22 C24 15, 48 24, 72 17 C96 11, 120 21, 140 16 C150 14, 154 17, 158 15 L158 34 L2 34 Z",
   },
@@ -589,6 +589,57 @@ export default function LandingPage() {
                           <Text>Dalam rentang contoh</Text>
                         </small>
                       </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Amonia bebas (NH₃)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.ammonia, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Nitrite (NO₂-N)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.nitrite, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
+                      <div className="public-mockup-kpi">
+                        <div className="public-mockup-kpi-head">
+                          <span>
+                            <Text>Nitrate (NO₃-N)</Text>
+                          </span>
+                          <span className="public-kpi-badge public-kpi-badge-teal" aria-hidden="true">
+                            <Droplets size={13} />
+                          </span>
+                        </div>
+                        <strong>
+                          {number(activeHeroReading.nitrate, 2)} <small>mg/L</small>
+                        </strong>
+                        <small>
+                          <span className="public-kpi-ok-dot" aria-hidden="true" />
+                          <Text>Dalam rentang contoh</Text>
+                        </small>
+                      </div>
                     </div>
 
                     <div className="public-mockup-bottom">
@@ -661,7 +712,7 @@ export default function LandingPage() {
                 <p className="public-float-insight">
                   <Text>{heroRec.detectedProblem}</Text>
                 </p>
-                <Link href="/teknologi#ai" className="public-inline-link">
+                <Link href="/fitur/rekomendasi-ai" className="public-inline-link">
                   <Text>Lihat saran</Text>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
@@ -871,13 +922,13 @@ export default function LandingPage() {
               </ul>
 
               <div className="public-actions">
-                <Link href="/teknologi#ai" className="public-button">
+                <Link href="/fitur/rekomendasi-ai" className="public-button">
                   <Text>Rekomendasi &amp; AI</Text>
                   <span className="public-pill-icon" aria-hidden="true">
                     <ArrowRight size={15} />
                   </span>
                 </Link>
-                <Link href="/guest" className="public-button public-button-outline">
+                <Link href="/fitur/prediksi-peramalan" className="public-button public-button-outline">
                   <Text>Prediksi &amp; Peramalan</Text>
                 </Link>
               </div>
@@ -931,7 +982,7 @@ export default function LandingPage() {
                   <span className="public-demo-pill">
                     <Text>Data Demo</Text>
                   </span>
-                  <Link href="/teknologi#energi" className="public-inline-link">
+                  <Link href="/monitoring/sensor#energi" className="public-inline-link">
                     <Text>Energi &amp; Karbon</Text>
                     <ArrowRight size={14} aria-hidden="true" />
                   </Link>
@@ -1078,7 +1129,7 @@ export default function LandingPage() {
                 <span className="public-demo-pill">
                   <Text>Data Demo</Text>
                 </span>
-                <Link href="/guest" className="public-inline-link">
+                <Link href="/monitoring/grafik" className="public-inline-link">
                   <Text>Grafik gabungan</Text>
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>

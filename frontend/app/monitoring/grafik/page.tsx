@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { ArrowRight, BarChart3, ChevronDown, Download } from "lucide-react";
 import { Text, usePreferences } from "@/components/PreferencesProvider";
@@ -58,6 +58,181 @@ function formatAxisLabel(iso: string, period: PeriodKey): string {
   return `${day}/${mon}`;
 }
 
+const CHART_W = 960;
+const CHART_H = 320;
+const PAD_X = 24;
+const PAD_Y = 20;
+const AXIS_W = 48;
+const Y_TICKS = [0, 1, 2, 3, 4].map((k) => PAD_Y + (k * (CHART_H - PAD_Y * 2)) / 4);
+
+interface Pt {
+  x: number;
+  y: number;
+}
+
+/**
+ * Kurva halus (monotone cubic / Fritsch–Carlson) → path SVG berisi segmen Bézier.
+ * Berbeda dari Catmull-Rom biasa, kurva ini TIDAK melampaui nilai data (tanpa overshoot),
+ * sehingga puncak/lembah asli tetap akurat.
+ */
+function buildSmoothPath(pts: Pt[]): string {
+  const n = pts.length;
+  if (n === 0) return "";
+  const f = (v: number) => v.toFixed(1);
+  if (n === 1) return `M${f(pts[0].x)},${f(pts[0].y)}`;
+  if (n === 2) return `M${f(pts[0].x)},${f(pts[0].y)} L${f(pts[1].x)},${f(pts[1].y)}`;
+
+  const dx: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = pts[i + 1].x - pts[i].x || 0.0001;
+    m[i] = (pts[i + 1].y - pts[i].y) / dx[i];
+  }
+  const t: number[] = new Array(n).fill(0);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (m[i] === 0) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const s = a * a + b * b;
+    if (s > 9) {
+      const tau = 3 / Math.sqrt(s);
+      t[i] = tau * a * m[i];
+      t[i + 1] = tau * b * m[i];
+    }
+  }
+
+  let d = `M${f(pts[0].x)},${f(pts[0].y)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += ` C${f(pts[i].x + h)},${f(pts[i].y + t[i] * h)} ${f(pts[i + 1].x - h)},${f(pts[i + 1].y - t[i + 1] * h)} ${f(pts[i + 1].x)},${f(pts[i + 1].y)}`;
+  }
+  return d;
+}
+
+/**
+ * Perataan visual (kernel 1-2-1, diulang) agar kurva lebar dan bulat seperti grafik area modern.
+ * Hanya memengaruhi bentuk garis; nilai di tooltip/tabel tetap data asli.
+ * Set SMOOTHING_PASSES = 0 untuk mematikan.
+ */
+const SMOOTHING_PASSES = 2;
+
+function smoothSeries(vals: number[], passes = SMOOTHING_PASSES): number[] {
+  let cur = vals.slice();
+  for (let p = 0; p < passes; p++) {
+    cur = cur.map((v, i) => {
+      if (i === 0 || i === cur.length - 1) return v;
+      return (cur[i - 1] + 2 * v + cur[i + 1]) / 4;
+    });
+  }
+  return cur;
+}
+
+function clampIndex(i: number, n: number): number {
+  return Math.max(0, Math.min(n - 1, i));
+}
+
+interface MiniCardProps {
+  param: ParamSpec;
+  vals: number[];
+  times: string[];
+  fmt: (value: number, dec: number) => string;
+}
+
+/** Kartu mini untuk tampilan "Per parameter": kurva halus + kursor interaktif. */
+function MiniCard({ param, vals, times, fmt }: MiniCardProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+
+  const n = vals.length;
+  const smooth = smoothSeries(vals);
+  const min = Math.min(...smooth);
+  const max = Math.max(...smooth);
+  const span = Math.max(0.0001, max - min);
+  const pts: Pt[] = smooth.map((v, i) => ({
+    x: 8 + (i / Math.max(1, n - 1)) * 244,
+    y: 66 - ((v - min) / span) * 48,
+  }));
+  const path = buildSmoothPath(pts);
+  const shown = hover !== null ? clampIndex(hover, n) : n - 1;
+
+  const indexFromClientX = (clientX: number) => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return n - 1;
+    const vx = ((clientX - rect.left) / rect.width) * 260;
+    return clampIndex(Math.round(((vx - 8) / 244) * (n - 1)), n);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight") setHover((c) => clampIndex((c ?? -1) + 1, n));
+    else if (e.key === "ArrowLeft") setHover((c) => clampIndex((c ?? n) - 1, n));
+    else if (e.key === "Home") setHover(0);
+    else if (e.key === "End") setHover(n - 1);
+    else if (e.key === "Escape") setHover(null);
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <article className="public-grafik-mini-card">
+      <div className="public-grafik-mini-head">
+        <span>
+          <i className="public-grafik-dot" style={{ background: param.color }} aria-hidden="true" />
+          <Text>{param.tableLabel}</Text>
+        </span>
+        <strong>
+          {fmt(vals[shown] ?? 0, param.dec)} {param.unit}
+        </strong>
+      </div>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label={`${param.tableLabel}: ${times[shown] ?? ""} — ${fmt(vals[shown] ?? 0, param.dec)} ${param.unit}`}
+        onKeyDown={onKeyDown}
+        onBlur={() => setHover(null)}
+        style={{ outline: "none" }}
+      >
+        <svg
+          ref={svgRef}
+          viewBox="0 0 260 76"
+          style={{ touchAction: "pan-y", cursor: "crosshair", width: "100%" }}
+          onPointerMove={(e) => setHover(indexFromClientX(e.clientX))}
+          onPointerDown={(e) => setHover(indexFromClientX(e.clientX))}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHover(null)}
+        >
+          <path d={path} fill="none" stroke={param.color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          {hover !== null && pts[shown] && (
+            <g pointerEvents="none">
+              <line x1={pts[shown].x} x2={pts[shown].x} y1="6" y2="70" stroke="#64748b" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+              <circle cx={pts[shown].x} cy={pts[shown].y} r="4" fill={param.color} stroke="#fff" strokeWidth="2" />
+            </g>
+          )}
+        </svg>
+      </div>
+      <small style={{ display: "block", minHeight: 16, fontSize: 11, color: "#64748b" }}>
+        {hover !== null ? times[shown] : ""}
+      </small>
+    </article>
+  );
+}
+
+const LEAVE_MS = 500;
+
+type LeavingLine = {
+  param: ParamSpec;
+  path: string;
+  pondId: string;
+  period: PeriodKey;
+};
+
 export default function MonitoringGrafikPage() {
   const { t, language } = usePreferences();
   const [pondId, setPondId] = useState<string>(PONDS[0].id);
@@ -67,6 +242,12 @@ export default function MonitoringGrafikPage() {
     PARAM_SPECS.filter((p) => p.defaultOn).map((p) => p.id),
   );
   const [exportNote, setExportNote] = useState<string>("");
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [focusParam, setFocusParam] = useState<string | null>(null);
+  const chartSvgRef = useRef<SVGSVGElement>(null);
+  const [axisParamId, setAxisParamId] = useState<string | null>(null);
+  const [leavingLines, setLeavingLines] = useState<LeavingLine[]>([]);
+  const leaveTimers = useRef<Record<string, number>>({});
 
   const activePond = PONDS.find((p) => p.id === pondId) ?? PONDS[0];
   const periodMeta = PERIOD_META[period];
@@ -98,35 +279,95 @@ export default function MonitoringGrafikPage() {
     return map;
   }, [extras.doBase, extras.salBase, rawHistory]);
 
-  const toggleParam = (id: string) => {
-    setActiveParams((prev) => {
-      if (prev.includes(id)) {
-        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
-      }
-      return [...prev, id];
-    });
-  };
+  const pointCount = rawHistory.length;
 
   const chartLines = useMemo(() => {
-    const w = 960;
-    const h = 320;
-    const padX = 24;
-    const padY = 20;
     return PARAM_SPECS.filter((p) => activeParams.includes(p.id)).map((param) => {
       const vals = seriesMap[param.id] ?? [0];
-      const min = Math.min(...vals);
-      const max = Math.max(...vals);
+      const smooth = smoothSeries(vals);
+      const min = Math.min(...smooth);
+      const max = Math.max(...smooth);
       const span = Math.max(0.0001, max - min);
-      const points = vals
-        .map((v, i) => {
-          const x = Number((padX + (i / Math.max(1, vals.length - 1)) * (w - padX * 2)).toFixed(1));
-          const y = Number((h - padY - ((v - min) / span) * (h - padY * 2)).toFixed(1));
-          return `${x},${y}`;
-        })
-        .join(" ");
-      return { param, vals, points };
+      const pts: Pt[] = smooth.map((v, i) => ({
+        x: PAD_X + (i / Math.max(1, vals.length - 1)) * (CHART_W - PAD_X * 2),
+        y: CHART_H - PAD_Y - ((v - min) / span) * (CHART_H - PAD_Y * 2),
+      }));
+      const path = buildSmoothPath(pts);
+      return { param, vals, pts, path, min, max };
     });
   }, [activeParams, seriesMap]);
+
+  useEffect(() => {
+    const timers = leaveTimers.current;
+    return () => Object.values(timers).forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  const toggleParam = (id: string) => {
+    window.clearTimeout(leaveTimers.current[id]);
+
+    if (!activeParams.includes(id)) {
+      // Dipilih kembali: batalkan animasi keluar, garis digambar ulang.
+      setLeavingLines((prev) => prev.filter((l) => l.param.id !== id));
+      setActiveParams((prev) => [...prev, id]);
+      return;
+    }
+
+    if (activeParams.length <= 1) return;
+
+    // Dinonaktifkan: simpan garisnya dulu agar bisa dianimasikan keluar.
+    const line = chartLines.find((l) => l.param.id === id);
+    if (line) {
+      setLeavingLines((prev) => [
+        ...prev.filter((l) => l.param.id !== id),
+        { param: line.param, path: line.path, pondId: activePond.id, period },
+      ]);
+      leaveTimers.current[id] = window.setTimeout(() => {
+        setLeavingLines((prev) => prev.filter((l) => l.param.id !== id));
+      }, LEAVE_MS);
+    }
+    setActiveParams((prev) => prev.filter((item) => item !== id));
+  };
+
+  const tooltipTimes = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(language === "id" ? "id-ID" : "en-US", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    });
+    return rawHistory.map((r) => `${fmt.format(new Date(r.timestamp))} WIB`);
+  }, [language, rawHistory]);
+
+  const axisLine = chartLines.find((l) => l.param.id === axisParamId) ?? chartLines[0];
+
+  const leavingNow = leavingLines.filter((l) => l.pondId === activePond.id && l.period === period);
+
+  const focus = focusParam && activeParams.includes(focusParam) ? focusParam : null;
+  const activeIdx = hoverIdx !== null && pointCount > 0 ? clampIndex(hoverIdx, pointCount) : null;
+  const hoverX = activeIdx !== null ? PAD_X + (activeIdx / Math.max(1, pointCount - 1)) * (CHART_W - PAD_X * 2) : 0;
+  const hoverPct = (hoverX / CHART_W) * 100;
+
+  const indexFromClientX = (clientX: number) => {
+    const rect = chartSvgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return pointCount - 1;
+    const vx = ((clientX - rect.left) / rect.width) * CHART_W;
+    return clampIndex(Math.round(((vx - PAD_X) / (CHART_W - PAD_X * 2)) * (pointCount - 1)), pointCount);
+  };
+
+  const handleChartPointer = (e: PointerEvent<SVGSVGElement>) => setHoverIdx(indexFromClientX(e.clientX));
+
+  const handleChartKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (pointCount === 0) return;
+    if (e.key === "ArrowRight") setHoverIdx((c) => clampIndex((c ?? -1) + 1, pointCount));
+    else if (e.key === "ArrowLeft") setHoverIdx((c) => clampIndex((c ?? pointCount) - 1, pointCount));
+    else if (e.key === "Home") setHoverIdx(0);
+    else if (e.key === "End") setHoverIdx(pointCount - 1);
+    else if (e.key === "Escape") setHoverIdx(null);
+    else return;
+    e.preventDefault();
+  };
 
   const xLabels = useMemo(() => {
     if (!rawHistory.length) return [];
@@ -322,6 +563,10 @@ export default function MonitoringGrafikPage() {
                   className="public-grafik-param-btn"
                   aria-pressed={active}
                   onClick={() => toggleParam(spec.id)}
+                  onMouseEnter={() => active && setFocusParam(spec.id)}
+                  onMouseLeave={() => setFocusParam(null)}
+                  onFocus={() => active && setFocusParam(spec.id)}
+                  onBlur={() => setFocusParam(null)}
                 >
                   <span className="public-grafik-dot" style={{ background: spec.color }} aria-hidden="true" />
                   <Text>{spec.pillLabel}</Text>
@@ -345,30 +590,214 @@ export default function MonitoringGrafikPage() {
               </span>
             </div>
 
+            <style>{`
+              @keyframes grafik-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+              .grafik-line { stroke-dasharray: 1; animation: grafik-draw .9s cubic-bezier(.22,.61,.36,1) both; transition: opacity .2s ease, stroke-width .2s ease; }
+              @keyframes grafik-erase { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 1; opacity: 0; } }
+              .grafik-line-out { stroke-dasharray: 1; animation: grafik-erase ${LEAVE_MS}ms cubic-bezier(.55,.06,.68,.19) both; pointer-events: none; }
+              .public-grafik-svg .chart-grid { stroke-dasharray: 2 5; stroke-linecap: round; }
+              .grafik-tooltip { transition: left .08s linear; }
+              @media (prefers-reduced-motion: reduce) {
+                .grafik-line { animation: none; }
+                .grafik-line-out { display: none; }
+                .grafik-tooltip { transition: none; }
+              }
+            `}</style>
+
             {viewMode === "combined" ? (
               <>
-                <svg
-                  className="public-grafik-svg"
-                  viewBox="0 0 960 320"
-                  role="img"
+                {axisLine && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 8px", fontSize: 12 }}>
+                    <label htmlFor="grafik-axis-select" style={{ color: "#64748b" }}>
+                      <Text>Skala sumbu kiri</Text>
+                    </label>
+                    <select
+                      id="grafik-axis-select"
+                      value={axisLine.param.id}
+                      onChange={(e) => setAxisParamId(e.target.value)}
+                      style={{
+                        padding: "4px 8px",
+                        borderRadius: 8,
+                        border: "1px solid rgba(100,116,139,0.35)",
+                        background: "transparent",
+                        color: "inherit",
+                        fontSize: 12,
+                      }}
+                    >
+                      {chartLines.map(({ param }) => (
+                        <option key={param.id} value={param.id}>
+                          {param.pillLabel}
+                          {param.unit ? ` (${param.unit})` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div style={{ display: "flex", alignItems: "stretch" }}>
+                  <div aria-hidden="true" style={{ position: "relative", width: AXIS_W, flexShrink: 0 }}>
+                    {axisLine &&
+                      Y_TICKS.map((y, k) => {
+                        const value = axisLine.max - (k / (Y_TICKS.length - 1)) * (axisLine.max - axisLine.min);
+                        return (
+                          <span
+                            key={y}
+                            style={{
+                              position: "absolute",
+                              right: 8,
+                              top: `${(y / CHART_H) * 100}%`,
+                              transform: "translateY(-50%)",
+                              fontSize: 11,
+                              fontWeight: 600,
+                              lineHeight: 1,
+                              whiteSpace: "nowrap",
+                              fontVariantNumeric: "tabular-nums",
+                              color: axisLine.param.color,
+                            }}
+                          >
+                            {number(value, axisLine.param.dec)}
+                          </span>
+                        );
+                      })}
+                  </div>
+                <div
+                  tabIndex={0}
+                  role="group"
                   aria-label={t("Contoh grafik pemantauan demo, bukan pembacaan aktual")}
+                  onKeyDown={handleChartKey}
+                  onBlur={() => setHoverIdx(null)}
+                  style={{ position: "relative", outline: "none", flex: 1, minWidth: 0 }}
                 >
-                  {[48, 114, 180, 246, 300].map((y) => (
-                    <line key={y} x1="24" y1={y} x2="936" y2={y} className="chart-grid" />
-                  ))}
-                  {chartLines.map(({ param, points }) => (
-                    <polyline
-                      key={param.id}
-                      fill="none"
-                      stroke={param.color}
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={points}
-                    />
-                  ))}
-                </svg>
-                <div className="public-grafik-axis" aria-hidden="true">
+                  <svg
+                    ref={chartSvgRef}
+                    className="public-grafik-svg"
+                    viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+                    style={{ touchAction: "pan-y", cursor: "crosshair", display: "block" }}
+                    onPointerMove={handleChartPointer}
+                    onPointerDown={handleChartPointer}
+                    onPointerLeave={(e) => e.pointerType === "mouse" && setHoverIdx(null)}
+                  >
+                    {Y_TICKS.map((y) => (
+                      <line key={y} x1="24" y1={y} x2="936" y2={y} className="chart-grid" />
+                    ))}
+
+                    {/* Garis yang baru dinonaktifkan: dianimasikan keluar lalu dilepas */}
+                    {leavingNow.map(({ param, path }) => (
+                      <path
+                        key={`line-out-${param.id}`}
+                        className="grafik-line-out"
+                        pathLength={1}
+                        d={path}
+                        fill="none"
+                        stroke={param.color}
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+
+                    {chartLines.map(({ param, path }) => {
+                      const dimmed = focus !== null && focus !== param.id;
+                      const emphasised = focus === param.id;
+                      return (
+                        <path
+                          key={`${activePond.id}-${period}-${param.id}`}
+                          className="grafik-line"
+                          pathLength={1}
+                          d={path}
+                          fill="none"
+                          stroke={param.color}
+                          strokeWidth={emphasised ? 3.5 : 2.5}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity={dimmed ? 0.18 : 1}
+                        />
+                      );
+                    })}
+
+                    {activeIdx !== null && (
+                      <g pointerEvents="none">
+                        <line
+                          x1={hoverX}
+                          x2={hoverX}
+                          y1={PAD_Y - 8}
+                          y2={CHART_H - PAD_Y + 4}
+                          stroke="#64748b"
+                          strokeWidth="1"
+                          strokeDasharray="4 4"
+                          opacity="0.6"
+                        />
+                        {chartLines.map(({ param, pts }) => {
+                          const p = pts[activeIdx];
+                          if (!p) return null;
+                          const dimmed = focus !== null && focus !== param.id;
+                          return (
+                            <circle
+                              key={param.id}
+                              cx={p.x}
+                              cy={p.y}
+                              r={6}
+                              fill="#fff"
+                              stroke={param.color}
+                              strokeWidth="3"
+                              opacity={dimmed ? 0.3 : 1}
+                            />
+                          );
+                        })}
+                      </g>
+                    )}
+                  </svg>
+
+                  {activeIdx !== null && (
+                    <div
+                      className="grafik-tooltip"
+                      role="status"
+                      aria-live="polite"
+                      style={{
+                        position: "absolute",
+                        top: 8,
+                        left: `${hoverPct}%`,
+                        transform: hoverPct > 60 ? "translateX(calc(-100% - 14px))" : "translateX(14px)",
+                        pointerEvents: "none",
+                        minWidth: 168,
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        background: "rgba(255,255,255,0.96)",
+                        color: "#0f172a",
+                        border: "1px solid rgba(15,23,42,0.12)",
+                        boxShadow: "0 10px 28px rgba(15,23,42,0.16)",
+                        backdropFilter: "blur(6px)",
+                        fontSize: 12,
+                        lineHeight: 1.45,
+                        zIndex: 2,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, marginBottom: 6, color: "#475569" }}>{tooltipTimes[activeIdx]}</div>
+                      {chartLines.map(({ param, vals }) => (
+                        <div
+                          key={param.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 14,
+                            opacity: focus !== null && focus !== param.id ? 0.4 : 1,
+                          }}
+                        >
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                            <span className="public-grafik-dot" style={{ background: param.color }} aria-hidden="true" />
+                            {param.pillLabel}
+                          </span>
+                          <strong style={{ fontVariantNumeric: "tabular-nums" }}>
+                            {number(vals[activeIdx] ?? 0, param.dec)}
+                            {param.unit ? ` ${param.unit}` : ""}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                </div>
+                <div className="public-grafik-axis" style={{ marginLeft: AXIS_W }} aria-hidden="true">
                   {xLabels.map((lbl, idx) => (
                     <span key={`${lbl}-${idx}`}>{lbl}</span>
                   ))}
@@ -376,35 +805,9 @@ export default function MonitoringGrafikPage() {
               </>
             ) : (
               <div className="public-grafik-split-grid">
-                {chartLines.map(({ param, vals }) => {
-                  const latest = vals[vals.length - 1] ?? 0;
-                  const min = Math.min(...vals);
-                  const max = Math.max(...vals);
-                  const span = Math.max(0.0001, max - min);
-                  const miniPts = vals
-                    .map((v, i) => {
-                      const x = Number((8 + (i / Math.max(1, vals.length - 1)) * 244).toFixed(1));
-                      const y = Number((66 - ((v - min) / span) * 48).toFixed(1));
-                      return `${x},${y}`;
-                    })
-                    .join(" ");
-                  return (
-                    <article className="public-grafik-mini-card" key={param.id}>
-                      <div className="public-grafik-mini-head">
-                        <span>
-                          <i className="public-grafik-dot" style={{ background: param.color }} aria-hidden="true" />
-                          <Text>{param.tableLabel}</Text>
-                        </span>
-                        <strong>
-                          {number(latest, param.dec)} {param.unit}
-                        </strong>
-                      </div>
-                      <svg viewBox="0 0 260 76" aria-hidden="true">
-                        <polyline fill="none" stroke={param.color} strokeWidth="2.2" strokeLinecap="round" points={miniPts} />
-                      </svg>
-                    </article>
-                  );
-                })}
+                {chartLines.map(({ param, vals }) => (
+                  <MiniCard key={`${activePond.id}-${period}-${param.id}`} param={param} vals={vals} times={tooltipTimes} fmt={number} />
+                ))}
               </div>
             )}
           </div>
@@ -476,7 +879,7 @@ export default function MonitoringGrafikPage() {
               <Text>Kembali ke monitoring sensor</Text>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
-            <Link href="/teknologi#ai" className="public-inline-link">
+            <Link href="/fitur/prediksi-peramalan#peramalan" className="public-inline-link">
               <Text>Lihat peramalan tren</Text>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>

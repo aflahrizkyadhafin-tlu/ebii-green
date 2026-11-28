@@ -28,13 +28,14 @@ export default function LoginPage() {
       const result = await authenticateAccount(phoneNumber, password);
       if (!result.user) {
         setError(result.error || "Nomor HP atau password tidak valid.");
+        setLoading(false);
         return;
       }
       startAuthenticatedSession(result.user);
-      router.push(ROLE_ROUTES[result.user.role]);
+      router.replace(ROLE_ROUTES[result.user.role]);
+      router.refresh();
     } catch {
       setError("Tidak dapat terhubung ke server otentikasi. Coba lagi.");
-    } finally {
       setLoading(false);
     }
   }

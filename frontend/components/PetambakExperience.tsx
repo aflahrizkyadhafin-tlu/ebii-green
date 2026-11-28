@@ -138,7 +138,7 @@ export default function PetambakExperience({ user, pageTitle, children }: { user
   };
   const pause = () => {
     setTour(false);
-    requestAnimationFrame(() => (resumeFocus.current?.isConnected ? resumeFocus.current : document.querySelector<HTMLElement>("[data-guide-link]"))?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (resumeFocus.current?.isConnected ? resumeFocus.current : document.querySelector<HTMLElement>('[data-guide-link], a[href="/dashboard/guide"]'))?.focus({ preventScroll: true }));
   };
   const logout = async () => {
     setUpdatesActive(false); setLogoutError("");
@@ -148,21 +148,41 @@ export default function PetambakExperience({ user, pageTitle, children }: { user
   const moreActive = !daily.some((item) => item.href === pathname);
   const simple = mode === "simple";
   return <Experience.Provider value={{ selectedPond, selectPond, progress, startGuide }}>
-    <div className={simple ? "min-h-screen bg-slate-100" : "dashboard-shell"}>
+    <div className={simple ? "min-h-screen bg-[#f4f8ff]" : "dashboard-shell"}>
       {!simple && <Sidebar role="petambak" collapsed={collapsed} />}
-      <div data-testid="petambak-layout" className={simple ? "petambak-app dashboard-farmer-app mx-auto min-h-screen w-full max-w-[480px]" : "dashboard-column"} data-mode={mode}>
-      {simple ? <header className="petambak-header dashboard-farmer-header sticky top-0 z-30 px-3 py-2">
-        <div className="flex items-center justify-between gap-2"><Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="inline-flex shrink-0 items-center"><BrandLogo className="w-16" /></Link><div className="dashboard-tabs shrink-0" aria-label={t("Tampilan Petambak")}>
-          {(["simple", "detail"] as const).map((value) => <button key={value} type="button" aria-label={t(value === "simple" ? "Tampilan Sederhana" : "Tampilan Detail")} aria-pressed={mode === value} onClick={() => setMode(value)} className="dashboard-button dashboard-button-small"><Text>{value === "simple" ? "Ringkas" : "Detail"}</Text></button>)}
-        </div><Link data-guide-link href="/dashboard/guide" className="dashboard-link-button text-xs"><BookOpen className="h-4 w-4" /><Text>Panduan</Text></Link></div>
+      <div data-testid="petambak-layout" className={simple ? "petambak-app dashboard-farmer-app mx-auto flex min-h-screen w-full max-w-[1360px] flex-col" : "dashboard-column"} data-mode={mode}>
+      {simple ? <header className="petambak-header dashboard-farmer-header sticky top-0 z-30 px-4 py-2.5 md:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Link href="/dashboard" aria-label="EBII Green System · Dashboard" className="inline-flex shrink-0 items-center"><BrandLogo className="w-16" /></Link>
+            <nav aria-label={t("Navigasi Petambak Desktop")} className="hidden items-center gap-1 md:flex">
+              {daily.map((item) => (
+                <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="dashboard-farmer-top-link">
+                  <item.icon className="h-4 w-4" />
+                  <span><Text>{item.label}</Text></span>
+                </Link>
+              ))}
+              <button type="button" aria-haspopup="dialog" aria-expanded={menu} data-active={moreActive} onClick={() => setMenu(true)} className="dashboard-farmer-top-link">
+                <Menu className="h-4 w-4" />
+                <span><Text>Lainnya</Text></span>
+              </button>
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="dashboard-tabs shrink-0" aria-label={t("Tampilan Petambak")}>
+              {(["simple", "detail"] as const).map((value) => <button key={value} type="button" aria-label={t(value === "simple" ? "Tampilan Sederhana" : "Tampilan Detail")} aria-pressed={mode === value} onClick={() => setMode(value)} className="dashboard-button dashboard-button-small"><Text>{value === "simple" ? "Ringkas" : "Detail"}</Text></button>)}
+            </div>
+            <Link data-guide-link href="/dashboard/guide" className="dashboard-link-button text-xs"><BookOpen className="h-4 w-4" /><Text>Panduan</Text></Link>
+          </div>
+        </div>
         {error && <p className="mt-1 text-xs text-amber-700" role="status"><Text>Koneksi terganggu</Text></p>}
       </header> : <Topbar role="petambak" userName={user.name} pageTitle={pageTitle} petambakMode={mode} onModeToggle={() => setMode("simple")} sidebarCollapsed={collapsed} onSidebarToggle={() => setCollapsed(!collapsed)} />}
-      <main className={simple ? "petambak-main min-w-0 p-3" : "dashboard-main"}>
-        {ready && pathname === "/dashboard" && !progress.completed && !tour && <section className="dashboard-panel dashboard-primary-panel mb-4 flex items-center justify-between gap-2"><h2 className="text-sm font-bold"><Text>Mulai dari sini</Text></h2><button type="button" onClick={() => startGuide()} className="dashboard-button dashboard-button-primary dashboard-button-small"><Text>{progress.step ? "Lanjutkan panduan" : "Mulai panduan"}</Text></button></section>}
+      <main className={simple ? "petambak-main min-w-0 flex-1 p-3 md:p-6" : "dashboard-main"}>
+        {simple && ready && pathname === "/dashboard" && !progress.completed && !tour && <section className="dashboard-panel dashboard-primary-panel mb-4 flex items-center justify-between gap-2"><h2 className="text-sm font-bold"><Text>Mulai dari sini</Text></h2><button type="button" onClick={() => startGuide()} className="dashboard-button dashboard-button-primary dashboard-button-small"><Text>{progress.step ? "Lanjutkan panduan" : "Mulai panduan"}</Text></button></section>}
         {children}
       </main>
-      {!simple && <DashboardFooter />}
-      {simple && <nav data-guide="farmer-navigation" aria-label={t("Navigasi Petambak")} className="petambak-bottom-nav dashboard-farmer-nav fixed bottom-0 z-30 grid px-1 pt-1">
+      {!simple ? <DashboardFooter /> : <div className="hidden md:block"><DashboardFooter /></div>}
+      {simple && <nav data-guide="farmer-navigation" aria-label={t("Navigasi Petambak")} className="petambak-bottom-nav dashboard-farmer-nav fixed bottom-0 z-30 grid px-1 pt-1 md:hidden">
         {daily.map((item) => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className="dashboard-farmer-nav-item"><item.icon className="h-5 w-5" /><Text>{item.label}</Text></Link>)}
         <button type="button" aria-haspopup="dialog" aria-expanded={menu} data-active={moreActive} onClick={() => setMenu(true)} className="dashboard-farmer-nav-item"><Menu className="h-5 w-5" /><Text>Lainnya</Text></button>
       </nav>}
