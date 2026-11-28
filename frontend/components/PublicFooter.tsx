@@ -5,6 +5,9 @@ import { Globe } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { Text } from "./PreferencesProvider";
 
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+const siteHost = rawSiteUrl && /^https:\/\/[^/\s?#]+$/.test(rawSiteUrl) ? rawSiteUrl.slice(8) : "ebii.sivia.id";
+
 export default function PublicFooter() {
   return (
     <footer className="public-footer">
@@ -22,7 +25,7 @@ export default function PublicFooter() {
             </p>
             <span className="public-footer-domain">
               <Globe size={14} aria-hidden="true" />
-              ebii.sivia.id
+              {siteHost}
             </span>
           </div>
 
@@ -85,9 +88,6 @@ export default function PublicFooter() {
           <p>
             © {new Date().getFullYear()} EBII Green System · PT Sivia Teknologi Indonesia ·{" "}
             <Text>Pemantauan kualitas air dan efisiensi energi budidaya perairan.</Text>
-          </p>
-          <p>
-            <Text>Guest Mode menggunakan data simulasi. Foto bersifat ilustratif.</Text>
           </p>
         </div>
       </div>

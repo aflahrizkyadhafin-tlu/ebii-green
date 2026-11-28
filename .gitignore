@@ -3,3 +3,18 @@
 /ebii-releases/
 /.gemini/
 /.agents/
+
+# Environment & secret files
+.env
+.env.*
+!.env.example
+!*.env.example
+
+# TLS certificates, keys & tunnel credentials
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+credentials.json
+backend/cloudflared.yml

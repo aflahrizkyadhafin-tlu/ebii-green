@@ -1,0 +1,11 @@
+tunnel: <CLOUDFLARE_TUNNEL_ID>
+credentials-file: /path/to/ebii-config/cloudflared/credentials.json
+metrics: 127.0.0.1:20244
+
+ingress:
+  - hostname: ebii.example.com
+    service: http://127.0.0.1:8094
+    originRequest:
+      httpHostHeader: ebii.example.com
+      connectTimeout: 10s
+  - service: http_status:404

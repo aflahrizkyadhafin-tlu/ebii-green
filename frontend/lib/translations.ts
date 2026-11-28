@@ -1608,7 +1608,6 @@ export const ENGLISH: Record<string, string> = {
   "Jelajah Fitur": "Explore Features",
   "Monitoring Demo": "Demo Monitoring",
   "Grafik & Parameter": "Charts & Parameters",
-  "Guest Mode menggunakan data simulasi. Foto bersifat ilustratif.": "Guest Mode uses simulated data. Photos are illustrative.",
   "Data demo & preview monitoring": "Demo data & monitoring preview",
   "Grafik gabungan & filter parameter": "Combined charts & parameter filters",
   "Rekomendasi & peramalan simulasi": "Simulated recommendations & forecasts",

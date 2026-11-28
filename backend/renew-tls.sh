@@ -1,7 +1,9 @@
 #!/bin/sh
 set -eu
 umask 077
-configuration=${EBII_IOT_CONFIG_DIR:-/home/sivia/sivia-ebii/ebii-config/iot}
+configuration=${EBII_IOT_CONFIG_DIR:-./ebii-config/iot}
+domain=${EBII_TLS_DOMAIN:-ebii.sivia.id}
+san=${EBII_TLS_SAN:-DNS:${domain}}
 mkdir -p "$configuration/tls"
 chmod 700 "$configuration" "$configuration/tls"
 if [ ! -f "$configuration/ca.key" ]; then
@@ -14,17 +16,23 @@ if [ ! -f "$configuration/ca.key" ]; then
 fi
 if [ -f "$configuration/tls/server.crt" ] && \
   openssl x509 -checkend 2592000 -noout -in "$configuration/tls/server.crt" && \
-  openssl x509 -checkhost ebii.sivia.id -noout -in "$configuration/tls/server.crt"; then
+  openssl x509 -checkhost "$domain" -noout -in "$configuration/tls/server.crt"; then
   exit 0
 fi
 certificate_work=$(mktemp -d "$configuration/issue.XXXXXX")
+cat >"$certificate_work/tls-server.cnf" <<EOF
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = ${san}
+EOF
 openssl req -new -newkey rsa:2048 -nodes \
   -keyout "$certificate_work/server.key" -out "$certificate_work/server.csr" \
-  -subj "/CN=ebii.sivia.id"
+  -subj "/CN=${domain}"
 openssl x509 -req -in "$certificate_work/server.csr" \
   -CA "$configuration/tls/ca.crt" -CAkey "$configuration/ca.key" \
   -CAcreateserial -CAserial "$configuration/ca.srl" -days 90 \
-  -extfile "$(dirname "$0")/tls-server.cnf" \
+  -extfile "$certificate_work/tls-server.cnf" \
   -out "$certificate_work/server.crt"
 openssl verify -CAfile "$configuration/tls/ca.crt" "$certificate_work/server.crt"
 install -m 600 -o 1000 -g 1000 "$certificate_work/server.key" "$configuration/tls/server.key"
