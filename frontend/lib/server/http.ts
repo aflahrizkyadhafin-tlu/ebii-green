@@ -4,7 +4,7 @@ import { InputError } from "./operations";
 
 export const COOKIE = "ebii_session";
 export async function requireUser() {
-  const user = sessionUser((await cookies()).get(COOKIE)?.value);
+  const user = await sessionUser((await cookies()).get(COOKIE)?.value);
   if (!user) throw new InputError("Sesi berakhir. Silakan masuk kembali.", 401);
   return user;
 }

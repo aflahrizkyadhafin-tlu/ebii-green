@@ -1,4 +1,27 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ebii-green-system-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-ebii} -d $${POSTGRES_DB:-ebii}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+    volumes:
+      - ebii_pg_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ebii}
+      POSTGRES_USER: ${POSTGRES_USER:-ebii}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
   frontend:
     container_name: ebii-green-system-frontend
     build:
@@ -9,6 +32,10 @@ services:
     ports:
       - "${EBII_HTTP_BIND:-127.0.0.1}:${EBII_HTTP_PORT:-8094}:3000"
     restart: unless-stopped
+    mem_limit: 512m
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 30s
@@ -22,11 +49,17 @@ services:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:8094}
-      EBII_DB_PATH: /app/data/ebii.sqlite
+      EBII_DATA_DIR: /app/data
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:-ebii}
+      PGUSER: ${POSTGRES_USER:-ebii}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       EBII_IOT_URL: http://iot:8080
       EBII_MQTT_WS_URL: http://iot:8081
       EBII_IOT_INTERNAL_TOKEN_FILE: /run/secrets/iot_token
       EBII_ADMIN_PASSWORD: ${EBII_ADMIN_PASSWORD:?Set EBII_ADMIN_PASSWORD in .env}
+      EBII_PETAMBAK_PASSWORD: ${EBII_PETAMBAK_PASSWORD:-}
       EBII_WHATSAPP_BOT_TOKEN_FILE: /run/secrets/whatsapp_bot_token
       EBII_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
       EBII_GEMINI_MODEL: ${EBII_GEMINI_MODEL:-gemini-3.8-flash}
@@ -72,6 +105,7 @@ services:
 
 volumes:
   ebii_data:
+  ebii_pg_data:
 
 secrets:
   iot_token:

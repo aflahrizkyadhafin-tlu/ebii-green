@@ -10,6 +10,7 @@ WORKDIR /app
 ARG NEXT_PUBLIC_SITE_URL=http://localhost:8094
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ENV NODE_OPTIONS=--max-old-space-size=1536
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
@@ -28,7 +29,7 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 
 RUN mkdir -p /app/data && chown node:node /app/data
-ENV EBII_DB_PATH=/app/data/ebii.sqlite
+ENV EBII_DATA_DIR=/app/data
 
 USER node
 

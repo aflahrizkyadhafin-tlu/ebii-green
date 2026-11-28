@@ -16,7 +16,7 @@ export function dashboardCredentials(session: string) {
   return { clientId, username: "ebii-dashboard", password: `${payload}.${signature}`,
     topic: `ebii/v1/dashboard/${clientId}/snapshot`, expiresAt };
 }
-export function dashboardUser(clientId: string, ticket: string) {
+export async function dashboardUser(clientId: string, ticket: string) {
   if (typeof ticket !== "string" || ticket.length > 1000 || !/^dashboard-[a-f0-9-]{36}$/.test(clientId))
     throw new InputError("Sesi MQTT tidak valid.", 401);
   const [payload, signature, extra] = ticket.split(".");
@@ -31,7 +31,7 @@ export function dashboardUser(clientId: string, ticket: string) {
   if (!data || data.clientId !== clientId || typeof data.session !== "string" || !/^[a-f0-9]{64}$/.test(data.session) ||
       typeof data.expiresAt !== "number" || data.expiresAt <= Date.now() || data.expiresAt > Date.now() + 5 * 60000)
     throw new InputError("Sesi MQTT berakhir.", 401);
-  const user = sessionUserByHash(data.session);
+  const user = await sessionUserByHash(data.session);
   if (!user || !["admin", "petambak"].includes(user.role)) throw new InputError("Sesi MQTT berakhir.", 401);
   return user;
 }
