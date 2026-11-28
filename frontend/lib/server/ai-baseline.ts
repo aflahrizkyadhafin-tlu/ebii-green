@@ -4,7 +4,11 @@ import { dirname, resolve } from "node:path";
 import type { BaselineReport } from "@/lib/ai-baseline";
 
 export function baselinePath(file: "report.json" | "dataset.zip") {
-  return resolve(dirname(process.env.EBII_DB_PATH || "data/ebii.sqlite"), "ai-baseline", file);
+  return resolve(
+    process.env.EBII_DATA_DIR || dirname(process.env.EBII_DB_PATH || "data/ebii.sqlite"),
+    "ai-baseline",
+    file,
+  );
 }
 
 export async function loadBaseline(): Promise<BaselineReport | null> {

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       input.password.length > 200
     )
       throw new InputError("Nomor HP dan password tidak valid.");
-    const result = authenticate(
+    const result = await authenticate(
       input.phoneNumber,
       input.password,
       `phone:${input.phoneNumber.replace(/\D/g, "")}`,
@@ -44,8 +44,8 @@ export async function POST(request: Request) {
     if (!result.user)
       return Response.json({ error: result.error }, { status: result.status });
     const jar = await cookies();
-    destroySession(jar.get(COOKIE)?.value);
-    jar.set(COOKIE, createSession(result.user), cookieOptions(request));
+    await destroySession(jar.get(COOKIE)?.value);
+    jar.set(COOKIE, await createSession(result.user), cookieOptions(request));
     return Response.json({ user: result.user });
   } catch (error) {
     return failure(error);
@@ -64,9 +64,9 @@ export async function PATCH(request: Request) {
       input.password.length > 128
     )
       throw new InputError("Password baru harus 10–128 karakter.");
-    if (!changePassword(user, input.oldPassword, input.password))
+    if (!(await changePassword(user, input.oldPassword, input.password)))
       throw new InputError("Password lama tidak sesuai.");
-    (await cookies()).set(COOKIE, createSession(user), cookieOptions(request));
+    (await cookies()).set(COOKIE, await createSession(user), cookieOptions(request));
     return Response.json({ saved: true });
   } catch (error) {
     return failure(error);
@@ -76,7 +76,7 @@ export async function DELETE(request: Request) {
   try {
     checkOrigin(request);
     const jar = await cookies();
-    destroySession(jar.get(COOKIE)?.value);
+    await destroySession(jar.get(COOKIE)?.value);
     jar.delete(COOKIE);
     return Response.json({ saved: true });
   } catch (error) {

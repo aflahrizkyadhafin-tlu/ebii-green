@@ -5,7 +5,7 @@ export async function POST(request: Request) {
   try {
     const token =
       request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-    const result = ingest(await body(request), token);
+    const result = await ingest(await body(request), token);
     return Response.json({ accepted: true, ...result });
   } catch (error) {
     return failure(error);

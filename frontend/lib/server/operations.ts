@@ -449,23 +449,26 @@ function addReading(
       .splice(0, state.readings.length - 50000);
   return true;
 }
-export function authenticateDevice(id: string, key: string) {
+export async function authenticateDevice(id: string, key: string) {
   if (!id || id.length > 100 || !/^[a-zA-Z0-9-]+$/.test(id) || !key || key.length > 200)
     throw new InputError("API key perangkat tidak valid.", 401);
-  const stored = db()
-      .prepare("SELECT hash FROM device_keys WHERE device_id=?")
-      .get(id);
+  const pool = await db();
+  const { rows } = await pool.query<{ hash: string }>(
+    "SELECT hash FROM device_keys WHERE device_id = $1",
+    [id],
+  );
+  const stored = rows[0];
   if (!stored || (String(stored.hash).startsWith("scrypt:")
       ? !passwordMatches(key, String(stored.hash).slice(7)) : digest(key) !== stored.hash))
     throw new InputError("API key perangkat tidak valid.", 401);
-  const device = readState().devices.find((device) => device.id === id);
+  const device = (await readState()).devices.find((device) => device.id === id);
   if (!device || !device.enabled) throw new InputError("Perangkat tidak tersedia atau nonaktif.", 409);
   return device;
 }
-export function authenticateMQTTDevice(clientId: string, username: string, key: string) {
+export async function authenticateMQTTDevice(clientId: string, username: string, key: string) {
   if (!clientId || clientId.length > 100 || !username || username.length > 100)
     throw new InputError("Kredensial MQTT perangkat tidak valid.", 401);
-  const device = readState().devices.find((device) =>
+  const device = (await readState()).devices.find((device) =>
     (device.mqttClientId ?? device.id) === clientId && (device.mqttUsername ?? device.id) === username);
   if (!device) throw new InputError("Kredensial MQTT perangkat tidak valid.", 401);
   return authenticateDevice(device.id, key);
@@ -486,9 +489,9 @@ function deviceCredentials(device: Device, password: string) {
   return { id: device.id, clientId: device.mqttClientId ?? device.id, username: device.mqttUsername ?? device.id,
     password, apiKey: password };
 }
-export function ingest(payload: unknown, key: string) {
+export async function ingest(payload: unknown, key: string) {
   const input = object(payload), id = text(input, "deviceId");
-  authenticateDevice(id, key);
+  await authenticateDevice(id, key);
   const packets = input.readings === undefined ? [input] : input.readings;
   if (!Array.isArray(packets) || !packets.length || packets.length > 100)
     throw new InputError("Kirim 1 sampai 100 pembacaan per permintaan.");
@@ -537,15 +540,15 @@ function forecast(
   state.aiRuns.push(entry);
   return entry;
 }
-export function execute(user: AppUser, payload: unknown) {
+export async function execute(user: AppUser, payload: unknown) {
   const input = object(payload),
     action = text(input, "action");
-  return mutateState((state) => {
+  return mutateState(async (state, client) => {
     const now = new Date().toISOString();
     switch (action) {
       case "user.save": {
         admin(user);
-        const id = text(input, "id", false), users = publicUsers();
+        const id = text(input, "id", false), users = await publicUsers(client);
         const existing = users.find((entry) => entry.id === id);
         if (id && !existing) throw new InputError("Pengguna tidak ditemukan.", 404);
         const role = choice(input, "role", ["admin", "petambak"]);
@@ -563,7 +566,8 @@ export function execute(user: AppUser, payload: unknown) {
           throw new InputError("Alihkan penanggung jawab kolam/tambak terlebih dahulu sebelum mengubah akses akun ini.", 409);
         const phone = text(input, "phoneNumber", true, 30).replace(/[\s()+-]/g, "");
         if (!/^\d{9,15}$/.test(phone)) throw new InputError("Nomor HP harus terdiri dari 9–15 digit.");
-        const duplicate = db().prepare("SELECT id FROM users WHERE phone=?").get(phone);
+        const dupRes = await client.query<{ id: string }>("SELECT id FROM users WHERE phone = $1", [phone]);
+        const duplicate = dupRes.rows[0];
         if (duplicate && duplicate.id !== id) throw new InputError("Nomor HP sudah digunakan.", 409);
         const email = text(input, "email", false, 200);
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new InputError("Alamat email tidak valid.");
@@ -577,18 +581,18 @@ export function execute(user: AppUser, payload: unknown) {
           pondId: owned[0]?.id ?? null, pondName: owned[0]?.name ?? null,
           joinDate: existing?.joinDate ?? now.slice(0, 10) };
         if (existing) {
-          db().prepare("UPDATE users SET phone=?,body=? WHERE id=?").run(phone, JSON.stringify(entry), entry.id);
-          if (password) db().prepare("UPDATE users SET password=? WHERE id=?").run(passwordHash(password), entry.id);
+          await client.query("UPDATE users SET phone = $1, body = $2::jsonb WHERE id = $3", [phone, JSON.stringify(entry), entry.id]);
+          if (password) await client.query("UPDATE users SET password = $1 WHERE id = $2", [passwordHash(password), entry.id]);
           if (password || existing.role !== role || existing.status !== status || (existing.partnerId ?? null) !== partnerId)
-            db().prepare("DELETE FROM sessions WHERE user_id=?").run(entry.id);
-        } else db().prepare("INSERT INTO users(id,phone,password,body) VALUES(?,?,?,?)")
-          .run(entry.id, phone, passwordHash(password), JSON.stringify(entry));
+            await client.query("DELETE FROM sessions WHERE user_id = $1", [entry.id]);
+        } else await client.query("INSERT INTO users(id, phone, password, body) VALUES($1, $2, $3, $4::jsonb)",
+          [entry.id, phone, passwordHash(password), JSON.stringify(entry)]);
         for (const pond of owned) pond.owner = entry.name;
         return { id: entry.id };
       }
       case "user.delete": {
         admin(user);
-        const id = text(input, "id"), users = publicUsers(), target = users.find((entry) => entry.id === id);
+        const id = text(input, "id"), users = await publicUsers(client), target = users.find((entry) => entry.id === id);
         if (!target) throw new InputError("Pengguna tidak ditemukan.", 404);
         if (id === user.id) throw new InputError("Akun sendiri tidak dapat dihapus.", 409);
         if (target.role === "admin" && target.status === "Aktif" &&
@@ -597,8 +601,8 @@ export function execute(user: AppUser, payload: unknown) {
         if (state.ponds.some((pond) => pond.userId === id))
           throw new InputError("Alihkan penanggung jawab kolam/tambak terlebih dahulu sebelum menghapus akun ini.", 409);
         // Keep the row to preserve historical references and prevent startup seed accounts from reappearing.
-        db().prepare("UPDATE users SET body=? WHERE id=?").run(JSON.stringify({ ...target, status: "Nonaktif", deletedAt: now }), id);
-        db().prepare("DELETE FROM sessions WHERE user_id=?").run(id);
+        await client.query("UPDATE users SET body = $1::jsonb WHERE id = $2", [JSON.stringify({ ...target, status: "Nonaktif", deletedAt: now }), id]);
+        await client.query("DELETE FROM sessions WHERE user_id = $1", [id]);
         return { id };
       }
       case "partner.save": {
@@ -620,7 +624,7 @@ export function execute(user: AppUser, payload: unknown) {
         const id = text(input, "id", false),
           existing = state.ponds.find((p) => p.id === id),
           userId = text(input, "userId"),
-          owner = publicUsers().find(
+          owner = (await publicUsers(client)).find(
             (u) =>
               u.id === userId && u.role === "petambak" && u.status === "Aktif",
           );
@@ -806,16 +810,17 @@ export function execute(user: AppUser, payload: unknown) {
         if (existing) {
           Object.assign(existing, device);
           if (password) {
-            db().prepare("UPDATE device_keys SET hash=? WHERE device_id=?").run(`scrypt:${passwordHash(password)}`, device.id);
+            await client.query("UPDATE device_keys SET hash = $1 WHERE device_id = $2", [`scrypt:${passwordHash(password)}`, device.id]);
             return deviceCredentials(device, password);
           }
           return { id: device.id, clientId: device.mqttClientId, username: device.mqttUsername };
         }
         state.devices.push(device);
         const apiKey = password || randomBytes(32).toString("hex");
-        db()
-          .prepare("INSERT INTO device_keys VALUES(?,?)")
-          .run(device.id, password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey));
+        await client.query(
+          "INSERT INTO device_keys(device_id, hash) VALUES($1, $2)",
+          [device.id, password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey)],
+        );
         return deviceCredentials(device, apiKey);
       }
       case "device.nitrogen": {
@@ -842,9 +847,10 @@ export function execute(user: AppUser, payload: unknown) {
         const password = devicePassword(input);
         const device = deviceAccess(state, user, text(input, "deviceId")),
           apiKey = password || randomBytes(32).toString("hex");
-        db()
-          .prepare("UPDATE device_keys SET hash=? WHERE device_id=?")
-          .run(password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey), device.id);
+        await client.query(
+          "UPDATE device_keys SET hash = $1 WHERE device_id = $2",
+          [password ? `scrypt:${passwordHash(apiKey)}` : digest(apiKey), device.id],
+        );
         return deviceCredentials(device, apiKey);
       }
       case "reading.manual": {
@@ -863,7 +869,7 @@ export function execute(user: AppUser, payload: unknown) {
         if (note) entry.actions.push({ at: now, by: user.name, note });
         const assignedTo = text(input, "assignedTo", false);
         if (assignedTo) {
-          const target = publicUsers().find(
+          const target = (await publicUsers(client)).find(
             (u) => u.id === assignedTo && u.status === "Aktif",
           );
           if (
@@ -1070,15 +1076,15 @@ export function execute(user: AppUser, payload: unknown) {
     }
   });
 }
-export function snapshot(user: AppUser): Snapshot {
+export async function snapshot(user: AppUser): Promise<Snapshot> {
   // Reconcile on dashboard reads as well as ingest, so loss of telemetry creates an alarm.
-  mutateState((state) => reconcile(state));
-  const state = readState(), users = publicUsers(),
-    ids = new Set(
-      state.ponds
-        .filter((p) => canAccessPond(user, p))
-        .map((p) => p.id),
-    );
+  await mutateState((state) => reconcile(state));
+  const [state, users] = await Promise.all([readState(), publicUsers()]);
+  const ids = new Set(
+    state.ponds
+      .filter((p) => canAccessPond(user, p))
+      .map((p) => p.id),
+  );
   const filtered = {
     partners: state.partners.filter((partner) => user.role === "admin" || user.partnerId === partner.id ||
       state.ponds.some((pond) => ids.has(pond.id) && pond.partnerId === partner.id)),
@@ -1090,7 +1096,7 @@ export function snapshot(user: AppUser): Snapshot {
     journals: state.journals.filter((j) => ids.has(j.pondId)),
     maintenance: state.maintenance.filter((m) => ids.has(m.pondId)),
     aiRuns: state.aiRuns.filter((r) => ids.has(r.pondId)),
-    ...whatsappDeliverySnapshot(user, state),
+    ...(await whatsappDeliverySnapshot(user, state)),
   };
   return {
     ...filtered,
