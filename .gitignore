@@ -18,3 +18,9 @@
 *.srl
 credentials.json
 backend/cloudflared.yml
+
+# Large local datasets, dumps & ML binaries
+*.xlsx
+*.sql
+*.sql.gz
+*.joblib
