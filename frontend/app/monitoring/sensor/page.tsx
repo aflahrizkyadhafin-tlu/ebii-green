@@ -573,9 +573,9 @@ export default function MonitoringSensorPage() {
                           </strong>{" "}
                           {row.unit && <small>{row.unit}</small>}
                         </td>
-                        <td>{row.optimal}</td>
-                        <td>{row.warn}</td>
-                        <td>
+                        <td data-label="OPTIMAL">{row.optimal}</td>
+                        <td data-label="WASPADA">{row.warn}</td>
+                        <td data-label="SAAT INI">
                           <div className="public-mon-current-cell">
                             <strong>{row.current}</strong>
                             <span className={`public-param-status ${row.ok ? "" : "is-warn"}`}>
