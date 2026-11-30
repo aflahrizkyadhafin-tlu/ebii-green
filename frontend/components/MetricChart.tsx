@@ -37,10 +37,10 @@ function MetricPlot({ readings, pondId, sourceId, metrics, domain, showLabels, c
   return <div className="h-full min-w-0" data-testid="metric-plot" data-metrics={metrics.join(",")} data-visible-points={rows.length}>
     {showLabels && rows.length > 24 && <p className="text-xs text-slate-500"><Text>Perbesar lagi untuk menampilkan label setiap titik.</Text></p>}
     <ResponsiveContainer width="100%" height={showLabels && rows.length > 24 ? "84%" : "92%"} minWidth={0}>
-      <ComposedChart data={rows} margin={{ top: 25, right: 24, left: 0, bottom: 8 }}>
+      <ComposedChart data={rows} margin={{ top: 16, right: 12, left: 0, bottom: 4 }}>
         <CartesianGrid stroke={dark ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
-        <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={(at) => axis.format(at)} tick={{ fontSize: 10 }} minTickGap={50} />
-        <YAxis width={64} tick={{ fontSize: 11 }} tickFormatter={(value) => formatMetricValue(Number(value), metrics[0])} domain={chartType === "bar" ? [(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)] : ["auto", "auto"]} />
+        <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={(at) => axis.format(at)} tick={{ fontSize: 10 }} minTickGap={36} />
+        <YAxis width={48} tick={{ fontSize: 10 }} tickFormatter={(value) => formatMetricValue(Number(value), metrics[0])} domain={chartType === "bar" ? [(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)] : ["auto", "auto"]} />
         <Tooltip labelFormatter={(at) => `${time.format(Number(at))} WIB`} formatter={(value, name) => {
           const metric = name as Metric;
           return [`${formatMetricValue(Number(value), metric)} ${METRICS[metric]?.unit ?? ""}`, t(METRICS[metric]?.label ?? String(name))];

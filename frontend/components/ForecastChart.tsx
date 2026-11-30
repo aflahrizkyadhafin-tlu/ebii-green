@@ -35,10 +35,10 @@ export default function ForecastChart({ history, points, metric, limits, resetKe
       {({ domain, showLabels }) => <>
 
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <ComposedChart data={data.filter((row) => row.at >= domain[0] && row.at <= domain[1])} margin={{ top: 16, right: 20, left: 0, bottom: 8 }}>
+        <ComposedChart data={data.filter((row) => row.at >= domain[0] && row.at <= domain[1])} margin={{ top: 14, right: 12, left: 0, bottom: 4 }}>
           <CartesianGrid stroke={theme === "dark" ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
-          <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={clock} tick={{ fontSize: 10 }} minTickGap={35} />
-          <YAxis domain={["auto", "auto"]} width={65} tick={{ fontSize: 10 }} tickFormatter={(value) => formatMetricValue(Number(value), displayMetric)} />
+          <XAxis dataKey="at" type="number" domain={domain} allowDataOverflow tickFormatter={clock} tick={{ fontSize: 10 }} minTickGap={32} />
+          <YAxis domain={["auto", "auto"]} width={48} tick={{ fontSize: 10 }} tickFormatter={(value) => formatMetricValue(Number(value), displayMetric)} />
           <Tooltip labelFormatter={(value) => `${clock(Number(value))} WIB`} formatter={(value, name) => [
             `${formatMetricValue(Number(value), displayMetric, 5)} ${details.unit}`,
             name === "measured" ? t(observedLabel) : t(projectedLabel),

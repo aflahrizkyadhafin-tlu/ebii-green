@@ -284,7 +284,7 @@ function Stats({
           key={item.label}
           className="dashboard-stat dashboard-card"
         >
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="dashboard-stat-head flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
             <Text>{item.label}</Text>
             <span className="dashboard-stat-icon">
               {item.icon ?? <Activity className="h-4 w-4" />}
@@ -811,7 +811,7 @@ function Overview({ data, pondId, connectionError }: { data: Snapshot; pondId: s
           )}
         </div>
 
-        <div className="dashboard-sensor-grid grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <div className="dashboard-sensor-grid grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-4">
           {cards.map(({ key, reading, value, status, label, range }) => (
             <SensorCard key={key} label={label} value={value === undefined ? "—" : formatMetricValue(value, key, 3)}
               unit={METRICS[key].unit} status={status}
@@ -3227,16 +3227,16 @@ export default function OperationalWorkspace({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="dashboard-workspace-controls flex flex-wrap items-center gap-2.5">
           {scoped && data.ponds.length > 0 && (
-            <div data-guide="pond-select">
+            <div data-guide="pond-select" className="dashboard-workspace-selects">
               <PondSelect data={data} value={pondId} onChange={handlePondChange} />
             </div>
           )}
           <button
             type="button"
             onClick={() => void refresh()}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] shadow-xs transition hover:bg-emerald-50"
+            className="dashboard-workspace-refresh inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#007548] shadow-xs transition hover:bg-emerald-50"
           >
             <RefreshCw className="h-3.5 w-3.5" /><span className={simpleFarmer ? "sr-only" : undefined}><Text>Perbarui</Text></span>
           </button>

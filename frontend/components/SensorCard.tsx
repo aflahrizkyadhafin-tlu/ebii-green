@@ -33,7 +33,7 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
 
   return (
     <div data-testid="sensor-card" className="dashboard-card dashboard-sensor">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
+      <div className="sensor-card-head mb-2.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className={`dashboard-icon-tile ${tone}`} aria-hidden="true">
             {icon}
@@ -45,12 +45,12 @@ export default function SensorCard({ label, value, unit, status, icon, trend, su
       <div className="space-y-1">
         <div className="flex items-baseline gap-1.5">
           <span className="sensor-value text-2xl font-bold text-[var(--dashboard-heading)]">{value}</span>
-          <span className="text-sm font-medium text-[var(--dashboard-text)]">{unit}</span>
+          <span className="sensor-unit text-sm font-medium text-[var(--dashboard-text)]">{unit}</span>
           {trend && (
             <span className={`text-sm font-semibold ml-1 ${trendColor}`}>{trendIcon}</span>
           )}
         </div>
-        {subtitle && <p className="text-xs text-[var(--dashboard-text-muted)]"><Text>{subtitle}</Text></p>}
+        {subtitle && <p className="sensor-subtitle text-xs text-[var(--dashboard-text-muted)]"><Text>{subtitle}</Text></p>}
       </div>
     </div>
   );

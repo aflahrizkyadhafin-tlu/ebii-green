@@ -3112,11 +3112,16 @@ html[data-theme="dark"] .public-param-status.is-warn { color: #fcd34d; }
   .public-subhero.public-wave-bg { width: 100%; padding: 98px 16px 28px; border-radius: 0; }
   .public-workflow-blue { padding: 36px 18px; border-radius: 24px; }
   .public-hero-dark { min-height: auto; padding-block: 52px 48px; }
+  .public-button { min-height: 42px; padding: 10px 16px; font-size: 13.5px; }
   .public-actions .public-button { flex: 1 1 auto; }
   .public-hero-facts { gap: 18px; }
   .public-section { padding-block: 56px; }
   .public-section-tentang { padding-block: 18px 52px; }
   .public-section-heading { margin-bottom: 30px; }
+  .public-section-heading p { font-size: 14.5px; line-height: 1.55; }
+  .public-guide-table-wrap { -webkit-overflow-scrolling: touch; border-radius: 16px; }
+  .public-guide-table th, .public-guide-table td { padding: 10px 12px; font-size: 12.5px; }
+  .public-grafik-stats-table th, .public-grafik-stats-table td { padding: 9px 10px; font-size: 12px; }
   .public-timeline-grid, .public-stage-grid, .public-insight-grid, .public-values-grid, .public-hub-grid,
   .public-metrics-row, .public-reliability-grid, .public-mockup-kpis, .public-mockup-bottom,
   .public-photo-metrics, .public-photo-checks {

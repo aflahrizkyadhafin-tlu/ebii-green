@@ -29,15 +29,15 @@ export default function DeviceConnectionGuide({ deviceId = "DEVICE_ID", clientId
   const sectionStyle = "dashboard-disclosure";
   return (
     <section data-testid="device-connection-guide" className="dashboard-card">
-      <div data-testid="device-guide-cover" className="border-b border-slate-200 pb-5 text-center">
-        <h2 className="text-lg font-bold text-slate-900"><Text>Panduan koneksi alat ke EBII</Text></h2>
-        {deviceName && <p className="mt-2 break-words text-sm font-semibold text-slate-700">{deviceName}</p>}
-        <p className="mt-2 text-sm text-slate-600"><Text>HTTPS atau MQTT melalui WSS. Interval pengiriman 30 detik.</Text></p>
-        <p className="mt-2 break-all text-sm text-slate-500">Device ID: <code>{deviceId}</code></p>
-        <p className="mt-1 break-all text-sm text-slate-500"><Text>Client ID / Username MQTT</Text>: <code>{clientId}</code></p>
-        {username !== clientId && <p className="mt-1 break-all text-sm text-slate-500"><Text>Username MQTT</Text>: <code>{username}</code></p>}
+      <div data-testid="device-guide-cover" className="border-b border-slate-200 pb-3.5 text-center sm:pb-5">
+        <h2 className="text-base font-bold text-slate-900 sm:text-lg"><Text>Panduan koneksi alat ke EBII</Text></h2>
+        {deviceName && <p className="mt-1.5 break-words text-xs font-semibold text-slate-700 sm:mt-2 sm:text-sm">{deviceName}</p>}
+        <p className="mt-1.5 text-xs text-slate-600 sm:mt-2 sm:text-sm"><Text>HTTPS atau MQTT melalui WSS. Interval pengiriman 30 detik.</Text></p>
+        <p className="mt-1.5 break-all text-xs text-slate-500 sm:mt-2 sm:text-sm">Device ID: <code>{deviceId}</code></p>
+        <p className="mt-1 break-all text-xs text-slate-500 sm:text-sm"><Text>Client ID / Username MQTT</Text>: <code>{clientId}</code></p>
+        {username !== clientId && <p className="mt-1 break-all text-xs text-slate-500 sm:text-sm"><Text>Username MQTT</Text>: <code>{username}</code></p>}
       </div>
-      <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600">
+      <div className="mt-3.5 space-y-2.5 text-xs leading-relaxed text-slate-600 sm:mt-4 sm:space-y-3 sm:text-sm">
         <details className={sectionStyle} open>
           <summary className="cursor-pointer font-semibold text-slate-900"><Text>1. Registrasi dan persiapan perangkat</Text></summary>
           <p className="mt-3"><Text>Admin: Operasional → Perangkat & IoT → pilih kolam/tambak → Daftarkan perangkat. Isi Device ID, satu field Client ID / Username MQTT, dan password perangkat pada modal. Kosongkan identitas/password untuk dibuat otomatis. Simpan kredensial pada logger, bukan URL atau log.</Text></p>
