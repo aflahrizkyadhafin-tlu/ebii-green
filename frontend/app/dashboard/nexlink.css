@@ -307,6 +307,11 @@ html[data-theme="dark"] .ebii-dashboard table tbody tr:hover { background: var(-
 .dashboard-mobile-menu { position: relative; }
 .dashboard-mobile-menu summary { display: flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 5px; list-style: none; font-size: 12px; }
 .dashboard-mobile-menu summary::-webkit-details-marker { display: none; }
+.dashboard-burger-icon { position: relative; display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; align-items: center; justify-content: center; }
+.dashboard-burger-icon svg { position: absolute; width: 16px; height: 16px; transition: opacity 0.18s ease, transform 0.22s ease; }
+.dashboard-burger-close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+.dashboard-mobile-menu[open] .dashboard-burger-open { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.dashboard-mobile-menu[open] .dashboard-burger-close { opacity: 1; transform: rotate(0deg) scale(1); }
 .dashboard-profile { display: flex; align-items: center; gap: 10px; color: var(--dashboard-heading); }
 .dashboard-profile-name { display: none; text-align: right; max-width: 170px; }
 .dashboard-profile-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }

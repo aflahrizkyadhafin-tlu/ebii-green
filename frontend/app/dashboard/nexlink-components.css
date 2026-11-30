@@ -62,6 +62,7 @@
 .dashboard-empty { padding: 24px; border: 1px dashed var(--dashboard-control-border); border-radius: 16px; background: var(--dashboard-muted); color: var(--dashboard-text); font-size: 14px; text-align: center; }
 .dashboard-modal { color: var(--dashboard-heading); border: 1px solid var(--dashboard-border); border-radius: 22px; padding: 22px; background: var(--dashboard-surface); box-shadow: 0 20px 54px -8px rgb(0 33 71 / 22%); }
 .dashboard-modal-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--dashboard-border); }
+.dashboard-modal:has(.dashboard-modal-actions) > .dashboard-modal-close { display: none; }
 .dashboard-disclosure { min-width: 0; padding: 14px 16px; border: 1px solid var(--dashboard-border); border-radius: 14px; background: var(--dashboard-surface); color: var(--dashboard-heading); }
 .dashboard-disclosure > summary { font-size: 13px; font-weight: 600; cursor: pointer; }
 .dashboard-disclosure[open] > summary { margin-bottom: 12px; }
