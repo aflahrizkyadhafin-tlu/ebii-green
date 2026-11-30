@@ -16,10 +16,10 @@ export default function EnergyConsumptionChart({ buckets, period, extent, viewpo
   if (!rows.length) return <p className="dashboard-empty"><Text>Perlu sedikitnya dua pembacaan meter dalam periode ini untuk menghitung pemakaian.</Text></p>;
   return <InteractiveChart title={period === "hour" ? "Pemakaian energi per jam" : "Pemakaian energi per hari"} subtitle={subtitle} extent={extent} viewport={viewport} resetKey={period}>
     {({ domain, showLabels }) => <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-      <BarChart data={rows.filter((row) => row.x >= domain[0] && row.x <= domain[1])} margin={{ top: 25, right: 24, left: 0, bottom: 8 }}>
+      <BarChart data={rows.filter((row) => row.x >= domain[0] && row.x <= domain[1])} margin={{ top: 16, right: 12, left: 0, bottom: 4 }}>
         <CartesianGrid stroke={theme === "dark" ? "#334155" : "#e2e8f0"} strokeDasharray="3 3" />
-        <XAxis dataKey="x" type="number" domain={domain} allowDataOverflow tickFormatter={(at) => tick.format(at)} tick={{ fontSize: 10 }} minTickGap={45} />
-        <YAxis width={60} tick={{ fontSize: 11 }} unit=" kWh" />
+        <XAxis dataKey="x" type="number" domain={domain} allowDataOverflow tickFormatter={(at) => tick.format(at)} tick={{ fontSize: 10 }} minTickGap={36} />
+        <YAxis width={52} tick={{ fontSize: 10 }} unit=" kWh" />
         <Tooltip labelFormatter={(_value, payload) => payload?.[0]?.payload ? `${date.format(payload[0].payload.at)} WIB` : ""}
           formatter={(value, _name, item) => [`${Number(value).toLocaleString("id-ID", { maximumFractionDigits: 6 })} kWh · ${t(item.payload.estimated ? "Alokasi waktu estimasi" : "Interval tercatat")}`, t("Pemakaian energi")]} />
         <Bar dataKey="kwh" fill={theme === "dark" ? "#b1adff" : "#5955d1"} maxBarSize={48} isAnimationActive={false}>

@@ -42,8 +42,8 @@ export default function WaterQualityGuide() {
         <BookOpen className="h-5 w-5" />
       </span>
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-white"><Text>Panduan Kualitas Air</Text></h1>
-        <p className="mt-1 text-sm text-emerald-100"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
+        <h1 className="text-xl font-bold text-white sm:text-2xl"><Text>Panduan Kualitas Air</Text></h1>
+        <p className="mt-1 text-xs text-emerald-100 sm:text-sm"><Text>Rentang rujukan dan kategori tindak lanjut untuk pembesaran ikan dan udang.</Text></p>
       </div>
     </header>
     <section className={sectionStyle} aria-label={t("Pilih komoditas budidaya")}>
@@ -58,14 +58,14 @@ export default function WaterQualityGuide() {
         />
       </div>
       <div className="dashboard-profile-accent mt-4" aria-live="polite">
-        <h2 className="text-lg font-bold text-slate-900">{t(profile.name)}</h2>
-        <p className="mt-1 text-sm text-slate-700">{t(profile.species)} · {t(profile.scope)}</p>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">{t(profile.note)}</p>
+        <h2 className="text-base font-bold text-slate-900 sm:text-lg">{t(profile.name)}</h2>
+        <p className="mt-1 text-xs text-slate-700 sm:text-sm">{t(profile.species)} · {t(profile.scope)}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">{t(profile.note)}</p>
       </div>
     </section>
     <section className={sectionStyle}>
       <h2 className="font-bold text-slate-900"><Text>Cara membaca kategori</Text></h2>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600"><Text>Kategori berikut merupakan interpretasi operasional EBII berdasarkan rentang pada rujukan. Angka sumber dan cakupannya tersedia pada penjelasan setiap parameter. Penyesuaian mempertimbangkan strain, ukuran, kepadatan, aklimatisasi, dan sistem budidaya.</Text></p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm"><Text>Kategori berikut merupakan interpretasi operasional EBII berdasarkan rentang pada rujukan. Angka sumber dan cakupannya tersedia pada penjelasan setiap parameter. Penyesuaian mempertimbangkan strain, ukuran, kepadatan, aklimatisasi, dan sistem budidaya.</Text></p>
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[
         "Sasaran pemeliharaan dengan ruang aman operasional.", "Masih dalam pita pemeliharaan yang dipilih.",
         "Perlu pengukuran ulang dan evaluasi penyebab penyimpangan.", "Melewati pita pemantauan profil. Prioritaskan pemeriksaan dan tindak lanjut petugas.",
@@ -76,7 +76,7 @@ export default function WaterQualityGuide() {
 
     <section className={sectionStyle} aria-labelledby="water-guide-limits">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div><h2 id="water-guide-limits" className="text-lg font-bold text-slate-900"><Text>Batas per parameter air</Text></h2><p className="mt-1 text-xs text-slate-500">{t(profile.scope)}</p></div>
+        <div><h2 id="water-guide-limits" className="text-base font-bold text-slate-900 sm:text-lg"><Text>Batas per parameter air</Text></h2><p className="mt-1 text-xs text-slate-500">{t(profile.scope)}</p></div>
         <div className="text-xs font-semibold text-slate-700">
           <span><Text>Basis satuan nitrogen</Text></span>
           <DashboardSelect
@@ -102,20 +102,20 @@ export default function WaterQualityGuide() {
         </table>
       </div>
       <div className="mt-4 space-y-3 md:hidden">{parameters.map(row => <article key={row.key} data-parameter={row.key} className="dashboard-panel">
-        <h3 className="font-bold text-slate-800">{t(row.label)} <span className="text-xs font-normal text-slate-500">({row.unit})</span></h3>
-        <dl className="mt-3 grid grid-cols-2 gap-2">{row.values.map((value, index) => <div key={index} className={`dashboard-panel ${categoryStyles[index]}`}><dt className="text-xs font-semibold">{t(categories[index])}</dt><dd className="mt-1 break-words text-sm tabular-nums">{value}</dd></div>)}</dl>
+        <h3 className="text-sm font-bold text-slate-800">{t(row.label)} <span className="text-xs font-normal text-slate-500">({row.unit})</span></h3>
+        <dl className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">{row.values.map((value, index) => <div key={index} className={`dashboard-panel ${categoryStyles[index]}`}><dt className="text-xs font-semibold">{t(categories[index])}</dt><dd className="mt-1 break-words text-xs tabular-nums sm:text-sm">{value}</dd></div>)}</dl>
       </article>)}</div>
       <div className="mt-5 space-y-2">{parameters.map(row => <details key={row.key} className="dashboard-disclosure">
         <summary className="cursor-pointer text-sm font-semibold text-slate-800">{t("Penjelasan")} · {t(row.label)}</summary>
-        <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-600"><p>{t(row.parameter.note)}</p><p>{t(row.parameter.action)}</p><p><strong className="text-slate-700"><Text>Acuan rujukan</Text></strong> · {t(row.rule.reference)}</p></div>
+        <div className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600 sm:text-sm"><p>{t(row.parameter.note)}</p><p>{t(row.parameter.action)}</p><p><strong className="text-slate-700"><Text>Acuan rujukan</Text></strong> · {t(row.rule.reference)}</p></div>
         <Sources ids={row.rule.sources} />
       </details>)}</div>
     </section>
 
     <section className={sectionStyle} aria-labelledby="guide-tan-title">
-      <h2 id="guide-tan-title" className="text-lg font-bold text-slate-900"><Text>TAN dan amonia tak terionisasi</Text></h2>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600"><Text>TAN = NH₃-N + NH₄-N. Fraksi NH₃ berubah mengikuti pH, suhu, dan salinitas. Batas TAN di bawah dihitung dari batas NH₃ pada profil terpilih menggunakan kesetimbangan amonia.</Text></p>
-      <p className="dashboard-text-primary mt-3 text-sm font-semibold">{t("Contoh pada suhu")} 28 °C · {t("Salinitas")} {profile.exampleSalinity} ppt · TAN (mg N/L)</p>
+      <h2 id="guide-tan-title" className="text-base font-bold text-slate-900 sm:text-lg"><Text>TAN dan amonia tak terionisasi</Text></h2>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm"><Text>TAN = NH₃-N + NH₄-N. Fraksi NH₃ berubah mengikuti pH, suhu, dan salinitas. Batas TAN di bawah dihitung dari batas NH₃ pada profil terpilih menggunakan kesetimbangan amonia.</Text></p>
+      <p className="dashboard-text-primary mt-3 text-xs font-semibold sm:text-sm">{t("Contoh pada suhu")} 28 °C · {t("Salinitas")} {profile.exampleSalinity} ppt · TAN (mg N/L)</p>
       <div className="dashboard-table-scroll mt-3" tabIndex={0} role="region" aria-label={t("Contoh batas TAN")}>
         <table className="dashboard-table min-w-[740px]"><thead><tr><th scope="col" className={cell}>pH</th>{categories.map(name => <th key={name} scope="col" className={cell}>{t(name)}</th>)}</tr></thead>
           <tbody>{examplePh.map(ph => {

@@ -28,12 +28,15 @@ export default function NitrogenPanel({ data, pondId, sourceId }: { data: Snapsh
       {" "}<Text>Turunan amonia mengikuti nilai sementara ini. Pengukuran nonnol berikutnya menggantikan nilai tersebut.</Text>
     </p>}
     {verified && <p data-testid="nitrogen-reference-verified" className="mt-3 text-xs text-slate-600"><Text>Acuan NH₃ telah diverifikasi melalui uji air.</Text></p>}
-    <div className="mt-4 grid gap-3 min-[360px]:grid-cols-2">
+    <div className="mt-4 grid gap-2.5 min-[360px]:grid-cols-2 sm:gap-3">
       {rows.map(({ key, label, value, reading }) => <div key={key} data-testid={`nitrogen-${key}`} className="dashboard-panel">
-        <p className="text-xs font-semibold text-slate-600"><Text>{label}</Text></p>
-        <p className="mt-2 break-words text-lg font-bold tabular-nums text-slate-900">{value === undefined ? "—" : `≈ ${formatMetricValue(value, key, 8)}`} <span className="text-xs font-normal">mg N/L</span></p>
-        <p className="mt-1 text-xs text-slate-500"><Text>{temporary && (key === "nh3N" || key === "tan") ? "Turunan nilai sementara" : "Hasil perhitungan"}</Text></p>
-        {reading && <p className="mt-1 text-xs text-slate-500">{formatDashboardTimestamp(reading.timestamp)} · <Text>{Date.parse(data.now) - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ? "Data lama" : "Terbaru"}</Text></p>}
+        <p className="text-[11.5px] font-semibold leading-snug text-slate-600 sm:text-xs"><Text>{label}</Text></p>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1 gap-y-0.5 text-sm font-bold leading-snug tabular-nums text-slate-900 sm:text-base lg:text-lg">
+          <span className="break-all">{value === undefined ? "—" : `≈ ${formatMetricValue(value, key, 8)}`}</span>
+          <span className="whitespace-nowrap text-[11px] font-medium text-slate-500">mg N/L</span>
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500 sm:text-xs"><Text>{temporary && (key === "nh3N" || key === "tan") ? "Turunan nilai sementara" : "Hasil perhitungan"}</Text></p>
+        {reading && <p className="mt-0.5 text-[10.5px] leading-snug text-slate-500 sm:text-xs">{formatDashboardTimestamp(reading.timestamp)} · <Text>{Date.parse(data.now) - Date.parse(reading.timestamp) > (device?.staleAfterSeconds ?? 900) * 1000 ? "Data lama" : "Terbaru"}</Text></p>}
       </div>)}
     </div>
     {nitrite?.rawValues?.nitrite !== undefined && <p className="mt-3 text-xs text-slate-600">

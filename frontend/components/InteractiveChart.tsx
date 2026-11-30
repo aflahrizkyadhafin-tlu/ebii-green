@@ -71,7 +71,7 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
     };
   }, [extentFrom, extentTo, domainFrom, domainTo, touchMode, fullscreen, setDomain]);
   const content = <div className="min-w-0" data-testid="interactive-chart" data-fullscreen={fullscreen} data-from={domain[0]} data-to={domain[1]} data-labels={labels}>
-    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+    <div className="dashboard-chart-head mb-3 flex flex-wrap items-start justify-between gap-2">
       <div className="min-w-0"><p className="text-sm font-bold text-slate-800"><Text>{title}</Text></p>{subtitle && <p className="mt-1 text-xs text-slate-500"><Text>{subtitle}</Text></p>}</div>
       <div className="dashboard-chart-toolbar" role="group" aria-label={t("Kontrol grafik")}>
         <button type="button" className={button} aria-label={t("Perbesar grafik")} title={t("Perbesar grafik")} onClick={() => setDomain(zoomDomain(domain, extent, 0.5))}><ZoomIn className="h-4 w-4" /></button>
@@ -87,7 +87,7 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
       </div>
     </div>
     <div ref={plot} tabIndex={0} role="region" aria-label={`${t("Grafik interaktif")} · ${t(title)}`}
-      className="min-w-0"
+      className="dashboard-chart-plot min-w-0"
       style={{ height: fullscreen ? "max(250px, calc(100dvh - 220px))" : height, touchAction: touchMode || fullscreen ? "none" : "pan-y", cursor: "grab" }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -107,8 +107,8 @@ export default function InteractiveChart({ title, subtitle, extent: inputExtent,
       }} onPointerUp={() => { mouse.current = null; }} onPointerCancel={() => { mouse.current = null; }}>
       {children({ domain, showLabels: labels })}
     </div>
-    <p className="mt-2 text-xs text-slate-500">{clock.format(domain[0])} – {clock.format(domain[1])} WIB</p>
-    <p className="mt-1 text-xs text-slate-500"><Text>Dua jari untuk zoom. Aktifkan Geser sentuh untuk menggeser dengan satu jari; Ctrl + scroll untuk zoom mouse. Arahkan atau ketuk titik untuk nilai lengkap.</Text></p>
+    <p className="mt-2 text-[11px] leading-snug text-slate-500 sm:text-xs">{clock.format(domain[0])} – {clock.format(domain[1])} WIB</p>
+    <p className="mt-1 text-[11px] leading-relaxed text-slate-500 sm:text-xs"><Text>Dua jari untuk zoom. Aktifkan Geser sentuh untuk menggeser dengan satu jari; Ctrl + scroll untuk zoom mouse. Arahkan atau ketuk titik untuk nilai lengkap.</Text></p>
   </div>;
   return <>
     {fullscreen ? <div style={{ height }} /> : content}
