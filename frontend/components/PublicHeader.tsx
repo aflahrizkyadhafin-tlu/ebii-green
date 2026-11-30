@@ -12,6 +12,7 @@ import {
   LineChart,
   Menu,
   TrendingUp,
+  X,
 } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
@@ -263,7 +264,10 @@ export default function PublicHeader({ login = false }: { login?: boolean }) {
               </Link>
               <details className="public-mobile-nav">
                 <summary aria-label={t("Buka menu navigasi")}>
-                  <Menu size={22} aria-hidden="true" />
+                  <span className="public-burger-icon" aria-hidden="true">
+                    <Menu className="public-burger-open" size={22} />
+                    <X className="public-burger-close" size={22} />
+                  </span>
                 </summary>
                 <nav aria-label={t("Navigasi ponsel")} onClick={closeMobileMenu}>
                   {NAV_ITEMS.map((item) => {
