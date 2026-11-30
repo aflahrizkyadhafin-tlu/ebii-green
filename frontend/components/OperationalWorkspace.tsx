@@ -1,6 +1,6 @@
 "use client";
 import { Text, usePreferences } from "@/components/PreferencesProvider";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import DashboardSelect from "./DashboardSelect";
 import {
@@ -228,6 +228,7 @@ function IconAction({ label, onClick, children, disabled = false, dialog = false
     {children}
   </button>;
 }
+const WorkspaceModalCloseContext = createContext<(() => void) | null>(null);
 function WorkspaceModal({ title, description, pending = false, onClose, children }: {
   title: string; description?: string; pending?: boolean; onClose: () => void; children: ReactNode;
 }) {
@@ -240,7 +241,7 @@ function WorkspaceModal({ title, description, pending = false, onClose, children
     document.body.style.overflow = "hidden";
     return () => { element.close(); document.body.style.overflow = previousOverflow; };
   }, []);
-  const close = () => { if (!pending) dialog.current?.close(); };
+  const close = useCallback(() => { if (!pending) dialog.current?.close(); }, [pending]);
   // Strict Mode can queue a cleanup close before reopening the same dialog.
   return <dialog ref={dialog} data-workspace-modal onClose={() => { if (!dialog.current?.open) onClose(); }} onCancel={(event) => { if (pending) event.preventDefault(); }}
     aria-labelledby="workspace-modal-title" aria-describedby={description ? "workspace-modal-description" : undefined}
@@ -250,8 +251,8 @@ function WorkspaceModal({ title, description, pending = false, onClose, children
       <button type="button" onClick={close} disabled={pending} aria-label={t("Tutup")} className="dashboard-button dashboard-button-icon"><X className="h-5 w-5" aria-hidden="true" /></button>
     </div>
     {description && <p id="workspace-modal-description" className="mb-5 text-xs leading-relaxed text-slate-500"><Text>{description}</Text></p>}
-    {children}
-    <button type="button" onClick={close} disabled={pending} className="dashboard-button mt-4"><Text>Tutup</Text></button>
+    <WorkspaceModalCloseContext.Provider value={close}>{children}</WorkspaceModalCloseContext.Provider>
+    <button type="button" onClick={close} disabled={pending} className="dashboard-button dashboard-modal-close mt-4"><Text>Tutup</Text></button>
   </dialog>;
 }
 function Badge({
@@ -314,6 +315,7 @@ function Form({
   onPendingChange?: (pending: boolean) => void;
 }) {
   const { t } = usePreferences();
+  const closeModal = useContext(WorkspaceModalCloseContext);
   const [pending, setPending] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
@@ -457,9 +459,16 @@ function Form({
           <Text>{success}</Text>
         </p>
       )}
-      <button className={buttonStyle} disabled={pending}>
-        <Text>{pending ? "Menyimpan…" : submit}</Text>
-      </button>
+      <div className="dashboard-modal-actions flex flex-row flex-wrap gap-2">
+        <button className={`${buttonStyle} min-w-0 flex-1 sm:flex-none`} disabled={pending}>
+          <Text>{pending ? "Menyimpan…" : submit}</Text>
+        </button>
+        {closeModal && (
+          <button type="button" onClick={closeModal} disabled={pending} className="dashboard-button min-w-0 flex-1 sm:flex-none">
+            <Text>Tutup</Text>
+          </button>
+        )}
+      </div>
     </form>
   );
 }
@@ -1342,6 +1351,7 @@ function Alerts({
           description={`Pulih: ${time(entry.clearedAt)}. Dikonfirmasi petugas: ${time(entry.acknowledgedAt)}.`}
         >
           <p className="mb-4 text-sm"><Text>Pengiriman WhatsApp</Text>: <Text>{alarmWhatsAppDelivery(entry, data.notifications, data.whatsapp).label}</Text></p>
+          <div className="mb-5"><Table head={["Waktu", "Petugas", "Tindakan"]} rows={entry.actions.map((a) => [time(a.at), a.by, a.note])} /></div>
           <Form
             key={entry.id}
             onPendingChange={setPending}
@@ -1374,7 +1384,6 @@ function Alerts({
             ]}
             onSave={async (values) => { await execute({ action: "alarm.update", id: entry.id, ...values }); setSelected(""); }}
           />
-          <div className="mt-5"><Table head={["Waktu", "Petugas", "Tindakan"]} rows={entry.actions.map((a) => [time(a.at), a.by, a.note])} /></div>
         </WorkspaceModal>
       )}
       <Card

@@ -8,16 +8,14 @@ import type { BotIntent } from "../whatsapp-bot";
 import { botMenuAction, botMenuIntent, buildBotMenu, BOT_MENU_HINT } from "../whatsapp-menu";
 import { whatsappSecret as secret } from "./whatsapp-config";
 import { notificationInteraction } from "./whatsapp-notifications";
+
 export function requireBotToken(request: Request) {
   const actual = Buffer.from(request.headers.get("x-sivia-bot-token") ?? "");
   const expected = Buffer.from(secret("EBII_WHATSAPP_BOT_TOKEN"));
-  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new InputError("Autentikasi integrasi tidak valid.", 401);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected))
+    throw new InputError("Autentikasi integrasi tidak valid.", 401);
 }
-function ledger() {
-  const database = db();
-  database.exec("CREATE TABLE IF NOT EXISTS whatsapp_bot_messages(key TEXT PRIMARY KEY,user_id TEXT NOT NULL,created_at INTEGER NOT NULL,status TEXT NOT NULL,receipt_hash TEXT NOT NULL,model TEXT,gateway_id TEXT); CREATE INDEX IF NOT EXISTS whatsapp_bot_user_time ON whatsapp_bot_messages(user_id,created_at)");
-  return database;
-}
+
 async function resolveLid(session: string, lid: string) {
   const base = process.env.EBII_WAHA_URL || "http://sivia-waha:3000";
   const response = await fetch(`${base}/api/${encodeURIComponent(session)}/lids/${encodeURIComponent(lid)}`, {
@@ -28,6 +26,7 @@ async function resolveLid(session: string, lid: string) {
   if (mapping.lid !== lid || typeof mapping.pn !== "string" || !/^\d{10,15}@(c\.us|s\.whatsapp\.net)$/.test(mapping.pn)) return null;
   return normalizeBotPhone(mapping.pn.split("@")[0]);
 }
+
 async function geminiIntent(text: string, ponds: { id: string; name: string }[]): Promise<BotIntent> {
   const model = process.env.EBII_GEMINI_MODEL || "gemini-3.8-flash";
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw new Error("Invalid Gemini model");
@@ -49,14 +48,25 @@ async function geminiIntent(text: string, ponds: { id: string; name: string }[])
   if (!intent) throw new Error("Invalid Gemini intent");
   return intent;
 }
+
 export async function whatsappBot(input: unknown) {
   const data = object(input);
+  const pool = await db();
   if (data.action === "ack") {
-    if (typeof data.requestKey !== "string" || !/^[a-f0-9]{64}$/.test(data.requestKey) || typeof data.receipt !== "string" || data.receipt.length > 128 || !["sent", "failed", "unknown"].includes(String(data.status))) throw new InputError("Konfirmasi pengiriman tidak valid.");
-    const database = ledger();
-    const row = database.prepare("SELECT status,receipt_hash FROM whatsapp_bot_messages WHERE key=?").get(data.requestKey);
+    if (typeof data.requestKey !== "string" || !/^[a-f0-9]{64}$/.test(data.requestKey) || typeof data.receipt !== "string" || data.receipt.length > 128 || !["sent", "failed", "unknown"].includes(String(data.status)))
+      throw new InputError("Konfirmasi pengiriman tidak valid.");
+    const res = await pool.query<{ status: string; receipt_hash: string }>(
+      "SELECT status, receipt_hash FROM whatsapp_bot_messages WHERE key = $1",
+      [data.requestKey],
+    );
+    const row = res.rows[0];
     if (!row || row.receipt_hash !== digest(data.receipt)) throw new InputError("Konfirmasi pengiriman ditolak.", 403);
-    if (row.status === "ready") database.prepare("UPDATE whatsapp_bot_messages SET status=?,gateway_id=? WHERE key=? AND status='ready'").run(String(data.status), typeof data.gatewayId === "string" ? data.gatewayId.slice(0, 300) : null, data.requestKey);
+    if (row.status === "ready") {
+      await pool.query(
+        "UPDATE whatsapp_bot_messages SET status = $1, gateway_id = $2 WHERE key = $3 AND status = 'ready'",
+        [String(data.status), typeof data.gatewayId === "string" ? data.gatewayId.slice(0, 300) : null, data.requestKey],
+      );
+    }
     return { acknowledged: true, status: row.status === "ready" ? data.status : row.status };
   }
   const session = process.env.EBII_WAHA_SESSION || "ebii_green_system";
@@ -66,21 +76,31 @@ export async function whatsappBot(input: unknown) {
     try { message.phone = await resolveLid(session, message.chatId); } catch { return { shouldReply: false, reason: "unverified_sender" }; }
   }
   if (!message.phone) return { shouldReply: false, reason: "unverified_sender" };
-  const user = botUser(publicUsers(), message.phone);
+  const user = botUser(await publicUsers(pool), message.phone);
   if (!user) return { shouldReply: false, reason: "unregistered_or_inactive_sender" };
-  const database = ledger(), now = Date.now(), key = digest(session + "\0" + message.id), receipt = randomBytes(32).toString("hex");
-  database.prepare("DELETE FROM whatsapp_bot_messages WHERE created_at<?").run(now - 7 * 86400000);
-  if (database.prepare("SELECT key FROM whatsapp_bot_messages WHERE key=?").get(key)) return { shouldReply: false, reason: "duplicate_message" };
-  const count = database.prepare("SELECT COUNT(*) AS count FROM whatsapp_bot_messages WHERE user_id=? AND created_at>?").get(user.id, now - 60000);
-  if (Number(count?.count) >= 12) return { shouldReply: false, reason: "rate_limit" };
-  const claimed = database.prepare("INSERT OR IGNORE INTO whatsapp_bot_messages(key,user_id,created_at,status,receipt_hash) VALUES(?,?,?,'preparing',?) RETURNING key").get(key, user.id, now, digest(receipt));
-  if (!claimed) return { shouldReply: false, reason: "duplicate_message" };
+  const now = Date.now(), key = digest(session + "\0" + message.id), receipt = randomBytes(32).toString("hex");
+  await pool.query("DELETE FROM whatsapp_bot_messages WHERE created_at < $1", [now - 7 * 86400000]);
+  const dupRes = await pool.query("SELECT key FROM whatsapp_bot_messages WHERE key = $1", [key]);
+  if (dupRes.rows[0]) return { shouldReply: false, reason: "duplicate_message" };
+  const countRes = await pool.query<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM whatsapp_bot_messages WHERE user_id = $1 AND created_at > $2",
+    [user.id, now - 60000],
+  );
+  if (Number(countRes.rows[0]?.count) >= 12) return { shouldReply: false, reason: "rate_limit" };
+  const claimedRes = await pool.query(
+    `INSERT INTO whatsapp_bot_messages(key, user_id, created_at, status, receipt_hash)
+     VALUES($1, $2, $3, 'preparing', $4)
+     ON CONFLICT (key) DO NOTHING
+     RETURNING key`,
+    [key, user.id, now, digest(receipt)],
+  );
+  if (!claimedRes.rows[0]) return { shouldReply: false, reason: "duplicate_message" };
   try {
-    let state = readState();
+    let state = await readState(pool);
     const ponds = botPonds(state, user);
-    const notification = notificationInteraction(user, message);
+    const notification = await notificationInteraction(user, message);
     if (notification) {
-      database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model='interactive-menu' WHERE key=?").run(key);
+      await pool.query("UPDATE whatsapp_bot_messages SET status = 'ready', model = 'interactive-menu' WHERE key = $1", [key]);
       return { shouldReply: true, requestKey: key, receipt, model: "interactive-menu", ...notification };
     }
     const action = botMenuAction(message);
@@ -90,21 +110,24 @@ export async function whatsappBot(input: unknown) {
           action === "invalid" ? "Pilihan tidak dikenali. Ketik Menu untuk membuka daftar terbaru, lalu pilih layanan yang tersedia." :
           formatBotReply(state, user, botMenuIntent(action) ?? { intent: "help", metrics: [], pondIds: [] }) + BOT_MENU_HINT },
       };
-      database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model='interactive-menu' WHERE key=?").run(key);
+      await pool.query("UPDATE whatsapp_bot_messages SET status = 'ready', model = 'interactive-menu' WHERE key = $1", [key]);
       return { shouldReply: true, requestKey: key, receipt, model: "interactive-menu", ...response };
     }
     let intent: BotIntent, model: string;
     try { intent = await geminiIntent(message.text, ponds.map(({ id, name }) => ({ id, name }))); model = process.env.EBII_GEMINI_MODEL || "gemini-3.8-flash"; }
     catch { intent = fallbackBotIntent(message.text, ponds); model = "local-fallback"; }
     // Recheck membership after the remote call so an admin's revocation takes effect immediately.
-    const currentUser = botUser(publicUsers(), message.phone);
-    if (!currentUser) { database.prepare("UPDATE whatsapp_bot_messages SET status='failed' WHERE key=?").run(key); return { shouldReply: false, reason: "access_revoked" }; }
-    state = readState();
+    const currentUser = botUser(await publicUsers(pool), message.phone);
+    if (!currentUser) {
+      await pool.query("UPDATE whatsapp_bot_messages SET status = 'failed' WHERE key = $1", [key]);
+      return { shouldReply: false, reason: "access_revoked" };
+    }
+    state = await readState(pool);
     const text = formatBotReply(state, currentUser, intent, Date.now(), forecastHorizon(message.text));
-    database.prepare("UPDATE whatsapp_bot_messages SET status='ready',model=? WHERE key=?").run(model, key);
+    await pool.query("UPDATE whatsapp_bot_messages SET status = 'ready', model = $1 WHERE key = $2", [model, key]);
     return { shouldReply: true, requestKey: key, receipt, model, replyType: "text", reply: { session, chatId: message.chatId, text } };
   } catch (error) {
-    database.prepare("UPDATE whatsapp_bot_messages SET status='failed' WHERE key=?").run(key);
+    await pool.query("UPDATE whatsapp_bot_messages SET status = 'failed' WHERE key = $1", [key]);
     throw error;
   }
 }

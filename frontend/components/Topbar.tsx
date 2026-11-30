@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
-import { Bell, LogOut, Menu, Search } from "lucide-react";
+import { Bell, LogOut, Menu, Search, X } from "lucide-react";
 import { NAV_ITEMS } from "./Sidebar";
 import BrandLogo from "./BrandLogo";
 import PreferenceControls from "./PreferenceControls";
@@ -58,7 +58,7 @@ export default function Topbar({ role, userName, pageTitle }: TopbarProps) {
     <div className="dashboard-topbar-actions">
       <div className="dashboard-desktop-preferences"><PreferenceControls variant="dashboard" /></div>
       <details key={pageTitle} className="dashboard-mobile-menu" data-guide={role === "petambak" ? "farmer-navigation" : undefined}>
-        <summary aria-label={t("Menu")}><Menu className="h-4 w-4" /><span className="dashboard-menu-label"><Text>Menu</Text></span></summary>
+        <summary aria-label={t("Menu")}><span className="dashboard-burger-icon" aria-hidden="true"><Menu className="dashboard-burger-open" /><X className="dashboard-burger-close" /></span><span className="dashboard-menu-label"><Text>Menu</Text></span></summary>
         <nav aria-label={t("Menu dashboard")}><div className="dashboard-mobile-preferences"><PreferenceControls variant="dashboard" /></div>{menu.map(item => <Link key={item.href} href={item.href} className="dashboard-nav-link" aria-current={item.href === pathname ? "page" : undefined}
           onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>{item.icon}<Text>{item.label}</Text></Link>)}
           <button type="button" className="dashboard-mobile-logout dashboard-nav-link w-full" onClick={() => void logout()}><LogOut className="h-4 w-4" /><Text>Keluar</Text></button>
