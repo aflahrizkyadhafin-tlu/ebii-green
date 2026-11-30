@@ -3112,11 +3112,16 @@ html[data-theme="dark"] .public-param-status.is-warn { color: #fcd34d; }
   .public-subhero.public-wave-bg { width: 100%; padding: 98px 16px 28px; border-radius: 0; }
   .public-workflow-blue { padding: 36px 18px; border-radius: 24px; }
   .public-hero-dark { min-height: auto; padding-block: 52px 48px; }
+  .public-button { min-height: 42px; padding: 10px 16px; font-size: 13.5px; }
   .public-actions .public-button { flex: 1 1 auto; }
   .public-hero-facts { gap: 18px; }
   .public-section { padding-block: 56px; }
   .public-section-tentang { padding-block: 18px 52px; }
   .public-section-heading { margin-bottom: 30px; }
+  .public-section-heading p { font-size: 14.5px; line-height: 1.55; }
+  .public-guide-table-wrap { -webkit-overflow-scrolling: touch; border-radius: 16px; }
+  .public-guide-table th, .public-guide-table td { padding: 10px 12px; font-size: 12.5px; }
+  .public-grafik-stats-table th, .public-grafik-stats-table td { padding: 9px 10px; font-size: 12px; }
   .public-timeline-grid, .public-stage-grid, .public-insight-grid, .public-values-grid, .public-hub-grid,
   .public-metrics-row, .public-reliability-grid, .public-mockup-kpis, .public-mockup-bottom,
   .public-photo-metrics, .public-photo-checks {
@@ -4379,6 +4384,61 @@ html[data-theme="dark"] .public-mon-amber-icon { color: #fbbf24; }
   .public-mon-bottom-cta { padding: 28px 18px; }
   .public-grafik-toolbar { padding: 16px; }
   .public-grafik-chart-card { padding: 16px; }
+}
+
+@media (max-width: 699px) {
+  .public-mon-pill-group {
+    width: 100%;
+    justify-content: center;
+    border-radius: 18px;
+  }
+  .public-mon-pill-group button {
+    flex: 1 0 auto;
+    padding-inline: 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .public-mon-device-threshold-grid { gap: 14px; }
+  .public-mon-device-card,
+  .public-mon-threshold-card { min-width: 0; padding: 18px; border-radius: 20px; }
+  .public-mon-rssi-hero { margin-block: 14px 8px; }
+  .public-mon-rssi-hero strong { font-size: 24px; }
+  .public-mon-kv-list > div { align-items: flex-start; }
+  .public-mon-kv-list dd { max-width: 62%; }
+  .public-mon-threshold-head { gap: 8px; }
+  .public-mon-threshold-head h3 { font-size: 15.5px; }
+  .public-mon-table-wrap { overflow-x: visible; }
+  .public-mon-threshold-table thead { display: none; }
+  .public-mon-threshold-table,
+  .public-mon-threshold-table tbody { display: block; }
+  .public-mon-threshold-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--public-line);
+  }
+  .public-mon-threshold-table tr:last-child { border-bottom: 0; }
+  .public-mon-threshold-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    font-size: 12.5px;
+    white-space: normal;
+  }
+  .public-mon-threshold-table td:first-child { grid-column: 1 / -1; margin-bottom: 2px; font-size: 13.5px; }
+  .public-mon-threshold-table td:nth-child(4) { grid-column: 1 / -1; }
+  .public-mon-threshold-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--public-muted);
+  }
+  .public-mon-threshold-table td:first-child::before { content: none; }
+  .public-mon-current-cell { gap: 10px; }
 }
 
 /* Shared Subpage Helpers */

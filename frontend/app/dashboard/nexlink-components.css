@@ -426,21 +426,63 @@ html[data-theme="dark"] .dashboard-select-menu {
   flex-shrink: 0;
   color: var(--dashboard-primary);
 }
+@media (max-width: 1023px) {
+  .dashboard-table-scroll { -webkit-overflow-scrolling: touch; }
+  .dashboard-table th, .dashboard-table td { padding: 9px 10px; font-size: 12.5px; }
+}
 @media (max-width: 767px) {
-  .dashboard-card { padding: 16px; }
+  .dashboard-card { padding: 14px; border-radius: 16px; }
   .dashboard-card-layout { padding: 0; }
-  .dashboard-card-heading { padding: 16px 16px 0; }
-  .dashboard-card-body { padding: 16px; }
-  .dashboard-field { min-height: 44px; font-size: 16px; }
-  .dashboard-select-trigger { min-height: 44px; font-size: 15px; }
-  .dashboard-select--blue .dashboard-select-trigger { min-height: 40px; font-size: 13px; }
-  .dashboard-button, .dashboard-button-small, .dashboard-link-button { min-height: 44px; }
-  .dashboard-button-icon { min-width: 44px; }
-  .dashboard-pagination button { min-width: 40px; }
+  .dashboard-card-heading { padding: 14px 14px 0; }
+  .dashboard-card-heading h2 { font-size: 15px; }
+  .dashboard-card-body { padding: 12px 14px 14px; }
+  .dashboard-panel { padding: 11px 12px; border-radius: 12px; }
+  .dashboard-alert { padding: 11px 12px; font-size: 12.5px; line-height: 1.5; }
+  .dashboard-empty { padding: 18px 14px; font-size: 13px; border-radius: 14px; }
+  .dashboard-disclosure { padding: 11px 13px; border-radius: 12px; }
+  .dashboard-disclosure > summary { font-size: 12.5px; }
+  .dashboard-code { padding: 10px 12px; font-size: 11px; line-height: 1.55; border-radius: 10px; }
+  .dashboard-modal { width: calc(100% - 16px); padding: 16px; border-radius: 18px; }
+  .dashboard-modal-heading { padding-bottom: 12px; margin-bottom: 14px; gap: 10px; }
+  .dashboard-field { min-height: 42px; padding: 8px 12px; font-size: 16px; }
+  .dashboard-select-trigger { min-height: 40px; padding: 7px 12px; font-size: 14px; }
+  .dashboard-select--blue .dashboard-select-trigger { min-height: 38px; padding: 6px 12px; border-radius: 12px; font-size: 12.5px; }
+  .dashboard-button { min-height: 38px; padding: 7px 13px; font-size: 12.5px; }
+  .dashboard-button-small { min-height: 34px; padding: 5px 10px; font-size: 11.5px; }
+  .dashboard-button-icon { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 6px; }
+  .dashboard-link-button { min-height: 36px; font-size: 12.5px; }
+  .dashboard-tabs { width: 100%; padding: 3px; border-radius: 12px; }
+  .dashboard-tabs .dashboard-button { flex: 1 1 auto; min-height: 34px; padding: 5px 10px; font-size: 12px; }
+  .dashboard-chart-toolbar { width: 100%; gap: 4px; padding: 5px; border-radius: 12px; }
+  .dashboard-chart-toolbar .dashboard-button { min-height: 32px; gap: 4px; padding: 4px 8px; font-size: 11px; }
+  [data-testid="interactive-chart"][data-fullscreen="false"] .dashboard-chart-plot { height: 225px !important; }
+  .ebii-dashboard .recharts-default-tooltip { max-width: calc(100vw - 44px); font-size: 12px; padding: 8px 10px !important; }
+  .dashboard-pagination { gap: 8px; padding: 10px 0; justify-content: center; }
+  .dashboard-pagination button { min-width: 34px; min-height: 34px; width: 34px; height: 34px; padding: 4px; font-size: 12px; }
+  .dashboard-table th, .dashboard-table td { padding: 8px 10px; font-size: 12px; }
+  .dashboard-farmer-hero { padding: 15px; border-radius: 16px; }
+  .dashboard-farmer-hero-title { font-size: 16px; }
+  .dashboard-farmer-hero-stats { gap: 8px; margin-top: 12px; }
+  .dashboard-farmer-stat { padding: 8px 10px; }
+  .dashboard-farmer-stat strong { font-size: 14.5px; }
 }
 @media (max-width: 639px) {
   .dashboard-select--blue .dashboard-select-menu--right {
     left: 0;
     right: auto;
   }
+  .ebii-dashboard .dashboard-table-scroll:has(> table[data-mobile-cards]) { border: 0; border-radius: 0; overflow: visible; }
+  .ebii-dashboard table[data-mobile-cards] { display: block; }
+  .ebii-dashboard table[data-mobile-cards] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ebii-dashboard table[data-mobile-cards] tbody { display: grid; gap: 8px; }
+  .ebii-dashboard table[data-mobile-cards] tbody tr { display: block; padding: 8px 12px; border: 1px solid var(--dashboard-border); border-radius: 14px; background: var(--dashboard-surface); box-shadow: 0 2px 8px -4px rgb(15 23 42 / 8%); }
+  .ebii-dashboard table[data-mobile-cards] td { display: grid; grid-template-columns: minmax(105px, 1fr) minmax(0, 1.15fr); gap: 4px 10px; min-width: 0; padding: 5px 0; border-bottom: 1px dashed var(--dashboard-border); white-space: normal; align-items: center; font-size: 12px; }
+  .ebii-dashboard table[data-mobile-cards] td:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .ebii-dashboard table[data-mobile-cards] td[colspan] { display: block; border-bottom: 0; padding: 16px 8px; text-align: center; }
+  .ebii-dashboard table[data-mobile-cards] .table-cell-label { display: block; font-size: 11px; font-weight: 600; color: var(--dashboard-text-muted); line-height: 1.3; }
+  .ebii-dashboard table[data-mobile-cards] .table-cell-value { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; text-align: right; font-weight: 500; color: var(--dashboard-heading); min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 359px) {
+  .ebii-dashboard table[data-mobile-cards] td { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ebii-dashboard table[data-mobile-cards] .table-cell-value { justify-content: flex-start; text-align: left; }
 }

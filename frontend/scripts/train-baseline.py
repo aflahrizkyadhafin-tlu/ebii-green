@@ -55,11 +55,17 @@ def iso(seconds):
     return datetime.fromtimestamp(int(seconds), timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def prepare(source):
-    for filename, expected in SOURCE_FILES.items():
-        actual = hashlib.sha256((source / filename).read_bytes()).hexdigest()
-        if actual != expected:
-            raise ValueError(f"Checksum sumber berbeda: {filename}")
+def prepare(source, allow_custom_source=False):
+    actual_sha256 = hashlib.sha256((source / "sensor_synthetic.csv.gz").read_bytes()).hexdigest()
+    if allow_custom_source:
+        for filename in SOURCE_FILES:
+            if not (source / filename).is_file():
+                raise FileNotFoundError(f"Berkas sumber tidak ditemukan: {filename}")
+    else:
+        for filename, expected in SOURCE_FILES.items():
+            actual = hashlib.sha256((source / filename).read_bytes()).hexdigest()
+            if actual != expected:
+                raise ValueError(f"Checksum sumber berbeda: {filename}")
     ponds = defaultdict(list)
     with gzip.open(source / "sensor_synthetic.csv.gz", "rt", encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
@@ -102,7 +108,7 @@ def prepare(source):
     hour_angle = ((clock + 7 * 3600) % 86400) * (2 * math.pi / 86400)
     features.extend([np.sin(hour_angle)[:, None], np.cos(hour_angle)[:, None]])
     names.extend(["hour_wib_sin", "hour_wib_cos"])
-    return rows, blocks, clock, pond_ids, cycles, split, quality, values, np.column_stack(features), names
+    return rows, blocks, clock, pond_ids, cycles, split, quality, values, np.column_stack(features), names, actual_sha256
 
 
 def error_metrics(actual, prediction, baseline, width, minimum, maximum):
@@ -122,8 +128,10 @@ def error_metrics(actual, prediction, baseline, width, minimum, maximum):
     }
 
 
-def train(source, destination, run_id):
-    rows, blocks, clock, ponds, cycles, split, quality, values, features, names = prepare(source)
+def train(source, destination, run_id, allow_custom_source=False):
+    rows, blocks, clock, ponds, cycles, split, quality, values, features, names, source_sha256 = prepare(
+        source, allow_custom_source=allow_custom_source
+    )
     index = np.arange(len(rows))
     good = quality == "OK"
     one_hour_targets = {}
@@ -209,7 +217,7 @@ def train(source, destination, run_id):
         "schema": 1, "runId": run_id, "trainedAt": datetime.now(timezone.utc).isoformat(),
         "source": {"url": SOURCE_URL, "kind": "SYNTHETIC", "commodity": "Nila", "rows": len(rows), "columns": 42,
                    "start": iso(clock.min()), "end": iso(clock.max()), "cadenceMinutes": 15,
-                   "sha256": SOURCE_FILES["sensor_synthetic.csv.gz"], "quality": dict(Counter(quality)), "splits": splits},
+                   "sha256": source_sha256, "quality": dict(Counter(quality)), "splits": splits},
         "ponds": list(blocks), "horizons": HORIZONS,
         "metrics": [{"key": m[0], "column": m[1], "label": m[2], "unit": m[3], "group": m[4]} for m in METRICS],
         "models": output,
@@ -233,5 +241,6 @@ if __name__ == "__main__":
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--run-id", required=True)
+    parser.add_argument("--allow-custom-source", action="store_true")
     args = parser.parse_args()
-    train(args.source, args.output, args.run_id)
+    train(args.source, args.output, args.run_id, allow_custom_source=args.allow_custom_source)

@@ -320,21 +320,16 @@ svg.lucide {
   }
 
   :is(.dashboard-card):not(.dashboard-blue-card):not(.dashboard-workspace-head):hover {
-    transform: translate3d(0, -2px, 0);
-    background-color: #ECF8F2;
-    border-color: #008F57;
-    box-shadow: 0 14px 28px -10px rgb(2 92 58 / 12%);
+    border-color: var(--dashboard-primary-border, #A5DFC5);
+    box-shadow: 0 12px 26px -10px rgb(2 92 58 / 10%);
     transition:
-      transform 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-      background-color 0.36s ease,
-      border-color 0.36s ease,
-      box-shadow 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+      border-color 0.24s ease,
+      box-shadow 0.24s ease;
   }
 
   html[data-theme="dark"] :is(.dashboard-card):not(.dashboard-blue-card):not(.dashboard-workspace-head):hover {
-    background-color: #111c2e;
-    border-color: rgb(61 181 131 / 55%);
-    box-shadow: 0 14px 30px -10px rgb(3 43 29 / 48%);
+    border-color: rgb(61 181 131 / 42%);
+    box-shadow: 0 12px 26px -10px rgb(3 43 29 / 40%);
   }
 }
 
