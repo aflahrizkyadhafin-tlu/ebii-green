@@ -10,6 +10,7 @@ import {
   Brain,
   Check,
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   Cpu,
   Database,
@@ -21,7 +22,6 @@ import {
   Leaf,
   Lock,
   MessageCircle,
-  Plus,
   Radio,
   Search,
   Server,
@@ -1744,7 +1744,7 @@ export default function LandingPage() {
                           </span>
                         </div>
                         <span className="public-faq-plus" aria-hidden="true">
-                          <Plus size={16} />
+                          <ChevronRight size={16} />
                         </span>
                       </summary>
                       <div className="public-faq-answer">
